@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Info, MessageCircle, Phone, X } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
@@ -11,6 +11,21 @@ import { cn } from '@/utils/format';
 /** Các trang có hero ảnh toàn màn: header trong suốt nằm đè lên ảnh. */
 const OVERLAY_ROUTES = [/^\/$/, /^\/gioi-thieu$/];
 
+/** Cuộn lên đầu khi sang trang mới (giữ vị trí khi bấm Quay lại của trình duyệt). */
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  const nav = useNavigationType();
+  useEffect(() => {
+    if (nav === 'POP') return;
+    if (hash) {
+      const t = window.setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 120);
+      return () => window.clearTimeout(t);
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash, nav]);
+  return null;
+}
+
 export function SiteLayout() {
   const { pathname } = useLocation();
   const overlay = OVERLAY_ROUTES.some((r) => r.test(pathname));
@@ -19,6 +34,7 @@ export function SiteLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-button focus:bg-white focus:px-4 focus:py-2 focus:text-navy focus:shadow-float">
         Bỏ qua điều hướng
       </a>
+      <ScrollManager />
       <Header overlay={overlay} />
       <main id="main" className={cn('flex-1 pb-[calc(58px+env(safe-area-inset-bottom))] lg:pb-0', !overlay && 'pt-[68px] lg:pt-[80px]')}>
         <DemoNotice />

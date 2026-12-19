@@ -14,6 +14,10 @@ const StayDetailPage = lazy(() => import('@/pages/detail/StayDetailPage'));
 const CruiseDetailPage = lazy(() => import('@/pages/detail/CruiseDetailPage'));
 const ActivityDetailPage = lazy(() => import('@/pages/detail/ActivityDetailPage'));
 const ComboDetailPage = lazy(() => import('@/pages/detail/ComboDetailPage'));
+const CheckoutPage = lazy(() => import('@/pages/checkout/CheckoutPage'));
+const PaymentPage = lazy(() => import('@/pages/checkout/PaymentPage'));
+const OrderLookupPage = lazy(() => import('@/pages/order/OrderLookupPage'));
+const GuestOrderPage = lazy(() => import('@/pages/order/OrderLookupPage').then((m) => ({ default: m.GuestOrderPage })));
 const StaysListingPage = lazy(() => import('@/pages/listing/StaysListingPage'));
 const CruiseListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.CruiseListingPage })));
 const ActivityListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ActivityListingPage })));
@@ -80,6 +84,10 @@ export function App() {
             <Route path="combo/:slug" element={<ComboDetailPage />} />
             <Route path="tour/:slug" element={<ActivityDetailPage />} />
             <Route path="ve-vui-choi/:slug" element={<ActivityDetailPage />} />
+            <Route path="dat-dich-vu" element={<CheckoutPage />} />
+            <Route path="thanh-toan/:code" element={<PaymentPage />} />
+            <Route path="tra-cuu-don-hang" element={<OrderLookupPage />} />
+            <Route path="tra-cuu-don-hang/:code" element={<GuestOrderPage />} />
             <Route path="ban-quyen-hinh-anh" element={<CreditsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
