@@ -10,6 +10,10 @@ import { LogoMark } from '@/components/brand/Logo';
 const HomePage = lazy(() => import('@/pages/HomePage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const CreditsPage = lazy(() => import('@/pages/CreditsPage'));
+const StaysListingPage = lazy(() => import('@/pages/listing/StaysListingPage'));
+const CruiseListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.CruiseListingPage })));
+const ActivityListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ActivityListingPage })));
+const ComboListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ComboListingPage })));
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
@@ -60,6 +64,12 @@ export function App() {
         <Routes>
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
+            <Route path="khach-san" element={<StaysListingPage vertical="hotel" key="hotel" />} />
+            <Route path="villa" element={<StaysListingPage vertical="villa" key="villa" />} />
+            <Route path="du-thuyen" element={<CruiseListingPage />} />
+            <Route path="tour" element={<ActivityListingPage key="tour" />} />
+            <Route path="ve-vui-choi" element={<ActivityListingPage ticketsOnly key="tickets" />} />
+            <Route path="combo" element={<ComboListingPage />} />
             <Route path="ban-quyen-hinh-anh" element={<CreditsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

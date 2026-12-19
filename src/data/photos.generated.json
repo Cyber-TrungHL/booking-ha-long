@@ -973,15 +973,15 @@
  },
  "villa-pool": {
   "place": "Ảnh minh hoạ villa",
-  "alt": "Bể bơi riêng trên sân villa (ảnh minh hoạ)",
+  "alt": "Bể bơi riêng giữa vườn nhiệt đới (ảnh minh hoạ)",
   "position": "50% 60%",
   "width": 1600,
   "height": 1195,
-  "title": "Pool at the villa - panoramio.jpg",
-  "author": "Mahmoud Farrag",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Pool_at_the_villa_-_panoramio.jpg"
+  "title": "Swimming pool and Makuti-thatched villa in Malindi.jpg",
+  "author": "Lebu Ayiga",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Swimming_pool_and_Makuti-thatched_villa_in_Malindi.jpg"
  },
  "villa-exterior": {
   "place": "Ảnh minh hoạ villa",
