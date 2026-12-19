@@ -26,7 +26,7 @@ export function OrderDetail({ view, mode }: { view: BookingView; mode: 'guest' |
   const reviewable = mode === 'account' && ['CheckedOut', 'Completed'].includes(b.status) && !b.reviewed;
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px] xl:gap-12">
+    <div className={cn('grid items-start gap-8', mode === 'account' ? '2xl:grid-cols-[minmax(0,1fr)_380px]' : 'lg:grid-cols-[minmax(0,1fr)_400px] xl:gap-12')}>
       <div className="min-w-0 space-y-6">
         <StatusTrio view={view} />
 
@@ -170,6 +170,7 @@ export function OrderDetail({ view, mode }: { view: BookingView; mode: 'guest' |
         </section>
       </div>
 
+      <div className={cn(mode === 'account' && 'order-first 2xl:order-none')}>
       <BookingSummaryCard view={view}>
         <p className="mt-4 text-[13px] text-muted">
           <Link to={`${VERTICAL_PATH[b.serviceSnapshot.vertical]}/${b.serviceSnapshot.slug}`} className="font-medium text-teal hover:underline">
@@ -178,6 +179,7 @@ export function OrderDetail({ view, mode }: { view: BookingView; mode: 'guest' |
           · Đặt lúc {formatDateTime(b.createdAt)}
         </p>
       </BookingSummaryCard>
+      </div>
 
       <CancelDialog view={view} open={dialog === 'cancel'} onClose={() => setDialog(null)} guest={mode === 'guest'} />
       <ChangeDialog view={view} open={dialog === 'change'} onClose={() => setDialog(null)} guest={mode === 'guest'} />

@@ -1,5 +1,5 @@
-import { lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, useEffect, useState, type ComponentType } from 'react';
+import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -7,29 +7,63 @@ import { ensureSeeded } from '@/database/seed';
 import { expireStaleHolds } from '@/services/bookingService';
 import { LogoMark } from '@/components/brand/Logo';
 
+/** Tải lười một export có tên của module trang (giữ nguyên kiểu props). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function page<M extends Record<K, ComponentType<any>>, K extends string>(load: () => Promise<M>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+}
+
 const HomePage = lazy(() => import('@/pages/HomePage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const CreditsPage = lazy(() => import('@/pages/CreditsPage'));
+const FavoritesPage = lazy(() => import('@/pages/FavoritesPage'));
+
+const StaysListingPage = lazy(() => import('@/pages/listing/StaysListingPage'));
+const listing = () => import('@/pages/listing/CatalogListingPages');
+const CruiseListingPage = page(listing, 'CruiseListingPage');
+const ActivityListingPage = page(listing, 'ActivityListingPage');
+const ComboListingPage = page(listing, 'ComboListingPage');
+
 const StayDetailPage = lazy(() => import('@/pages/detail/StayDetailPage'));
 const CruiseDetailPage = lazy(() => import('@/pages/detail/CruiseDetailPage'));
 const ActivityDetailPage = lazy(() => import('@/pages/detail/ActivityDetailPage'));
 const ComboDetailPage = lazy(() => import('@/pages/detail/ComboDetailPage'));
+
 const CheckoutPage = lazy(() => import('@/pages/checkout/CheckoutPage'));
 const PaymentPage = lazy(() => import('@/pages/checkout/PaymentPage'));
 const OrderLookupPage = lazy(() => import('@/pages/order/OrderLookupPage'));
-const GuestOrderPage = lazy(() => import('@/pages/order/OrderLookupPage').then((m) => ({ default: m.GuestOrderPage })));
-const StaysListingPage = lazy(() => import('@/pages/listing/StaysListingPage'));
-const CruiseListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.CruiseListingPage })));
-const ActivityListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ActivityListingPage })));
-const ComboListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ComboListingPage })));
+const GuestOrderPage = page(() => import('@/pages/order/OrderLookupPage'), 'GuestOrderPage');
+
+const auth = () => import('@/pages/auth/AuthPages');
+const LoginPage = page(auth, 'LoginPage');
+const RegisterPage = page(auth, 'RegisterPage');
+const ForgotPasswordPage = page(auth, 'ForgotPasswordPage');
+const VerifyCodePage = page(auth, 'VerifyCodePage');
+const ResetPasswordPage = page(auth, 'ResetPasswordPage');
+
+const account = () => import('@/pages/account/AccountPages');
+const AccountLayout = page(account, 'AccountLayout');
+const AccountOverview = page(account, 'AccountOverview');
+const AccountOrders = page(account, 'AccountOrders');
+const AccountOrderDetail = page(account, 'AccountOrderDetail');
+const AccountReviews = page(account, 'AccountReviews');
+const AccountNotifications = page(account, 'AccountNotifications');
+const AccountProfile = page(account, 'AccountProfile');
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+/** Cuộn lên đầu khi sang trang mới, tới #neo nếu có; giữ vị trí khi bấm Quay lại của trình duyệt. */
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  const nav = useNavigationType();
   useEffect(() => {
+    if (nav === 'POP') return;
+    if (hash) {
+      const t = window.setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 150);
+      return () => window.clearTimeout(t);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
+  }, [pathname, hash, nav]);
   return null;
 }
 
@@ -68,26 +102,40 @@ export function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter basename={basename}>
-        <ScrollToTop />
+        <ScrollManager />
         <Routes>
+          <Route path="dang-nhap" element={<LoginPage />} />
+          <Route path="dang-ky" element={<RegisterPage />} />
+          <Route path="quen-mat-khau" element={<ForgotPasswordPage />} />
+          <Route path="xac-minh" element={<VerifyCodePage />} />
+          <Route path="dat-lai-mat-khau" element={<ResetPasswordPage />} />
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
             <Route path="khach-san" element={<StaysListingPage vertical="hotel" key="hotel" />} />
-            <Route path="villa" element={<StaysListingPage vertical="villa" key="villa" />} />
             <Route path="khach-san/:slug" element={<StayDetailPage vertical="hotel" />} />
+            <Route path="villa" element={<StaysListingPage vertical="villa" key="villa" />} />
             <Route path="villa/:slug" element={<StayDetailPage vertical="villa" />} />
             <Route path="du-thuyen" element={<CruiseListingPage />} />
             <Route path="du-thuyen/:slug" element={<CruiseDetailPage />} />
             <Route path="tour" element={<ActivityListingPage key="tour" />} />
+            <Route path="tour/:slug" element={<ActivityDetailPage />} />
             <Route path="ve-vui-choi" element={<ActivityListingPage ticketsOnly key="tickets" />} />
+            <Route path="ve-vui-choi/:slug" element={<ActivityDetailPage />} />
             <Route path="combo" element={<ComboListingPage />} />
             <Route path="combo/:slug" element={<ComboDetailPage />} />
-            <Route path="tour/:slug" element={<ActivityDetailPage />} />
-            <Route path="ve-vui-choi/:slug" element={<ActivityDetailPage />} />
             <Route path="dat-dich-vu" element={<CheckoutPage />} />
             <Route path="thanh-toan/:code" element={<PaymentPage />} />
             <Route path="tra-cuu-don-hang" element={<OrderLookupPage />} />
             <Route path="tra-cuu-don-hang/:code" element={<GuestOrderPage />} />
+            <Route path="yeu-thich" element={<FavoritesPage />} />
+            <Route path="tai-khoan" element={<AccountLayout />}>
+              <Route index element={<AccountOverview />} />
+              <Route path="don-hang" element={<AccountOrders />} />
+              <Route path="don-hang/:id" element={<AccountOrderDetail />} />
+              <Route path="danh-gia" element={<AccountReviews />} />
+              <Route path="thong-bao" element={<AccountNotifications />} />
+              <Route path="ho-so" element={<AccountProfile />} />
+            </Route>
             <Route path="ban-quyen-hinh-anh" element={<CreditsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
