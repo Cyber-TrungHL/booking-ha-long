@@ -10,6 +10,10 @@ import { LogoMark } from '@/components/brand/Logo';
 const HomePage = lazy(() => import('@/pages/HomePage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const CreditsPage = lazy(() => import('@/pages/CreditsPage'));
+const StayDetailPage = lazy(() => import('@/pages/detail/StayDetailPage'));
+const CruiseDetailPage = lazy(() => import('@/pages/detail/CruiseDetailPage'));
+const ActivityDetailPage = lazy(() => import('@/pages/detail/ActivityDetailPage'));
+const ComboDetailPage = lazy(() => import('@/pages/detail/ComboDetailPage'));
 const StaysListingPage = lazy(() => import('@/pages/listing/StaysListingPage'));
 const CruiseListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.CruiseListingPage })));
 const ActivityListingPage = lazy(() => import('@/pages/listing/CatalogListingPages').then((m) => ({ default: m.ActivityListingPage })));
@@ -66,10 +70,16 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="khach-san" element={<StaysListingPage vertical="hotel" key="hotel" />} />
             <Route path="villa" element={<StaysListingPage vertical="villa" key="villa" />} />
+            <Route path="khach-san/:slug" element={<StayDetailPage vertical="hotel" />} />
+            <Route path="villa/:slug" element={<StayDetailPage vertical="villa" />} />
             <Route path="du-thuyen" element={<CruiseListingPage />} />
+            <Route path="du-thuyen/:slug" element={<CruiseDetailPage />} />
             <Route path="tour" element={<ActivityListingPage key="tour" />} />
             <Route path="ve-vui-choi" element={<ActivityListingPage ticketsOnly key="tickets" />} />
             <Route path="combo" element={<ComboListingPage />} />
+            <Route path="combo/:slug" element={<ComboDetailPage />} />
+            <Route path="tour/:slug" element={<ActivityDetailPage />} />
+            <Route path="ve-vui-choi/:slug" element={<ActivityDetailPage />} />
             <Route path="ban-quyen-hinh-anh" element={<CreditsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

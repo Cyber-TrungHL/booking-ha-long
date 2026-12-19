@@ -1,5 +1,5 @@
 import { db } from '@/database/db';
-import type { Activity, Area, Combo, Cruise, Property, TicketPackage, Unit } from '@/types/models';
+import type { Activity, Area, Combo, Cruise, Property, TicketPackage, TransferRoute, Unit, Vehicle } from '@/types/models';
 import { useLive } from './useData';
 
 const live = <T extends { status: string; moderation: string }>(rows: T[]) => rows.filter((r) => r.status === 'active' && r.moderation === 'approved');
@@ -15,15 +15,17 @@ export interface CatalogIndex {
   areas: Area[];
   units: Unit[];
   packages: TicketPackage[];
+  vehicles: Vehicle[];
+  routes: TransferRoute[];
 }
 
-const EMPTY: CatalogIndex = { ready: false, properties: [], hotels: [], villas: [], cruises: [], activities: [], combos: [], areas: [], units: [], packages: [] };
+const EMPTY: CatalogIndex = { ready: false, properties: [], hotels: [], villas: [], cruises: [], activities: [], combos: [], areas: [], units: [], packages: [], vehicles: [], routes: [] };
 
 /** Danh mục sản phẩm đang mở bán (đã duyệt + hoạt động), đọc reactive. */
 export function useCatalog(): CatalogIndex {
   return (
     useLive(async () => {
-      const [properties, cruises, activities, combos, areas, units, packages] = await Promise.all([
+      const [properties, cruises, activities, combos, areas, units, packages, vehicles, routes] = await Promise.all([
         db.properties.toArray(),
         db.cruises.toArray(),
         db.activities.toArray(),
@@ -31,6 +33,8 @@ export function useCatalog(): CatalogIndex {
         db.areas.orderBy('sortOrder').toArray(),
         db.units.toArray(),
         db.packages.toArray(),
+        db.vehicles.toArray(),
+        db.transferRoutes.toArray(),
       ]);
       const props = live(properties);
       return {
@@ -44,6 +48,8 @@ export function useCatalog(): CatalogIndex {
         areas: areas.filter((a) => a.status === 'published'),
         units: units.filter((u) => u.status === 'active'),
         packages: packages.filter((p) => p.status === 'active'),
+        vehicles: live(vehicles),
+        routes: routes.filter((r) => r.active),
       } satisfies CatalogIndex;
     }, []) ?? EMPTY
   );
