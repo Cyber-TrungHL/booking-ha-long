@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { Bell, Building2, CalendarRange, ClipboardList, LayoutDashboard, Package, Star, Wallet } from 'lucide-react';
+import { Bell, Building2, CalendarRange, ClipboardList, LayoutDashboard, Package, Star, TicketPercent, Wallet } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive, useNotifications } from '@/hooks/useData';
 import { useAuthStore } from '@/stores/authStore';
@@ -13,7 +13,7 @@ export function usePartner(): Partner | null | undefined {
   return p === undefined ? null : p === false ? undefined : p;
 }
 
-const READY = new Set(['/doi-tac', '/doi-tac/don-hang', '/doi-tac/san-pham', '/doi-tac/danh-gia', '/doi-tac/doi-soat', '/doi-tac/ho-so', '/doi-tac/thong-bao']);
+const READY = new Set(['/doi-tac', '/doi-tac/don-hang', '/doi-tac/san-pham', '/doi-tac/lich-gia', '/doi-tac/ma-giam-gia', '/doi-tac/danh-gia', '/doi-tac/doi-soat', '/doi-tac/ho-so', '/doi-tac/thong-bao']);
 
 export default function PartnerLayout() {
   const user = useAuthStore((s) => s.user);
@@ -32,6 +32,7 @@ export default function PartnerLayout() {
         { to: '/doi-tac/don-hang', label: 'Đơn đặt', icon: ClipboardList, badge: pending },
         { to: '/doi-tac/san-pham', label: 'Sản phẩm', icon: Package },
         { to: '/doi-tac/lich-gia', label: 'Lịch giá & tồn', icon: CalendarRange },
+        { to: '/doi-tac/ma-giam-gia', label: 'Mã giảm giá', icon: TicketPercent },
         { to: '/doi-tac/danh-gia', label: 'Đánh giá', icon: Star },
         { to: '/doi-tac/doi-soat', label: 'Đối soát', icon: Wallet },
       ],

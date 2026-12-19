@@ -277,7 +277,7 @@ export interface Unit extends BaseEntity {
 
 /** Ghi đè tồn / giá theo ngày cho một Unit hoặc một gói vé (khi có slot). */
 export interface InventoryOverride extends BaseEntity {
-  targetKind: 'unit' | 'package';
+  targetKind: 'unit' | 'package' | 'combo' | 'vehicle';
   targetId: ID;
   parentId: ID;
   date: ISODate;

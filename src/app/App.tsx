@@ -70,6 +70,8 @@ const AdminBackup = page(ops, 'BackupPage');
 const prod = () => import('@/backoffice/products');
 const ProductsPage = page(prod, 'ProductsPage');
 const ProductEditorPage = page(prod, 'ProductEditorPage');
+const InventoryPage = page(() => import('@/backoffice/inventory'), 'InventoryPage');
+const PromotionsAdminPage = page(() => import('@/backoffice/promotions'), 'PromotionsAdminPage');
 const Guard = page(() => import('@/backoffice/ui'), 'RequirePerm');
 const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
 const PartnerLayout = lazy(() => import('@/partner/PartnerLayout'));
@@ -79,6 +81,8 @@ const PartnerBookings = page(pt, 'PartnerBookings');
 const PartnerBookingDetail = page(pt, 'PartnerBookingDetail');
 const PartnerProducts = page(pt, 'PartnerProducts');
 const PartnerProductEditor = page(pt, 'PartnerProductEditor');
+const PartnerInventory = page(pt, 'PartnerInventory');
+const PartnerCoupons = page(pt, 'PartnerCoupons');
 const PartnerReviews = page(pt, 'PartnerReviews');
 const PartnerSettlements = page(pt, 'PartnerSettlements');
 const PartnerProfile = page(pt, 'PartnerProfile');
@@ -166,6 +170,8 @@ export function App() {
             <Route path="thanh-toan" element={<Guard perm="payment:verify"><AdminPayments /></Guard>} />
             <Route path="san-pham" element={<Guard perm="service:moderate"><ProductsPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="san-pham/:kind/:id" element={<Guard perm="service:moderate"><ProductEditorPage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="lich-gia" element={<Guard perm="inventory:manage"><InventoryPage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="khuyen-mai" element={<Guard perm="promotion:manage"><PromotionsAdminPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="tu-van" element={<Guard perm="lead:manage"><AdminLeads /></Guard>} />
             <Route path="danh-gia" element={<Guard perm="review:moderate"><AdminReviews /></Guard>} />
             <Route path="doi-tac" element={<Guard perm="partner:approve"><AdminPartners /></Guard>} />
@@ -183,6 +189,8 @@ export function App() {
             <Route path="don-hang/:code" element={<PartnerBookingDetail />} />
             <Route path="san-pham" element={<PartnerProducts />} />
             <Route path="san-pham/:kind/:id" element={<PartnerProductEditor />} />
+            <Route path="lich-gia" element={<PartnerInventory />} />
+            <Route path="ma-giam-gia" element={<PartnerCoupons />} />
             <Route path="danh-gia" element={<PartnerReviews />} />
             <Route path="doi-soat" element={<PartnerSettlements />} />
             <Route path="ho-so" element={<PartnerProfile />} />

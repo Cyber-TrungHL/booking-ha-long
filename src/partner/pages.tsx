@@ -13,6 +13,8 @@ import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { updatePartnerProfile } from '@/services/catalogService';
 import { BookingManagePage, BookingsListPage } from '@/backoffice/bookings';
 import { ProductEditorPage, ProductsPage } from '@/backoffice/products';
+import { InventoryPage } from '@/backoffice/inventory';
+import { PromotionsAdminPage } from '@/backoffice/promotions';
 import { NotificationsPage, ReviewsManagePage, SettlementsPage } from '@/backoffice/modules';
 import { KeyValues, PageHeader, Panel, StatCard } from '@/backoffice/ui';
 import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, PARTNER_STATUS_LABEL, VERTICAL_LABEL } from '@/constants/labels';
@@ -116,6 +118,12 @@ export function PartnerProducts() {
 }
 export function PartnerProductEditor() {
   return <ProductEditorPage scope={{ kind: 'partner', partnerId: usePid() }} />;
+}
+export function PartnerInventory() {
+  return <InventoryPage scope={{ kind: 'partner', partnerId: usePid() }} />;
+}
+export function PartnerCoupons() {
+  return <PromotionsAdminPage scope={{ kind: 'partner', partnerId: usePid() }} />;
 }
 
 /* ============================== HỒ SƠ ============================== */
