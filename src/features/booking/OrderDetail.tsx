@@ -316,7 +316,7 @@ function VoucherDialog({ view, open, onClose }: { view: BookingView; open: boole
           </div>
           <div className="text-right">
             <p className="text-[12.5px] text-muted">Mã đơn</p>
-            <p className="font-mono text-[22px] font-bold tracking-wider text-navy">{b.code}</p>
+            <p className="tabular text-[22px] font-bold tracking-wider text-navy">{b.code}</p>
           </div>
         </div>
         <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-[14.5px] sm:grid-cols-2">

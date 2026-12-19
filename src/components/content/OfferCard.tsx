@@ -23,7 +23,7 @@ export function CouponCode({ code, light }: { code: string; light?: boolean }) {
           toast(`Mã ưu đãi: ${code}`);
         }
       }}
-      className={cn('relative z-[1] inline-flex h-10 items-center gap-2 rounded-button border border-dashed px-3.5 font-mono text-[14px] font-semibold tracking-wider', light ? 'border-white/50 text-white hover:bg-white/10' : 'border-teal/50 text-teal hover:bg-mist')}
+      className={cn('relative z-[1] inline-flex h-10 items-center gap-2 rounded-button border border-dashed px-3.5 tabular text-[14px] font-semibold tracking-wider', light ? 'border-white/50 text-white hover:bg-white/10' : 'border-teal/50 text-teal hover:bg-mist')}
       aria-label={`Sao chép mã ${code}`}
     >
       {code}

@@ -142,7 +142,7 @@ export function AccountOverview() {
           <Img src={next.booking.serviceSnapshot.image} alt="" sizes="(min-width:1024px) 900px, 100vw" className="absolute inset-0 size-full opacity-50 transition-transform duration-500 group-hover:scale-[1.02]" />
           <div className="relative bg-gradient-to-r from-navy via-navy/70 to-transparent p-6 sm:p-8">
             <p className="text-[12.5px] font-medium uppercase tracking-[0.12em] text-gold">Chuyến đi sắp tới · còn {Math.max(0, diffDays(today, next.booking.startDate))} ngày</p>
-            <p className="mt-2 font-display text-[28px] leading-tight sm:text-[34px]">{next.booking.serviceSnapshot.name}</p>
+            <p className="mt-2 font-serif font-medium text-[28px] leading-tight sm:text-[34px]">{next.booking.serviceSnapshot.name}</p>
             <p className="mt-1 text-white/80">
               {formatDate(next.booking.startDate)} · {next.booking.serviceSnapshot.option}
             </p>
@@ -153,7 +153,7 @@ export function AccountOverview() {
         </Link>
       ) : (
         <div className="mt-6 rounded-banner bg-ivory p-6 sm:p-8">
-          <p className="font-display text-[26px] text-navy">Chưa có chuyến đi sắp tới</p>
+          <p className="font-serif font-medium text-[26px] text-navy">Chưa có chuyến đi sắp tới</p>
           <p className="mt-1 text-muted">Bắt đầu với một du thuyền ngủ đêm trên vịnh hoặc một kỳ nghỉ ở Bãi Cháy.</p>
           <Button asChild className="mt-4">
             <Link to="/du-thuyen">Khám phá du thuyền</Link>

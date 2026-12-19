@@ -26,7 +26,7 @@ function AuthShell({ title, subtitle, children, image = 'bay-golden', wide }: { 
         <Img src={image} alt="" priority sizes="50vw" className="absolute inset-0 size-full opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/30 to-transparent" />
         <div className="absolute inset-x-12 bottom-12 text-white">
-          <p className="font-display text-[34px] leading-tight">Khám phá kỳ quan,
+          <p className="font-serif font-medium text-[34px] leading-tight">Khám phá kỳ quan,
             <br />
             tận hưởng từng khoảnh khắc</p>
           <p className="mt-3 max-w-md text-white/75">Du thuyền, khách sạn, villa và trải nghiệm trên vịnh Hạ Long – giá minh bạch, hỗ trợ bởi người địa phương.</p>
@@ -474,13 +474,13 @@ export function VerifyCodePage() {
         <p className="mb-5 flex gap-2.5 rounded-[12px] bg-info-50 px-4 py-3 text-[14px] text-info">
           <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Bản trình diễn chưa kết nối dịch vụ gửi email/SMS. Mã của bạn: <strong className="font-mono tracking-widest">{state.demoCode}</strong>
+            Bản trình diễn chưa kết nối dịch vụ gửi email/SMS. Mã của bạn: <strong className="tabular tracking-widest">{state.demoCode}</strong>
           </span>
         </p>
       )}
       <form onSubmit={submit} noValidate className="space-y-4">
         <Field label="Mã xác minh" error={error ?? undefined}>
-          {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className="text-center font-mono text-[22px] tracking-[0.5em]" placeholder="••••••" />}
+          {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className="text-center tabular text-[22px] tracking-[0.5em]" placeholder="••••••" />}
         </Field>
         <Button type="submit" size="lg" block loading={busy} disabled={busy}>
           Xác minh

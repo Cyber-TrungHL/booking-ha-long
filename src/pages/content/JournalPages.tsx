@@ -131,7 +131,7 @@ export function JournalDetailPage() {
           <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Cẩm nang', to: '/cam-nang' }, { label: POST_CATEGORY_LABEL[post.category], to: `/cam-nang?chu-de=${post.category}` }]} />
           <div className="mx-auto mt-6 max-w-3xl text-center">
             <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal">{POST_CATEGORY_LABEL[post.category]}</p>
-            <h1 className="mt-3 font-display text-[34px] leading-[1.15] text-navy sm:text-[46px]">{post.title}</h1>
+            <h1 className="mt-3 font-serif font-medium text-[34px] leading-[1.15] text-navy sm:text-[46px]">{post.title}</h1>
             <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">{post.excerpt}</p>
             <p className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] text-muted">
               <span>{post.author}</span>

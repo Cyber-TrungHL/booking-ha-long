@@ -41,7 +41,7 @@ export function AboutPage() {
         <div className="container-page pb-14 pt-[96px] sm:pb-20 lg:pt-[112px]">
           <Breadcrumb light items={[{ label: 'Trang chủ', to: '/' }, { label: 'Giới thiệu' }]} />
           <p className="mt-14 text-[12.5px] font-semibold uppercase tracking-[0.16em] text-gold sm:mt-20">Về chúng tôi</p>
-          <h1 className="mt-3 max-w-3xl font-display text-[36px] leading-[1.12] text-white sm:text-[52px]">{about.title}</h1>
+          <h1 className="mt-3 max-w-3xl font-serif font-medium text-[36px] leading-[1.12] text-white sm:text-[52px]">{about.title}</h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-white/80">{about.intro}</p>
         </div>
       </section>
@@ -52,7 +52,7 @@ export function AboutPage() {
               <Img src={s.image} alt="" sizes="(min-width:1024px) 45vw, 100vw" className="absolute inset-0 size-full" />
             </div>
             <div>
-              <p className="font-display text-[44px] leading-none text-gold">0{i + 1}</p>
+              <p className="font-serif font-medium text-[44px] leading-none text-gold">0{i + 1}</p>
               <h2 className="text-h2 mt-3">{s.title}</h2>
               <p className="mt-4 max-w-lg text-[16.5px] leading-relaxed text-muted">{s.text}</p>
             </div>
@@ -331,7 +331,7 @@ export function PromotionDetailPage() {
             <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-gold">
               {formatDate(p.startDate)} – {formatDate(p.endDate)}
             </p>
-            <h1 className="mt-3 font-display text-[32px] leading-tight text-white sm:text-[44px]">{p.title}</h1>
+            <h1 className="mt-3 font-serif font-medium text-[32px] leading-tight text-white sm:text-[44px]">{p.title}</h1>
             <p className="mt-3 text-[16.5px] text-white/85">{p.subtitle}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {p.couponCode && !ended && <CouponCode code={p.couponCode} light />}
@@ -465,7 +465,7 @@ export function AreaPage() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/40 to-navy/20" />
         <div className="container-page pb-12 pt-8 sm:pb-16 sm:pt-12">
           <Breadcrumb light items={[{ label: 'Trang chủ', to: '/' }, { label: 'Khu vực' }, { label: area.name }]} />
-          <h1 className="mt-24 font-display text-[40px] leading-tight text-white sm:mt-36 sm:text-[56px]">{area.name}</h1>
+          <h1 className="mt-24 font-serif font-medium text-[40px] leading-tight text-white sm:mt-36 sm:text-[56px]">{area.name}</h1>
           <p className="mt-3 max-w-2xl text-[17px] text-white/85">{area.shortDescription}</p>
         </div>
       </section>

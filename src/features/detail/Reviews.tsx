@@ -66,7 +66,7 @@ export function ReviewsBlock({ serviceId }: { serviceId: string }) {
       <div className="grid gap-8 rounded-card bg-ivory p-5 sm:p-7 md:grid-cols-[220px_1fr_1fr]">
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-[48px] leading-none text-navy">{vn(stats.avg)}</span>
+            <span className="font-serif font-medium text-[48px] leading-none text-navy">{vn(stats.avg)}</span>
             <span className="text-muted">/ 5</span>
           </div>
           <p className="mt-2 font-semibold text-navy">{verdict(stats.avg)}</p>

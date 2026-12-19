@@ -108,7 +108,7 @@ export function TransferPage() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy/70 via-navy/60 to-navy" />
         <div className="container-page pb-10 pt-6 sm:pb-14 sm:pt-10">
           <Breadcrumb light items={[{ label: 'Trang chủ', to: '/' }, { label: 'Xe đưa đón' }]} />
-          <h1 className="mt-4 max-w-2xl font-display text-[34px] leading-tight text-white sm:text-[46px]">Xe riêng đưa đón tới Hạ Long</h1>
+          <h1 className="mt-4 max-w-2xl font-serif font-medium text-[34px] leading-tight text-white sm:text-[46px]">Xe riêng đưa đón tới Hạ Long</h1>
           <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-white/80">Giá trọn gói theo chặng đã gồm cầu đường, xăng xe và tài xế. Đón tận nơi tại sân bay, khách sạn hoặc bến tàu.</p>
           <TransferForm draft={draft} setDraft={setDraft} places={places} destinations={destinations} onSubmit={submit} error={error} />
         </div>
