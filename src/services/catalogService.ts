@@ -233,3 +233,20 @@ export async function submitLead(input: LeadInput, actor: Actor): Promise<string
   await audit(actor, 'lead.create', 'Lead', id, undefined, { topic: input.topic });
   return id;
 }
+
+/* ---------------- HỒ SƠ ĐỐI TÁC ---------------- */
+
+export type PartnerProfilePatch = Partial<Pick<import('@/types/models').Partner, 'businessName' | 'contactName' | 'phone' | 'address' | 'taxCode' | 'description' | 'bankInfoMasked'>>;
+
+/** Đối tác tự cập nhật hồ sơ; trạng thái duyệt và hoa hồng chỉ quản trị viên được đổi. */
+export async function updatePartnerProfile(partnerId: string, patch: PartnerProfilePatch, actor: Actor): Promise<void> {
+  if (!isBackoffice(actor) && actor.partnerId !== partnerId) throw new BusinessError('Bạn không có quyền sửa hồ sơ này.', 'FORBIDDEN');
+  const before = await db.partners.get(partnerId);
+  if (!before) throw new BusinessError('Không tìm thấy đối tác.', 'NOT_FOUND');
+  if (patch.businessName !== undefined && patch.businessName.trim().length < 2) throw new BusinessError('Tên cơ sở quá ngắn.', 'INVALID');
+  if (patch.phone !== undefined && patch.phone.replace(/\D/g, '').length < 9) throw new BusinessError('Số điện thoại chưa đúng.', 'INVALID');
+  if (patch.taxCode && !/^\d{10}(-\d{3})?$/.test(patch.taxCode.trim())) throw new BusinessError('Mã số thuế gồm 10 hoặc 13 số.', 'INVALID');
+  const clean = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
+  await db.partners.update(partnerId, { ...clean, updatedAt: nowISO() });
+  await audit(actor, 'partner.profile', 'Partner', partnerId, before, clean);
+}

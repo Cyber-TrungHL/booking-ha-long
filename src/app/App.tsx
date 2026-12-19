@@ -58,6 +58,16 @@ const bo = () => import('@/backoffice/bookings');
 const BookingsListPage = page(bo, 'BookingsListPage');
 const BookingManagePage = page(bo, 'BookingManagePage');
 const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
+const PartnerLayout = lazy(() => import('@/partner/PartnerLayout'));
+const pt = () => import('@/partner/pages');
+const PartnerDashboard = page(pt, 'PartnerDashboard');
+const PartnerBookings = page(pt, 'PartnerBookings');
+const PartnerBookingDetail = page(pt, 'PartnerBookingDetail');
+const PartnerProducts = page(pt, 'PartnerProducts');
+const PartnerReviews = page(pt, 'PartnerReviews');
+const PartnerSettlements = page(pt, 'PartnerSettlements');
+const PartnerProfile = page(pt, 'PartnerProfile');
+const PartnerNotifications = page(pt, 'PartnerNotifications');
 
 const TransferPage = page(() => import('@/pages/TransferPage'), 'TransferPage');
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
@@ -139,6 +149,17 @@ export function App() {
             <Route path="don-hang" element={<BookingsListPage scope={{ kind: 'admin' }} />} />
             <Route path="don-hang/:code" element={<BookingManagePage scope={{ kind: 'admin' }} />} />
             <Route path="thanh-toan" element={<AdminPayments />} />
+            <Route path="*" element={<AdminNotFound />} />
+          </Route>
+          <Route path="doi-tac" element={<PartnerLayout />}>
+            <Route index element={<PartnerDashboard />} />
+            <Route path="don-hang" element={<PartnerBookings />} />
+            <Route path="don-hang/:code" element={<PartnerBookingDetail />} />
+            <Route path="san-pham" element={<PartnerProducts />} />
+            <Route path="danh-gia" element={<PartnerReviews />} />
+            <Route path="doi-soat" element={<PartnerSettlements />} />
+            <Route path="ho-so" element={<PartnerProfile />} />
+            <Route path="thong-bao" element={<PartnerNotifications />} />
             <Route path="*" element={<AdminNotFound />} />
           </Route>
           <Route element={<SiteLayout />}>
