@@ -263,7 +263,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
           </Button>
         }
       />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StateCard label="Trạng thái đơn" tone={BOOKING_STATUS_TONE[b.status]} value={BOOKING_STATUS_LABEL[b.status]} />
         <StateCard label="Thanh toán" tone={PAYMENT_STATE[view.payment].tone} value={PAYMENT_STATE[view.payment].label} sub={`Đã trả ${formatVND(b.paidAmount)} / ${formatVND(b.price.total)}`} />
         <StateCard label="Nhà cung cấp" tone={SUPPLIER_STATE[view.supplier].tone} value={SUPPLIER_STATE[view.supplier].label} sub={b.voucherIssuedAt ? `Voucher phát hành ${formatDateTime(b.voucherIssuedAt)}` : 'Chưa phát hành voucher'} />
@@ -281,7 +281,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
         </div>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           {actions.length > 0 && (
             <Panel title="Xử lý đơn">

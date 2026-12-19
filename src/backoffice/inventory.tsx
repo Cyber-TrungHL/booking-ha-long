@@ -158,7 +158,7 @@ function Calendar({ target }: { target: Target }) {
   const unitWord = target.kind === 'unit' ? 'phòng' : target.kind === 'vehicle' ? 'xe' : 'chỗ';
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <Panel padded={false}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <Button variant="ghost" size="sm" disabled={month <= `${today.slice(0, 7)}-01`} onClick={() => setMonth(addMonths(month, -1))} aria-label="Tháng trước">

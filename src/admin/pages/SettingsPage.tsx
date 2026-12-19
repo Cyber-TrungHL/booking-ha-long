@@ -75,7 +75,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
           </ul>
         </div>
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <Panel>
           <SectionTitle>Thông tin chung</SectionTitle>
           <div className="space-y-4">
@@ -87,7 +87,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
 
         <Panel>
           <SectionTitle>Phí, thuế & giữ chỗ</SectionTitle>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <PercentF f={f} path="serviceFeeRate" label="Phí dịch vụ" hint="Cộng vào tổng đơn" />
             <PercentF f={f} path="taxRate" label="Thuế VAT" />
             <PercentF f={f} path="defaultDepositRate" label="Tỷ lệ đặt cọc mặc định" hint="Khi sản phẩm không đặt riêng" />
@@ -106,7 +106,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
               <BoolF key={m} f={f} path={`paymentMethods.${m}`} label={PAYMENT_METHOD_LABEL[m]} description={m === 'online' ? 'Cổng thanh toán trực tuyến (hiện ở chế độ mô phỏng)' : m === 'pay_later' ? 'Chỉ áp dụng với dịch vụ cho phép thanh toán tại nơi sử dụng' : 'Khách chuyển khoản / quét VietQR, kế toán xác nhận thủ công'} />
             ))}
           </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextF f={f} path="bank.bankName" label="Ngân hàng" placeholder="Vietcombank" />
             <TextF f={f} path="bank.bankBin" label="Mã BIN (VietQR)" hint="6 chữ số – để tạo mã QR chuẩn" />
             <TextF f={f} path="bank.accountNumber" label="Số tài khoản" />
@@ -121,7 +121,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
           <SectionTitle>Chính sách huỷ</SectionTitle>
           <div className="space-y-4">
             {(Object.keys(d.cancellation) as CancellationPolicy[]).map((k) => (
-              <div key={k} className="grid gap-3 rounded-[12px] bg-admin/60 p-3 sm:grid-cols-3">
+              <div key={k} className="grid grid-cols-1 gap-3 rounded-[12px] bg-admin/60 p-3 sm:grid-cols-3">
                 <TextF f={f} path={`cancellation.${k}.label`} label="Tên hiển thị" />
                 {k === 'non_refundable' ? (
                   <p className="self-end pb-3 text-[13.5px] text-muted sm:col-span-2">Không hoàn tiền trong mọi trường hợp (trừ du thuyền huỷ vì thời tiết).</p>

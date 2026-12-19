@@ -50,7 +50,7 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
   return (
     <>
       <PageHeader title="Đánh giá của khách" description={scope.kind === 'admin' ? 'Kiểm duyệt đánh giá bị báo cáo. Đánh giá chỉ được viết sau khi khách hoàn thành dịch vụ.' : 'Phản hồi đánh giá để khách sau thấy bạn lắng nghe.'} />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard icon={Star} tone="gold" label="Điểm trung bình" value={avg ? avg.toFixed(1).replace('.', ',') : '—'} hint={`${data.reviews.length} đánh giá`} />
         <StatCard icon={MessageSquareReply} label="Đã phản hồi" value={data.reviews.length ? `${Math.round((replied / data.reviews.length) * 100)}%` : '—'} hint={`${replied}/${data.reviews.length}`} />
         <StatCard icon={Flag} tone="warning" label="Bị báo cáo" value={data.reviews.filter((r) => r.status === 'reported').length} hint="Chờ quản trị viên xem xét" />
@@ -260,7 +260,7 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
           ) : undefined
         }
       />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard icon={Star} label="Đơn hoàn thành chưa đối soát" value={formatVND(unsettledGross)} hint={`${accrued.length} khoản hoa hồng tạm tính`} />
         <StatCard icon={Bell} tone="info" label="Chờ chi trả" value={formatVND(waiting)} />
         <StatCard icon={CheckCheck} tone="gold" label="Đã chi trả" value={formatVND(paidOut)} />

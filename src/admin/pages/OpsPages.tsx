@@ -342,7 +342,7 @@ function LeadDialog({
           },
         ]}
       />
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Trạng thái">
           {(p) => (
             <Select
@@ -912,7 +912,7 @@ export function RolesPage() {
           </Button>
         }
       />
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {roles.map((r) => (
           <Panel key={r.id}>
             <p className="font-semibold text-navy">{r.name}</p>
@@ -1099,7 +1099,7 @@ export function AuditPage() {
         }
       >
         {detail && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(["before", "after"] as const).map((k) => (
               <div key={k}>
                 <p className="mb-1.5 text-[13px] font-semibold text-muted">
@@ -1188,7 +1188,7 @@ export function BackupPage() {
         title="Sao lưu & khôi phục"
         description="Dữ liệu bản trình diễn lưu trong trình duyệt này (IndexedDB). Hãy xuất bản sao lưu trước khi xoá dữ liệu trình duyệt hoặc chuyển sang máy khác."
       />
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Panel title="Xuất bản sao lưu">
           <p className="text-[14px] text-muted">
             Tệp JSON gồm toàn bộ bảng dữ liệu: sản phẩm, đơn hàng, thanh toán,

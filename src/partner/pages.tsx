@@ -60,13 +60,13 @@ export function PartnerDashboard() {
   return (
     <>
       <PageHeader title={`Xin chào, ${partner?.contactName ?? ''}`} description={`${partner?.businessName ?? ''} · Hôm nay ${formatDate(today)}`} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={ClipboardList} tone="warning" label="Đơn chờ xác nhận" value={pending.length} to="/doi-tac/don-hang?loc=pending" hint="Xác nhận sớm để khách yên tâm" />
         <StatCard icon={CalendarCheck} label="Khách đến 7 ngày tới" value={arriving.length} to="/doi-tac/don-hang?loc=upcoming" />
         <StatCard icon={Coins} tone="gold" label="Giá trị đặt tháng này" value={formatVND(monthGross)} hint="Theo ngày sử dụng" />
         <StatCard icon={Star} tone="info" label="Điểm đánh giá" value={avg ? avg.toFixed(1).replace('.', ',') : '—'} to="/doi-tac/danh-gia" hint={`${data.reviews.length} đánh giá`} />
       </div>
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Panel title="Lịch khách đến" padded={false} actions={<Link to="/doi-tac/don-hang?loc=upcoming" className="text-[13.5px] font-medium text-teal hover:underline">Tất cả</Link>}>
           {arriving.length === 0 ? (
             <p className="p-5 text-[14px] text-muted">Chưa có khách trong 7 ngày tới.</p>
@@ -155,13 +155,13 @@ function ProfileForm({ partner }: { partner: NonNullable<ReturnType<typeof usePa
   return (
     <>
       <PageHeader title="Hồ sơ cơ sở" description="Thông tin dùng để liên hệ, xuất đối soát và hiển thị cho khách khi cần." />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Panel>
           <form onSubmit={handleSubmit((v) => run(() => updatePartnerProfile(partner.id, v, actor), 'Đã lưu hồ sơ'))} noValidate className="space-y-4">
             <Field label="Tên cơ sở / doanh nghiệp" required error={e.businessName?.message}>
               {(p) => <Input {...p} {...register('businessName')} />}
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Người liên hệ" required error={e.contactName?.message}>
                 {(p) => <Input {...p} {...register('contactName')} />}
               </Field>
@@ -169,7 +169,7 @@ function ProfileForm({ partner }: { partner: NonNullable<ReturnType<typeof usePa
                 {(p) => <Input {...p} {...register('phone')} type="tel" />}
               </Field>
             </div>
-            <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.6fr_1fr]">
               <Field label="Địa chỉ" required error={e.address?.message}>
                 {(p) => <Input {...p} {...register('address')} />}
               </Field>

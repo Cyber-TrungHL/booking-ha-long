@@ -80,14 +80,14 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title={`Xin chào, ${user?.fullName ?? ''}`} description={`Hôm nay ${formatDate(today)} · số liệu tính trên dữ liệu đang lưu trong hệ thống.`} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={TrendingUp} label="Giá trị đặt trong tháng" value={formatVND(stats.monthGross)} hint={`${stats.monthCount} đơn mới`} />
         <StatCard icon={Coins} tone="gold" label="Đã thu (luỹ kế)" value={formatVND(stats.collected)} hint="Gồm cọc và thanh toán đủ" />
         <StatCard icon={ClipboardList} tone="warning" label="Chờ xác nhận" value={stats.pending.length} to="/quan-tri/don-hang?loc=pending" hint="Đơn chờ nhà cung cấp" />
         <StatCard icon={Receipt} tone="info" label="Chờ đối soát" value={data.payments.length} to="/quan-tri/thanh-toan" hint="Chuyển khoản khách đã báo" />
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel
           title="Giá trị đặt dịch vụ 12 tháng"
           actions={
@@ -156,7 +156,7 @@ export default function DashboardPage() {
         </Panel>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title="Khách đến trong 7 ngày tới" actions={<Link to="/quan-tri/don-hang?loc=upcoming" className="text-[13.5px] font-medium text-teal hover:underline">Tất cả</Link>} padded={false}>
           {stats.upcoming.length === 0 ? (
             <p className="p-5 text-[14px] text-muted">Không có lịch trong 7 ngày tới.</p>

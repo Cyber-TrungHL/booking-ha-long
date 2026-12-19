@@ -196,7 +196,7 @@ function ListF<T>({ f, path, blank, max = 20, render, addLabel = 'Thêm mục' }
 /* ---------- các biểu mẫu ---------- */
 function HeroForm({ f }: { f: F }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <TextF f={f} path="value.eyebrow" label="Dòng nhỏ phía trên" />
         <AreaF f={f} path="value.title" label="Tiêu đề lớn" rows={2} hint="Xuống dòng để ngắt tiêu đề" />
@@ -234,7 +234,7 @@ function SectionsForm({ f }: { f: F }) {
               </button>
             </div>
             {s.enabled && s.key !== 'trust' && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr]">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
                 <TextF f={f} path={`value.${i}.eyebrow`} label="Nhãn nhỏ" />
                 <TextF f={f} path={`value.${i}.title`} label="Tiêu đề" />
                 <AreaF f={f} path={`value.${i}.subtitle`} label="Mô tả" rows={2} className="sm:col-span-2" />
@@ -276,7 +276,7 @@ function TrustForm({ f }: { f: F }) {
       max={6}
       blank={{ icon: 'ShieldCheck', title: '', text: '' }}
       render={(b) => (
-        <div className="grid gap-3 sm:grid-cols-[220px_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[220px_1fr_1fr]">
           <IconPick f={f} path={`${b}.icon`} />
           <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
           <TextF f={f} path={`${b}.text`} label="Mô tả" />
@@ -294,8 +294,8 @@ function DiscoverForm({ f }: { f: F }) {
       max={6}
       blank={{ title: '', text: '', image: 'hero-bay', link: '/' }}
       render={(b) => (
-        <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_260px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
             <TextF f={f} path={`${b}.link`} label="Liên kết" placeholder="/du-thuyen" />
             <TextF f={f} path={`${b}.text`} label="Mô tả" className="sm:col-span-2" />
@@ -309,12 +309,12 @@ function DiscoverForm({ f }: { f: F }) {
 
 function SignatureForm({ f }: { f: F }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <TextF f={f} path="value.eyebrow" label="Nhãn nhỏ" />
         <TextF f={f} path="value.title" label="Tiêu đề" />
         <AreaF f={f} path="value.text" label="Nội dung" rows={4} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextF f={f} path="value.ctaLabel" label="Chữ trên nút" />
           <TextF f={f} path="value.ctaLink" label="Liên kết nút" />
         </div>
@@ -374,7 +374,7 @@ function PinnedForm({ f }: { f: F }) {
 
 function ContactForm({ f }: { f: F }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <TextF f={f} path="value.hotline" label="Hotline (số gọi)" hint="Chỉ chữ số, dùng cho nút gọi" />
       <TextF f={f} path="value.hotlineDisplay" label="Hotline hiển thị" />
       <TextF f={f} path="value.email" label="Email" type="email" />
@@ -391,7 +391,7 @@ function ContactForm({ f }: { f: F }) {
 function CompanyForm({ f }: { f: F }) {
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextF f={f} path="value.legalName" label="Tên doanh nghiệp" className="sm:col-span-2" />
         <TextF f={f} path="value.taxCode" label="Mã số thuế" />
         <TextF f={f} path="value.license" label="Giấy phép kinh doanh lữ hành" />
@@ -406,7 +406,7 @@ function CompanyForm({ f }: { f: F }) {
           blank={{ kind: 'facebook', url: '' }}
           addLabel="Thêm mạng xã hội"
           render={(b) => (
-            <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
               <SelectF
                 f={f}
                 path={`${b}.kind`}
@@ -431,7 +431,7 @@ function CompanyForm({ f }: { f: F }) {
 function AboutForm({ f }: { f: F }) {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           <TextF f={f} path="value.title" label="Tiêu đề" />
           <AreaF f={f} path="value.intro" label="Giới thiệu" rows={5} />
@@ -446,7 +446,7 @@ function AboutForm({ f }: { f: F }) {
           max={5}
           blank={{ title: '', text: '', image: 'hero-bay' }}
           render={(b) => (
-            <div className="grid gap-3 lg:grid-cols-[1fr_240px]">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_240px]">
               <div className="space-y-3">
                 <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
                 <AreaF f={f} path={`${b}.text`} label="Nội dung" rows={3} />
@@ -464,7 +464,7 @@ function AboutForm({ f }: { f: F }) {
           max={6}
           blank={{ title: '', text: '' }}
           render={(b) => (
-            <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[200px_1fr]">
               <TextF f={f} path={`${b}.title`} label="Giá trị" />
               <TextF f={f} path={`${b}.text`} label="Mô tả" />
             </div>
@@ -484,7 +484,7 @@ function FaqForm({ f }: { f: F }) {
       blank={{ group: 'Đặt dịch vụ', q: '', a: '' }}
       addLabel="Thêm câu hỏi"
       render={(b) => (
-        <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[200px_1fr]">
           <TextF f={f} path={`${b}.group`} label="Nhóm" />
           <TextF f={f} path={`${b}.q`} label="Câu hỏi" />
           <AreaF f={f} path={`${b}.a`} label="Trả lời" rows={2} className="sm:col-span-2" />
@@ -509,7 +509,7 @@ function PoliciesForm({ f }: { f: F }) {
       />
       <TextF f={f} path={`value.${k}.title`} label="Tiêu đề" />
       <p className="mt-2 text-[13px] text-muted">Cập nhật lần cuối: {String(f.get(`value.${k}.updated`) ?? '')} – tự cập nhật khi lưu thay đổi.</p>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AreaF key={k} f={f} path={`value.${k}.body`} label="Nội dung" rows={20} hint="## Tiêu đề mục, - gạch đầu dòng, **in đậm**, [liên kết](/duong-dan)" />
         <div>
           <p className="mb-1.5 text-[13.5px] font-medium text-navy">Xem trước</p>

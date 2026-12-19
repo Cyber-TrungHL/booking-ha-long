@@ -113,7 +113,7 @@ export default function ReportsPage() {
           </div>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Coins} label="Giá trị đặt" value={formatVND(total.gross)} hint={`${total.bookings} đơn`} />
         <StatCard icon={CheckCircle2} tone="info" label="Doanh thu hoàn thành" value={formatVND(total.revenue)} />
         <StatCard icon={Percent} tone="gold" label="Hoa hồng nền tảng" value={formatVND(total.commission)} hint={total.revenue ? `${formatPercent(total.commission / total.revenue, 1)} doanh thu` : undefined} />
@@ -172,7 +172,7 @@ export default function ReportsPage() {
         )}
       </Panel>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
         <AggTable title="Theo loại dịch vụ" rows={stats.byKind} total={total.gross} />
         <AggTable title="Theo đối tác" rows={stats.byPartner} total={total.gross} />
       </div>

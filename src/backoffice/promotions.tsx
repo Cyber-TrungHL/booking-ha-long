@@ -165,7 +165,7 @@ function CouponDialog({ coupon, scope, partners, onClose }: { coupon: Partial<Co
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TextF f={f} path="code" label="Mã" required hint="Khách nhập khi thanh toán" />
         <TextF f={f} path="name" label="Tên chương trình" required className="sm:col-span-2" />
         <AreaF f={f} path="description" label="Mô tả cho khách" rows={2} className="sm:col-span-3" />
@@ -189,7 +189,7 @@ function CouponDialog({ coupon, scope, partners, onClose }: { coupon: Partial<Co
       <div className="mt-5">
         <ChipsF f={f} path="appliesTo" label="Loại dịch vụ" options={opts(SERVICE_KIND_LABEL)} hint="Không chọn = áp dụng mọi loại" />
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BoolF f={f} path="active" label="Đang bật" />
         <BoolF f={f} path="public" label="Hiển thị công khai" description="Khách thấy mã trong trang Khuyến mãi và Ưu đãi của tôi" />
       </div>
@@ -224,7 +224,7 @@ function PromosTab() {
           <Plus className="size-4" /> Tạo chương trình
         </Button>
       </div>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.promos.map((p) => {
           const live = p.active && p.startDate <= today && p.endDate >= today;
           return (
@@ -296,7 +296,7 @@ function PromoDialog({ promo, coupons, onClose }: { promo: Partial<Promotion>; c
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextF f={f} path="title" label="Tiêu đề" required className="sm:col-span-2" />
         <TextF f={f} path="subtitle" label="Phụ đề" className="sm:col-span-2" />
         <AreaF f={f} path="description" label="Nội dung" rows={4} className="sm:col-span-2" />
@@ -325,7 +325,7 @@ function PromoDialog({ promo, coupons, onClose }: { promo: Partial<Promotion>; c
       <div className="mt-5">
         <ImagesF single value={d.image?.src ? [d.image] : []} onChange={(v) => f.set('image', (v[0] as ImageRef | undefined) ?? { src: '', alt: '' })} label="Ảnh chương trình" />
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BoolF f={f} path="active" label="Đang bật" />
         <BoolF f={f} path="showOnHome" label="Hiển thị trên trang chủ" />
       </div>

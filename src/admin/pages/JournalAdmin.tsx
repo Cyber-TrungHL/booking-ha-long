@@ -166,7 +166,7 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TextF f={f} path="title" label="Tiêu đề" required className="sm:col-span-3" />
         <SelectF f={f} path="category" label="Chủ đề" options={(Object.keys(POST_CATEGORY_LABEL) as Post['category'][]).map((k) => ({ value: k, label: POST_CATEGORY_LABEL[k] }))} />
         <SelectF
@@ -201,7 +201,7 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
           <AreaF f={f} path="content" label="" rows={16} hint={'## Mục lớn · ### Mục nhỏ · - danh sách · > trích dẫn · **đậm** · [liên kết](/du-thuyen) · ![mô tả](mã-ảnh "chú thích")'} />
         )}
       </div>
-      <div className="mt-5 grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
         <ImagesF single label="Ảnh bìa" value={d.cover?.src ? [d.cover] : []} onChange={(v: ImageRef[]) => f.set('cover', v[0] ?? { src: '', alt: '' })} />
         <div className="space-y-4">
           <LinesF f={f} path="tags" label="Thẻ" rows={3} />
@@ -240,7 +240,7 @@ function AreasTab() {
   if (!areas) return <PageSkeleton />;
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {areas.map((a) => (
           <li key={a.id}>
             <button type="button" onClick={() => setEdit(a)} className="block w-full overflow-hidden rounded-card border border-line bg-white text-left hover:border-teal">
@@ -302,7 +302,7 @@ function AreaDialog({ area, onClose }: { area: Area; onClose: () => void }) {
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextF f={f} path="name" label="Tên" required />
         <NumF f={f} path="sortOrder" label="Thứ tự hiển thị" />
         <AreaF f={f} path="shortDescription" label="Mô tả ngắn" rows={2} className="sm:col-span-2" />

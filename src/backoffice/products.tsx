@@ -372,11 +372,11 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
       )}
       {scope.kind === 'partner' && moderation === 'approved' && f.dirty && <p className="mb-4 rounded-[12px] bg-warning-50 px-4 py-2.5 text-[14px]">Sản phẩm đang hiển thị. Sau khi lưu, nội dung mới cần được duyệt lại.</p>}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Panel>
             <SectionTitle>Thông tin chung</SectionTitle>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextF f={f} path="name" label="Tên sản phẩm" required error={errors.name} className="sm:col-span-2" />
               {listing && <AreaF f={f} path="shortDescription" label="Mô tả ngắn" required error={errors.shortDescription} rows={2} className="sm:col-span-2" hint="Hiển thị trên thẻ sản phẩm, 1–2 câu" />}
               {listing && <AreaF f={f} path="description" label="Giới thiệu chi tiết" rows={6} className="sm:col-span-2" />}
@@ -389,7 +389,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
           {listing && (
             <Panel>
               <SectionTitle>Vị trí</SectionTitle>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectF f={f} path="areaId" label="Khu vực" required error={errors.areaId} options={areas.map((a) => ({ value: a.id, label: a.name }))} />
                 <TextF f={f} path="address" label="Địa chỉ" required error={errors.address} />
                 <NumF f={f} path="location.lat" label="Vĩ độ" step={0.0001} min={20} max={22} />
@@ -473,7 +473,7 @@ function StayFields({ f }: { f: F }) {
   return (
     <Panel>
       <SectionTitle>Cơ sở lưu trú</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SelectF f={f} path="vertical" label="Hiển thị trong" options={[{ value: 'hotel', label: 'Khách sạn & resort' }, { value: 'villa', label: 'Villa & homestay' }]} />
         <SelectF f={f} path="type" label="Loại hình" options={opts(PROPERTY_TYPE_LABEL)} />
         <NumF f={f} path="stars" label="Hạng sao" min={0} max={5} hint="0 = không xếp hạng" />
@@ -482,7 +482,7 @@ function StayFields({ f }: { f: F }) {
         <NumF f={f} path="depositRate" label="Tỷ lệ cọc riêng" min={0} max={1} step={0.05} nullable hint="0,3 = 30%; trống = theo cấu hình" />
       </div>
       {f.get('vertical') === 'villa' && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <NumF f={f} path="bedrooms" label="Phòng ngủ" />
           <NumF f={f} path="bathrooms" label="Phòng tắm" />
           <NumF f={f} path="areaM2" label="Diện tích" suffix="m²" />
@@ -490,7 +490,7 @@ function StayFields({ f }: { f: F }) {
           <NumF f={f} path="maxGuests" label="Khách tối đa" />
         </div>
       )}
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <BoolF f={f} path="seaView" label="Hướng biển / vịnh" />
         <BoolF f={f} path="familyFriendly" label="Phù hợp gia đình" />
         <BoolF f={f} path="nearAttractions" label="Gần điểm tham quan" />
@@ -498,7 +498,7 @@ function StayFields({ f }: { f: F }) {
       <div className="mt-5">
         <ChipsF f={f} path="amenityCodes" label="Tiện ích" options={amenityOpts(['general', 'pool', 'food', 'wellness', 'service', 'outdoor', 'family'])} hint={`Nhóm: ${['general', 'pool', 'food', 'wellness', 'service'].map((g) => AMENITY_GROUP_LABEL[g as keyof typeof AMENITY_GROUP_LABEL]).join(', ')}…`} />
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <AreaF f={f} path="policies.children" label="Chính sách trẻ em" rows={2} />
         <AreaF f={f} path="policies.extraBed" label="Giường phụ" rows={2} />
         <TextF f={f} path="policies.pets" label="Thú cưng" />
@@ -515,7 +515,7 @@ function CruiseFields({ f }: { f: F }) {
     <>
       <Panel>
         <SectionTitle>Du thuyền</SectionTitle>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <SelectF f={f} path="type" label="Hình thức" options={[{ value: 'overnight', label: 'Ngủ đêm' }, { value: 'day', label: 'Trong ngày' }]} />
           <SelectF f={f} path="route" label="Tuyến" options={opts(CRUISE_ROUTE_LABEL)} />
           <NumF f={f} path="stars" label="Hạng sao" min={1} max={5} />
@@ -531,7 +531,7 @@ function CruiseFields({ f }: { f: F }) {
           <ChipsF f={f} path="activities" label="Hoạt động trên tàu" options={opts(CRUISE_ACTIVITY_LABEL)} />
           <ChipsF f={f} path="amenityCodes" label="Tiện ích" options={amenityOpts(['cruise', 'general', 'food', 'wellness'])} />
         </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <LinesF f={f} path="includes" label="Bao gồm" />
           <LinesF f={f} path="excludes" label="Không bao gồm" />
           <AreaF f={f} path="info.pickup" label="Đón khách" rows={2} />
@@ -572,7 +572,7 @@ function ItineraryEditor({ f, index, onRemove }: { f: F; index: number; onRemove
   const setDays = (days: Itinerary['days']) => f.set(`${base}.days`, days);
   return (
     <div className="rounded-[14px] border border-line p-4">
-      <div className="grid gap-4 sm:grid-cols-[160px_1fr_auto]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_1fr_auto]">
         <SelectF
           f={f}
           path={`${base}.code`}
@@ -644,7 +644,7 @@ function ActivityFields({ f }: { f: F }) {
   return (
     <Panel>
       <SectionTitle>Tour / vé tham quan</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SelectF f={f} path="type" label="Loại" options={[{ value: 'tour', label: 'Tour' }, { value: 'ticket', label: 'Vé tham quan' }]} />
         <SelectF f={f} path="category" label="Nhóm" options={opts(ACTIVITY_CATEGORY_LABEL)} />
         <TextF f={f} path="durationLabel" label="Thời lượng hiển thị" placeholder="4 tiếng" />
@@ -663,7 +663,7 @@ function ActivityFields({ f }: { f: F }) {
           options={[1, 2, 3, 4, 5, 6, 0].map((n) => ({ value: n, label: n === 0 ? 'Chủ nhật' : `Thứ ${n + 1}` }))}
         />
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <LinesF f={f} path="includes" label="Bao gồm" />
         <LinesF f={f} path="excludes" label="Không bao gồm" />
         <LinesF f={f} path="conditions" label="Điều kiện" />
@@ -681,7 +681,7 @@ function ComboFields({ f }: { f: F }) {
   return (
     <Panel>
       <SectionTitle>Combo</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <NumF f={f} path="days" label="Số ngày" min={1} />
         <NumF f={f} path="nights" label="Số đêm" />
         <NumF f={f} path="dailyCapacity" label="Suất mỗi ngày" min={1} />
@@ -691,7 +691,7 @@ function ComboFields({ f }: { f: F }) {
         <TextF f={f} path="validFrom" label="Áp dụng từ" type="date" />
         <TextF f={f} path="validTo" label="Đến ngày" type="date" />
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <LinesF f={f} path="includes" label="Bao gồm" />
         <LinesF f={f} path="excludes" label="Không bao gồm" />
         <LinesF f={f} path="surchargeNotes" label="Ghi chú phụ thu" className="sm:col-span-2" />
@@ -715,7 +715,7 @@ function VehicleFields({ f, errors }: { f: F; errors: Record<string, string> }) 
   return (
     <Panel>
       <SectionTitle>Xe đưa đón</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <SelectF
           f={f}
           path="type"
@@ -732,7 +732,7 @@ function VehicleFields({ f, errors }: { f: F; errors: Record<string, string> }) 
         <NumF f={f} path="luggage" label="Hành lý" />
         <NumF f={f} path="fleetSize" label="Số xe" min={1} hint="Tồn mỗi ngày" />
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <LinesF f={f} path="amenities" label="Tiện nghi" />
         <LinesF f={f} path="policies" label="Quy định" />
       </div>
@@ -744,7 +744,7 @@ function FaqEditor({ value, onChange }: { value: { q: string; a: string }[]; onC
   return (
     <div className="space-y-3">
       {value.map((x, i) => (
-        <div key={i} className="grid gap-2 rounded-[12px] bg-admin p-3 sm:grid-cols-[1fr_auto]">
+        <div key={i} className="grid grid-cols-1 gap-2 rounded-[12px] bg-admin p-3 sm:grid-cols-[1fr_auto]">
           <div className="space-y-2">
             <Input aria-label={`Câu hỏi ${i + 1}`} placeholder="Câu hỏi" value={x.q} onChange={(e) => onChange(value.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)))} />
             <textarea aria-label={`Trả lời ${i + 1}`} placeholder="Trả lời" rows={2} className="w-full rounded-input border border-line bg-white p-3 text-[14px] focus:border-teal focus:outline-none" value={x.a} onChange={(e) => onChange(value.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)))} />
@@ -887,7 +887,7 @@ function UnitDialog({ unit, word, onClose }: { unit: Partial<Unit>; word: string
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TextF f={f} path="name" label="Tên" required className="sm:col-span-2" />
         <NumF f={f} path="totalUnits" label={`Số ${word}`} min={0} hint="Tồn mặc định mỗi đêm" />
         <AreaF f={f} path="description" label="Mô tả" rows={2} className="sm:col-span-3" />
@@ -904,7 +904,7 @@ function UnitDialog({ unit, word, onClose }: { unit: Partial<Unit>; word: string
         <NumF f={f} path="extraAdultFee" label="Phụ thu người lớn / đêm" suffix="₫" step={50000} />
         <NumF f={f} path="extraChildFee" label="Phụ thu trẻ em / đêm" suffix="₫" step={50000} />
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BoolF f={f} path="balcony" label="Có ban công" />
         <Toggle checked={d.status === 'active'} onChange={(v) => f.set('status', v ? 'active' : 'inactive')} label="Đang mở bán" />
       </div>
@@ -1019,7 +1019,7 @@ function PackageDialog({ pkg, onClose }: { pkg: Partial<TicketPackage>; onClose:
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TextF f={f} path="name" label="Tên gói" required className="sm:col-span-2" />
         <TextF f={f} path="seatClass" label="Hạng chỗ / loại vé" />
         <AreaF f={f} path="description" label="Mô tả" rows={2} className="sm:col-span-3" />
