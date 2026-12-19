@@ -269,7 +269,7 @@ export const DEFAULT_CMS: CmsShape = {
       'Booking Hạ Long là nền tảng đặt dịch vụ du lịch tập trung vào Vịnh Hạ Long và vùng lân cận. Chúng tôi chọn lọc du thuyền, nơi lưu trú và trải nghiệm, hiển thị giá rõ ràng và đồng hành cùng khách từ lúc lên kế hoạch đến khi trở về.',
     heroImage: 'ti-top-panorama',
     story: [
-      { title: 'Chọn lọc từ thực tế', text: 'Mỗi du thuyền, khách sạn hay tour đều được đội ngũ trải nghiệm hoặc kiểm tra thông tin trước khi mở bán. Những gì có trên trang là những gì khách nhận được.', image: 'cruise-deck' },
+      { title: 'Chọn lọc từ thực tế', text: 'Mỗi du thuyền, khách sạn hay tour đều được đội ngũ trải nghiệm hoặc kiểm tra thông tin trước khi mở bán. Những gì có trên trang là những gì khách nhận được.', image: 'cruise-mist' },
       { title: 'Hiểu vịnh theo mùa', text: 'Mùa hè trời trong, biển êm; mùa đông sương mờ phủ đảo đá. Chúng tôi tư vấn tuyến vịnh, thời điểm và hành trình phù hợp với từng nhóm khách.', image: 'kayak-bay' },
       { title: 'Minh bạch trong từng khoản', text: 'Giá phòng, phụ thu, thuế phí và chính sách huỷ được hiển thị trước khi khách xác nhận. Đơn hàng, thanh toán và voucher đều tra cứu được bất cứ lúc nào.', image: 'bai-chay-bridge' },
     ],

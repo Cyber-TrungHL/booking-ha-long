@@ -11,7 +11,7 @@ import { seedProperties, seedStayUnits } from './stays';
 import { seedCombos, seedTransferRoutes, seedVehicles } from './transport-combos';
 
 /** Tăng khi cấu trúc dữ liệu mẫu thay đổi để trình duyệt tự tạo lại dữ liệu. */
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 function applyRatings<T extends { id: string; ratingAvg: number; ratingCount: number }>(rows: T[], reviews: Review[]): T[] {
   return rows.map((r) => {

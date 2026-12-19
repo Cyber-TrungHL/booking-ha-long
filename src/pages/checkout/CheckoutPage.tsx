@@ -204,7 +204,10 @@ function CheckoutForm({ draft, baseQuote, raw }: { draft: CheckoutDraft; baseQuo
         const v = form.getValues();
         if (!v.pickupAddress?.trim()) form.setError('pickupAddress', { message: 'Nhập địa chỉ đón' });
         if (!v.dropoffAddress?.trim()) form.setError('dropoffAddress', { message: 'Nhập địa chỉ trả khách' });
-        if (!v.pickupAddress?.trim() || !v.dropoffAddress?.trim()) return;
+        if (!v.pickupAddress?.trim() || !v.dropoffAddress?.trim()) {
+          form.setFocus(!v.pickupAddress?.trim() ? 'pickupAddress' : 'dropoffAddress');
+          return;
+        }
       }
     }
     setStep((s) => Math.min(2, s + 1));

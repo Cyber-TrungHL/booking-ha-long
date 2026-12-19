@@ -38,7 +38,7 @@ function DemoNotice() {
   const settings = useSettings();
   const [hidden, setHidden] = useState(() => sessionStorage.getItem('hl.demoNotice') === '0');
   const { pathname } = useLocation();
-  if (!settings.demoMode || hidden || pathname === '/') return null;
+  if (!settings.demoMode || hidden || OVERLAY_ROUTES.some((r) => r.test(pathname))) return null;
   return (
     <div className="border-b border-line bg-ivory">
       <div className="container-wide flex items-center gap-3 py-2.5 text-[13px] text-muted">

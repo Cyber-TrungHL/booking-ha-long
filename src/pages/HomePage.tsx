@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check, Copy, Quote } from 'lucide-react';
-import { toast } from 'sonner';
+import { ArrowRight, ArrowUpRight, Check, Quote } from 'lucide-react';
 import { Seo } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
+import { OfferCard } from '@/components/content/OfferCard';
+import { PostCard } from '@/components/content/PostCard';
 import { SmartSearch } from '@/components/search/SmartSearch';
 import { ProductCard, RatingInline } from '@/components/product/ProductCard';
 import { Rail } from '@/components/ui/Rail';
@@ -14,9 +15,9 @@ import { LeadForm } from '@/components/forms/LeadForm';
 import { useCatalog, type CatalogIndex } from '@/hooks/useCatalog';
 import { useCms, useLive } from '@/hooks/useData';
 import { db } from '@/database/db';
-import { POST_CATEGORY_LABEL, TRAVELER_TYPE_LABEL } from '@/constants/labels';
+import { TRAVELER_TYPE_LABEL } from '@/constants/labels';
 import type { HomeSection } from '@/data/defaults';
-import type { Activity, Combo, Cruise, Post, Promotion, Property, Review } from '@/types/models';
+import type { Activity, Combo, Cruise, Property, Review } from '@/types/models';
 import { formatDate, todayISO } from '@/utils/date';
 import { cn, formatVND } from '@/utils/format';
 
@@ -188,60 +189,6 @@ function Offers({ s }: { s: HomeSection }) {
         </div>
       </div>
     </section>
-  );
-}
-
-function CouponCode({ code, light }: { code: string; light?: boolean }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async (e) => {
-        e.preventDefault();
-        try {
-          await navigator.clipboard.writeText(code);
-          setCopied(true);
-          toast.success(`Đã sao chép mã ${code}`);
-          setTimeout(() => setCopied(false), 2000);
-        } catch {
-          toast(`Mã ưu đãi: ${code}`);
-        }
-      }}
-      className={cn('relative z-[1] inline-flex h-10 items-center gap-2 rounded-button border border-dashed px-3.5 font-mono text-[14px] font-semibold tracking-wider', light ? 'border-white/50 text-white hover:bg-white/10' : 'border-teal/50 text-teal hover:bg-mist')}
-      aria-label={`Sao chép mã ${code}`}
-    >
-      {code}
-      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-    </button>
-  );
-}
-
-function OfferCard({ p, featured }: { p: Promotion; featured: boolean }) {
-  const dark = p.theme === 'navy' || p.theme === 'image' || featured;
-  return (
-    <article className={cn('group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-banner p-6 sm:p-8', featured ? 'lg:col-span-6 lg:row-span-2 lg:min-h-[440px]' : 'lg:col-span-6', p.theme === 'ivory' && !featured ? 'bg-white ring-1 ring-line' : 'bg-navy')}>
-      {(p.theme === 'image' || featured) && (
-        <>
-          <Img src={p.image.src} alt="" sizes="(min-width:1024px) 50vw, 100vw" className="absolute inset-0 size-full img-zoom" />
-          <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/40 to-navy/5" />
-        </>
-      )}
-      <div className="relative">
-        <p className={cn('text-[12.5px] font-semibold uppercase tracking-[0.14em]', dark ? 'text-gold' : 'text-gold-700')}>Áp dụng đến {formatDate(p.endDate)}</p>
-        <h3 className={cn('mt-2 font-serif leading-tight', featured ? 'text-[30px] sm:text-[36px]' : 'text-[24px]', dark ? 'text-white' : 'text-navy')}>
-          <Link to={`/khuyen-mai/${p.slug}`} className="after:absolute after:inset-0 after:content-['']">
-            {p.title}
-          </Link>
-        </h3>
-        <p className={cn('mt-2 max-w-md text-[15px]', dark ? 'text-white/80' : 'text-muted')}>{p.subtitle}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          {p.couponCode && <CouponCode code={p.couponCode} light={dark} />}
-          <span className={cn('inline-flex items-center gap-1.5 text-[14.5px] font-semibold', dark ? 'text-white' : 'text-teal')}>
-            {p.ctaLabel} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -419,7 +366,7 @@ function Areas({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
   if (!cat.areas.length) return null;
   const count = (id: string) => cat.properties.filter((p) => p.areaId === id).length + cat.cruises.filter((c) => c.areaId === id).length + cat.activities.filter((a) => a.areaId === id).length;
   return (
-    <section className="container-wide section-y" aria-labelledby="areas-title">
+    <section id="khu-vuc" className="container-wide section-y scroll-mt-24" aria-labelledby="areas-title">
       <SectionHeading eyebrow={s.eyebrow} title={<span id="areas-title">{s.title}</span>} subtitle={s.subtitle} />
       <Rail label="Khu vực" itemClass="w-[70%] sm:w-[40%] lg:w-[calc((100%-96px)/5)]">
         {cat.areas.map((a) => (
@@ -516,27 +463,6 @@ function Journal({ s }: { s: HomeSection }) {
         </div>
       </div>
     </section>
-  );
-}
-
-export function PostCard({ post, large, className }: { post: Post; large?: boolean; className?: string }) {
-  return (
-    <article className={cn('group relative', large ? 'flex flex-col' : 'grid grid-cols-[120px_1fr] gap-4 sm:grid-cols-[180px_1fr]', className)}>
-      <div className={cn('relative overflow-hidden rounded-card bg-mist', large ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
-        <Img src={post.cover.src} alt={post.cover.alt} sizes={large ? '(min-width:1024px) 55vw, 100vw' : '180px'} className="absolute inset-0 size-full img-zoom" />
-      </div>
-      <div className={large ? 'pt-5' : 'min-w-0 self-center'}>
-        <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-teal">
-          {POST_CATEGORY_LABEL[post.category]} · {post.readMinutes} phút đọc
-        </p>
-        <h3 className={cn('mt-2 leading-snug text-navy', large ? 'font-serif text-[26px] sm:text-[30px]' : 'line-clamp-3 text-[16px] font-semibold')}>
-          <Link to={`/cam-nang/${post.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-            {post.title}
-          </Link>
-        </h3>
-        {large && <p className="mt-3 line-clamp-2 text-[15px] leading-relaxed text-muted">{post.excerpt}</p>}
-      </div>
-    </article>
   );
 }
 

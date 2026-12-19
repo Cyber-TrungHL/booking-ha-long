@@ -26,7 +26,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export const LEAD_TOPICS = ['Lên lịch trình trọn gói', 'Du thuyền', 'Khách sạn / villa', 'Tour & vé', 'Đoàn công ty / sự kiện', 'Khác'];
+export const LEAD_TOPICS = ['Lên lịch trình trọn gói', 'Du thuyền', 'Khách sạn / villa', 'Tour & vé', 'Xe đưa đón', 'Đoàn công ty / sự kiện', 'Hỗ trợ đơn hàng', 'Hợp tác', 'Khác'];
 
 /** Form yêu cầu tư vấn – lưu vào mục Liên hệ của quản trị, có trạng thái xử lý. */
 export function LeadForm({ source, refKind, refId, defaultTopic, tone = 'light', compact }: { source: 'contact' | 'consult' | 'product'; refKind?: ServiceKind; refId?: string; defaultTopic?: string; tone?: 'light' | 'dark'; compact?: boolean }) {

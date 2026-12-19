@@ -49,6 +49,22 @@ const AccountOrderDetail = page(account, 'AccountOrderDetail');
 const AccountReviews = page(account, 'AccountReviews');
 const AccountNotifications = page(account, 'AccountNotifications');
 const AccountProfile = page(account, 'AccountProfile');
+const PartnerSignupPage = page(auth, 'PartnerSignupPage');
+
+const TransferPage = page(() => import('@/pages/TransferPage'), 'TransferPage');
+const SearchPage = lazy(() => import('@/pages/SearchPage'));
+const journal = () => import('@/pages/content/JournalPages');
+const JournalListPage = page(journal, 'JournalListPage');
+const JournalDetailPage = page(journal, 'JournalDetailPage');
+const info = () => import('@/pages/content/InfoPages');
+const AboutPage = page(info, 'AboutPage');
+const ContactPage = page(info, 'ContactPage');
+const PolicyPage = page(info, 'PolicyPage');
+const PromotionsPage = page(info, 'PromotionsPage');
+const PromotionDetailPage = page(info, 'PromotionDetailPage');
+const HelpPage = page(info, 'HelpPage');
+const AreaPage = page(info, 'AreaPage');
+const AreaIndexRedirect = page(info, 'AreaIndexRedirect');
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
@@ -109,6 +125,7 @@ export function App() {
           <Route path="quen-mat-khau" element={<ForgotPasswordPage />} />
           <Route path="xac-minh" element={<VerifyCodePage />} />
           <Route path="dat-lai-mat-khau" element={<ResetPasswordPage />} />
+          <Route path="dang-ky-doi-tac" element={<PartnerSignupPage />} />
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
             <Route path="khach-san" element={<StaysListingPage vertical="hotel" key="hotel" />} />
@@ -123,6 +140,18 @@ export function App() {
             <Route path="ve-vui-choi/:slug" element={<ActivityDetailPage />} />
             <Route path="combo" element={<ComboListingPage />} />
             <Route path="combo/:slug" element={<ComboDetailPage />} />
+            <Route path="xe-dua-don" element={<TransferPage />} />
+            <Route path="khu-vuc" element={<AreaIndexRedirect />} />
+            <Route path="khu-vuc/:slug" element={<AreaPage />} />
+            <Route path="cam-nang" element={<JournalListPage />} />
+            <Route path="cam-nang/:slug" element={<JournalDetailPage />} />
+            <Route path="khuyen-mai" element={<PromotionsPage />} />
+            <Route path="khuyen-mai/:slug" element={<PromotionDetailPage />} />
+            <Route path="gioi-thieu" element={<AboutPage />} />
+            <Route path="lien-he" element={<ContactPage />} />
+            <Route path="ho-tro" element={<HelpPage />} />
+            <Route path="chinh-sach/:slug" element={<PolicyPage />} />
+            <Route path="tim-kiem" element={<SearchPage />} />
             <Route path="dat-dich-vu" element={<CheckoutPage />} />
             <Route path="thanh-toan/:code" element={<PaymentPage />} />
             <Route path="tra-cuu-don-hang" element={<OrderLookupPage />} />

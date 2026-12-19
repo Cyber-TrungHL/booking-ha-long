@@ -9,16 +9,17 @@ import { Seo } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Field, Input } from '@/components/ui/form';
-import { login, passwordIssues, registerCustomer, requestPasswordReset, resetPassword, verifyResetCode, type SessionUser } from '@/services/authService';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/form';
+import { login, passwordIssues, registerCustomer, registerPartner, requestPasswordReset, resetPassword, verifyResetCode, type SessionUser } from '@/services/authService';
 import { syncLocalFavorites } from '@/services/favoriteService';
 import { useAuthStore } from '@/stores/authStore';
 import { useLocalFavorites } from '@/stores/favoriteStore';
 import { useSettings } from '@/hooks/useData';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/constants/labels';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, VERTICAL_LABEL } from '@/constants/labels';
+import type { Vertical } from '@/types/models';
 
 /* ---------------- Khung trang xác thực ---------------- */
-function AuthShell({ title, subtitle, children, image = 'bay-golden' }: { title: string; subtitle?: ReactNode; children: ReactNode; image?: string }) {
+function AuthShell({ title, subtitle, children, image = 'bay-golden', wide }: { title: string; subtitle?: ReactNode; children: ReactNode; image?: string; wide?: boolean }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="relative hidden overflow-hidden bg-navy lg:block">
@@ -41,7 +42,7 @@ function AuthShell({ title, subtitle, children, image = 'bay-golden' }: { title:
             Trang chủ
           </Link>
         </div>
-        <main id="main" className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
+        <main id="main" className={`mx-auto flex w-full flex-1 flex-col justify-center py-10 ${wide ? 'max-w-[560px]' : 'max-w-[420px]'}`}>
           <h1 className="text-h2">{title}</h1>
           {subtitle && <p className="mt-2 text-[15px] text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>
@@ -242,6 +243,148 @@ export function RegisterPage() {
           Bạn là khách sạn, du thuyền hay đơn vị tour?{' '}
           <Link to="/dang-ky-doi-tac" className="font-medium text-teal hover:underline">
             Đăng ký đối tác
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
+  );
+}
+
+/* ---------------- Đăng ký đối tác ---------------- */
+const PARTNER_VERTICALS: Vertical[] = ['hotel', 'villa', 'cruise', 'tour', 'transfer'];
+const partnerSchema = registerSchema.and(
+  z.object({
+    businessName: z.string().trim().min(2, 'Nhập tên cơ sở / doanh nghiệp'),
+    address: z.string().trim().min(5, 'Nhập địa chỉ'),
+    taxCode: z.string().trim().regex(/^(\d{10}|\d{10}-\d{3}|)$/, 'Mã số thuế gồm 10 hoặc 13 số'),
+    verticals: z.array(z.string()).min(1, 'Chọn ít nhất 1 nhóm dịch vụ'),
+    description: z.string().trim().max(1000, 'Tối đa 1.000 ký tự'),
+  }),
+);
+
+export function PartnerSignupPage() {
+  const user = useAuthStore((s) => s.user);
+  const after = useAfterLogin();
+  const [error, setError] = useState<string | null>(null);
+  const { register, handleSubmit, setValue, watch, formState } = useForm<z.infer<typeof partnerSchema>>({
+    resolver: zodResolver(partnerSchema),
+    mode: 'onTouched',
+    defaultValues: { fullName: '', email: '', phone: '', password: '', confirm: '', agree: false, businessName: '', address: '', taxCode: '', verticals: [], description: '' },
+  });
+  const pwd = register('password');
+  const cf = register('confirm');
+  const verticals = watch('verticals');
+  if (user?.role === 'partner') return <Navigate to="/doi-tac" replace />;
+  const submit = handleSubmit(async (v) => {
+    setError(null);
+    try {
+      const u = await registerPartner({ fullName: v.fullName, email: v.email, phone: v.phone, password: v.password, businessName: v.businessName, address: v.address, taxCode: v.taxCode, verticals: v.verticals as Vertical[], description: v.description });
+      toast.success('Đã gửi hồ sơ đối tác, chúng tôi sẽ duyệt trong 1–2 ngày làm việc');
+      await after(u);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không gửi được hồ sơ');
+    }
+  });
+  const e = formState.errors;
+  return (
+    <AuthShell wide title="Trở thành đối tác" subtitle="Đưa khách sạn, du thuyền, tour hay xe của bạn tới khách du lịch Hạ Long. Hồ sơ được duyệt trước khi mở bán." image="bay-golden">
+      <Seo title="Đăng ký đối tác" description="Đăng ký bán phòng, du thuyền, tour và xe đưa đón trên Booking Hạ Long." />
+      {user && (
+        <p className="mb-6 rounded-[10px] bg-warning-50 px-3.5 py-2.5 text-[14px] text-ink">
+          Bạn đang đăng nhập bằng tài khoản khách hàng. Hồ sơ đối tác cần một email riêng cho doanh nghiệp.
+        </p>
+      )}
+      <form onSubmit={submit} noValidate className="space-y-6">
+        <fieldset className="space-y-4">
+          <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Cơ sở kinh doanh</legend>
+          <Field label="Tên cơ sở / doanh nghiệp" required error={e.businessName?.message}>
+            {(p) => <Input {...p} {...register('businessName')} autoComplete="organization" />}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+            <Field label="Địa chỉ" required error={e.address?.message}>
+              {(p) => <Input {...p} {...register('address')} autoComplete="street-address" />}
+            </Field>
+            <Field label="Mã số thuế" hint="Không bắt buộc" error={e.taxCode?.message}>
+              {(p) => <Input {...p} {...register('taxCode')} inputMode="numeric" />}
+            </Field>
+          </div>
+          <div>
+            <p className="mb-2 text-[14px] font-medium text-navy">
+              Nhóm dịch vụ <span className="text-danger">*</span>
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm dịch vụ">
+              {PARTNER_VERTICALS.map((v) => {
+                const on = verticals.includes(v);
+                return (
+                  <button key={v} type="button" aria-pressed={on} onClick={() => setValue('verticals', on ? verticals.filter((x) => x !== v) : [...verticals, v], { shouldValidate: true })} className={`h-10 rounded-full border px-4 text-[14px] font-medium ${on ? 'border-teal bg-mist text-teal' : 'border-line bg-white text-navy hover:border-line-strong'}`}>
+                    {VERTICAL_LABEL[v]}
+                  </button>
+                );
+              })}
+            </div>
+            {e.verticals && (
+              <p role="alert" className="mt-1.5 text-[13px] text-danger">
+                {e.verticals.message}
+              </p>
+            )}
+          </div>
+          <Field label="Giới thiệu ngắn" hint="Quy mô, số phòng / cabin, điểm nổi bật" error={e.description?.message}>
+            {(p) => <Textarea {...p} {...register('description')} rows={3} />}
+          </Field>
+        </fieldset>
+        <fieldset className="space-y-4">
+          <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Người liên hệ & đăng nhập</legend>
+          <Field label="Họ và tên" required error={e.fullName?.message}>
+            {(p) => <Input {...p} {...register('fullName')} autoComplete="name" />}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Email" required error={e.email?.message}>
+              {(p) => <Input {...p} {...register('email')} type="email" autoComplete="email" />}
+            </Field>
+            <Field label="Số điện thoại" required error={e.phone?.message}>
+              {(p) => <Input {...p} {...register('phone')} type="tel" autoComplete="tel" />}
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Mật khẩu" required hint="Tối thiểu 8 ký tự, gồm chữ và số" error={e.password?.message}>
+              {(p) => <PasswordInput {...p} name={pwd.name} onChange={pwd.onChange} onBlur={pwd.onBlur} inputRef={pwd.ref} autoComplete="new-password" />}
+            </Field>
+            <Field label="Nhập lại mật khẩu" required error={e.confirm?.message}>
+              {(p) => <PasswordInput {...p} name={cf.name} onChange={cf.onChange} onBlur={cf.onBlur} inputRef={cf.ref} autoComplete="new-password" />}
+            </Field>
+          </div>
+        </fieldset>
+        <div>
+          <Checkbox
+            checked={watch('agree')}
+            onChange={(v) => setValue('agree', v, { shouldValidate: true })}
+            label={
+              <>
+                Tôi đồng ý với{' '}
+                <Link to="/chinh-sach/dieu-khoan" target="_blank" className="font-medium text-teal underline">
+                  điều khoản hợp tác
+                </Link>
+              </>
+            }
+          />
+          {e.agree && (
+            <p role="alert" className="text-[13px] text-danger">
+              {e.agree.message}
+            </p>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="rounded-[10px] bg-danger-50 px-3.5 py-2.5 text-[14px] text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
+          Gửi hồ sơ đối tác
+        </Button>
+        <p className="text-center text-[13px] text-muted">
+          Đã có tài khoản đối tác?{' '}
+          <Link to="/dang-nhap?tiep=/doi-tac" className="font-medium text-teal hover:underline">
+            Đăng nhập
           </Link>
         </p>
       </form>

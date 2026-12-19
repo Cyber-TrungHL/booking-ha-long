@@ -151,7 +151,7 @@ export function seedCruises(): Cruise[] {
       description:
         'Lam Kỳ Signature là du thuyền mẫu ba tầng với 20 cabin đều có ban công riêng, nhà hàng kính toàn cảnh và sundeck có bể sục. Hành trình đi theo tuyến cổ điển của vịnh Hạ Long, kết hợp hang Sửng Sốt, đảo Ti Tốp và chèo kayak qua hang Luồn vào sáng hôm sau.',
       highlights: ['Tất cả cabin có ban công riêng', 'Nhà hàng kính nhìn toàn cảnh', 'Tiệc hoàng hôn trên sundeck', 'Chèo kayak hang Luồn'],
-      images: [img('cruise-sunset', 'exterior'), img('cruise-lineup', 'exterior'), img('cabin-balcony', 'cabin'), img('cabin-room', 'cabin'), img('cruise-deck', 'deck'), img('cruise-dining', 'restaurant'), img('sung-sot', 'activity'), img('kayak-bay', 'activity')],
+      images: [img('cruise-sunset', 'exterior'), img('cruise-lineup', 'exterior'), img('cabin-balcony', 'cabin'), img('cabin-room', 'cabin'), img('cruise-cave-view', 'view'), img('cruise-dining', 'restaurant'), img('sung-sot', 'activity'), img('kayak-bay', 'activity')],
       areaId: AREA_IDS.vinhHaLong,
       address: PORT_ADDRESS,
       location: PLACES.tuanChauPort,
@@ -253,7 +253,7 @@ export function seedCruises(): Cruise[] {
       description:
         'Du thuyền riêng mẫu với 5 cabin, đầu bếp và hướng dẫn viên riêng. Nhóm khách có thể điều chỉnh thời gian dừng ở từng điểm. Giá tính theo nguyên tàu mỗi đêm, tối đa 10 người lớn.',
       highlights: ['Thuê nguyên tàu', 'Đầu bếp riêng, thực đơn theo yêu cầu', 'Lịch trình linh hoạt'],
-      images: [img('cruise-morning', 'exterior'), img('cabin-balcony', 'cabin'), img('cruise-deck', 'deck'), img('bay-sunset-2', 'view')],
+      images: [img('cruise-morning', 'exterior'), img('cabin-balcony', 'cabin'), img('cruise-mist', 'view'), img('bay-sunset-2', 'view')],
       areaId: AREA_IDS.vinhHaLong,
       address: PORT_ADDRESS,
       location: PLACES.tuanChauPort,
@@ -394,7 +394,7 @@ export function seedCruises(): Cruise[] {
       description:
         'Chương trình mẫu trọn ngày dành cho khách muốn trải nghiệm Lan Hạ mà không ngủ đêm trên tàu. Tàu cao cấp sức chứa 60 khách, ghế ngồi rộng, set menu hải sản phục vụ tại bàn.',
       highlights: ['Vịnh Lan Hạ trong ngày', 'Set menu hải sản tại bàn', 'Chèo kayak lagoon, tắm biển'],
-      images: [img('lan-ha-4', 'view'), img('lan-ha-2', 'view'), img('kayak-view', 'activity'), img('cruise-deck', 'deck')],
+      images: [img('lan-ha-4', 'view'), img('lan-ha-2', 'view'), img('kayak-view', 'activity'), img('lan-ha-boats', 'view')],
       areaId: AREA_IDS.lanHa,
       address: PORT_ADDRESS,
       location: PLACES.tuanChauPort,

@@ -215,7 +215,11 @@
   & h2 { font-family: var(--font-serif); font-size: 28px; font-weight: 500; margin: 2.2em 0 0.6em; scroll-margin-top: 110px; }
   & h3 { font-size: 20px; font-weight: 600; margin: 1.8em 0 0.5em; scroll-margin-top: 110px; }
   & p { margin: 0 0 1.1em; }
+  & h2, & h3 { color: var(--color-navy); }
+  & h2:first-child, & h3:first-child { margin-top: 0; }
+  & strong { color: var(--color-navy); font-weight: 600; }
   & ul { margin: 0 0 1.2em; padding-left: 1.2em; list-style: disc; }
+  & ol { margin: 0 0 1.2em; padding-left: 1.4em; list-style: decimal; }
   & li { margin: 0.35em 0; }
   & li::marker { color: var(--color-gold); }
   & blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 1.2em; border-left: 2px solid var(--color-gold); font-family: var(--font-serif); font-size: 21px; font-style: italic; color: var(--color-navy); }
