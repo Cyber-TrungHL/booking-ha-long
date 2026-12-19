@@ -364,7 +364,6 @@ function ComboBanner({ c }: { c: Combo }) {
 /* ============================== AREAS 3:4 ============================== */
 function Areas({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
   if (!cat.areas.length) return null;
-  const count = (id: string) => cat.properties.filter((p) => p.areaId === id).length + cat.cruises.filter((c) => c.areaId === id).length + cat.activities.filter((a) => a.areaId === id).length;
   return (
     <section id="khu-vuc" className="container-wide section-y scroll-mt-24" aria-labelledby="areas-title">
       <SectionHeading eyebrow={s.eyebrow} title={<span id="areas-title">{s.title}</span>} subtitle={s.subtitle} />
@@ -376,7 +375,6 @@ function Areas({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
             <div className="absolute inset-x-0 bottom-0 p-5 text-white">
               <p className="font-serif text-[24px] leading-tight">{a.name}</p>
               <p className="mt-1 line-clamp-2 text-[13.5px] text-white/80">{a.shortDescription}</p>
-              <p className="mt-3 text-[12.5px] font-semibold uppercase tracking-[0.12em] text-gold">{count(a.id)} dịch vụ</p>
             </div>
           </Link>
         ))}

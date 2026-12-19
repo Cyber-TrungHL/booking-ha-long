@@ -135,7 +135,6 @@ export function Header({ overlay }: { overlay: boolean }) {
                         <li key={l.to}>
                           <Link to={l.to} className="group flex items-center justify-between rounded-lg py-2 pr-2 text-[15px] text-navy hover:text-teal">
                             <span>{l.label}</span>
-                            <span className="text-[12.5px] text-subtle group-hover:text-teal">{l.count}</span>
                           </Link>
                         </li>
                       ))}

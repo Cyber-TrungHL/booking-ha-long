@@ -145,7 +145,7 @@ export default function SearchPage() {
                     ] as [Group, string][]
                   )
                     .filter(([k]) => k === 'all' || counts[k])
-                    .map(([k, l]) => ({ value: k, label: `${l} (${counts[k]})` }))}
+                    .map(([k, l]) => ({ value: k, label: l }))}
                 />
                 {products.length > 0 && (
                   <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">

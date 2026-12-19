@@ -113,7 +113,6 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
                   {on && (def.type === 'single' ? <span className="size-2 rounded-full bg-white" /> : <Check className="size-3.5" strokeWidth={3} />)}
                 </span>
                 <span className="flex-1">{o.label}</span>
-                {o.count !== undefined && <span className="text-[12.5px] tabular text-subtle">{o.count}</span>}
               </button>
             </li>
           );
