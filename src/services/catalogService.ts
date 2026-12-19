@@ -17,6 +17,7 @@ export type CatalogTable =
 
 const ADMIN_ONLY: CatalogTable[] = ['addons', 'areas', 'posts', 'promotions', 'transferRoutes', 'leads', 'customers'];
 const SLUGGED: CatalogTable[] = ['properties', 'cruises', 'activities', 'combos', 'vehicles', 'areas', 'posts', 'promotions'];
+const PRODUCT_TABLES: CatalogTable[] = ['properties', 'cruises', 'activities', 'combos', 'vehicles'];
 const SOFT_DELETE: CatalogTable[] = ['properties', 'cruises', 'activities', 'combos', 'vehicles', 'units', 'packages'];
 
 type AnyRow = { id?: string; partnerId?: string | null; slug?: string; name?: string; title?: string; [k: string]: unknown };
@@ -39,8 +40,23 @@ export async function saveEntity<T extends object>(table: CatalogTable, input: T
   const now = nowISO();
   const before = data.id ? ((await t.get(data.id)) as AnyRow | undefined) : undefined;
   if (before) await assertOwnership(table, before, actor);
-  // Đối tác sửa sản phẩm đã duyệt => chờ duyệt lại
-  if (actor.role === 'partner' && before && 'moderation' in before && before.moderation === 'approved' && ['properties', 'cruises', 'activities', 'combos', 'vehicles'].includes(table)) data.moderation = 'pending';
+  if (actor.role === 'partner') {
+    // Đối tác không tự đổi chủ sở hữu, nổi bật, điểm đánh giá hay trạng thái kiểm duyệt
+    if (table !== 'seasonRates') data.partnerId = actor.partnerId;
+    if (PRODUCT_TABLES.includes(table)) {
+      delete data.featured;
+      delete data.ratingAvg;
+      delete data.ratingCount;
+      // Mọi chỉnh sửa sản phẩm của đối tác đều cần duyệt lại (trừ khi lưu nháp)
+      data.moderation = data.moderation === 'draft' && (!before || before.moderation === 'draft' || before.moderation === 'rejected') ? 'draft' : 'pending';
+    }
+    // Phòng / cabin / gói vé phải thuộc sản phẩm của chính đối tác
+    if ((table === 'units' || table === 'packages') && typeof (data.parentId ?? before?.parentId) === 'string') {
+      const pid = String(data.parentId ?? before?.parentId);
+      const parent = (await db.properties.get(pid)) ?? (await db.cruises.get(pid)) ?? (await db.activities.get(pid));
+      if (!parent || parent.partnerId !== actor.partnerId) throw new BusinessError('Sản phẩm cha không thuộc đối tác của bạn.', 'FORBIDDEN');
+    }
+  }
   const row = { ...before, ...data } as AnyRow;
   if (!row.id) row.id = uid(table.slice(0, 4));
   if (SLUGGED.includes(table)) {
@@ -81,11 +97,19 @@ export async function deleteEntity(table: CatalogTable, id: string, actor: Actor
 
 /* ---------------- LỊCH GIÁ & TỒN ---------------- */
 
+/** Chủ sở hữu thật của đối tượng tồn kho (phòng, gói vé, combo, xe) – không tin dữ liệu gửi lên. */
+async function assertInventoryAccess(targetId: string, actor: Actor) {
+  requirePermission(actor, 'inventory:manage');
+  if (isBackoffice(actor)) return;
+  const owner = (await db.units.get(targetId)) ?? (await db.packages.get(targetId)) ?? (await db.combos.get(targetId)) ?? (await db.vehicles.get(targetId));
+  if (!owner || owner.partnerId !== actor.partnerId) throw new BusinessError('Không có quyền với lịch của sản phẩm này.', 'FORBIDDEN');
+}
+
 export type InventoryPatch = Partial<Pick<InventoryOverride, 'blocked' | 'adjustment' | 'stopSell' | 'priceOverride' | 'note'>>;
 
 /** Cập nhật tồn / giá theo khoảng ngày cho Unit, gói vé (có thể theo khung giờ), combo hoặc xe. */
 export async function upsertInventory(target: { kind: InventoryOverride['targetKind']; id: string; parentId: string; partnerId: string }, dates: ISODate[], patch: InventoryPatch, actor: Actor, slot?: string | null): Promise<void> {
-  if (actor.role === 'partner' && target.partnerId !== actor.partnerId) throw new BusinessError('Không có quyền.', 'FORBIDDEN');
+  await assertInventoryAccess(target.id, actor);
   if (patch.priceOverride !== undefined && patch.priceOverride !== null && patch.priceOverride < 0) throw new BusinessError('Giá không hợp lệ.', 'INVALID');
   if (patch.blocked !== undefined && patch.blocked < 0) throw new BusinessError('Số khoá không hợp lệ.', 'INVALID');
   const now = nowISO();
@@ -116,6 +140,7 @@ export async function upsertInventory(target: { kind: InventoryOverride['targetK
 }
 
 export async function clearInventory(targetId: string, dates: ISODate[], actor: Actor) {
+  await assertInventoryAccess(targetId, actor);
   const rows = (await db.inventory.where('targetId').equals(targetId).toArray()).filter((o) => dates.includes(o.date));
   await db.inventory.bulkDelete(rows.map((r) => r.id));
   await audit(actor, 'inventory.reset', 'InventoryOverride', targetId, undefined, { dates: dates.length });
