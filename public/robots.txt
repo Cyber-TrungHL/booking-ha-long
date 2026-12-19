@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /quan-tri
+Disallow: /doi-tac
+Disallow: /tai-khoan
+Disallow: /thanh-toan
+Disallow: /dat-dich-vu

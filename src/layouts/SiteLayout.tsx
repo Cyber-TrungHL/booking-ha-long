@@ -1,0 +1,103 @@
+import { Suspense, useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Info, MessageCircle, Phone, X } from 'lucide-react';
+import { Header } from './Header';
+import { Footer } from './Footer';
+import { BottomNav } from './MobileMenu';
+import { useCms, useScrolled, useSettings } from '@/hooks/useData';
+import { PageSkeleton } from '@/components/ui/PageSkeleton';
+import { cn } from '@/utils/format';
+
+/** Các trang có hero ảnh toàn màn: header trong suốt nằm đè lên ảnh. */
+const OVERLAY_ROUTES = [/^\/$/, /^\/gioi-thieu$/];
+
+export function SiteLayout() {
+  const { pathname } = useLocation();
+  const overlay = OVERLAY_ROUTES.some((r) => r.test(pathname));
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-button focus:bg-white focus:px-4 focus:py-2 focus:text-navy focus:shadow-float">
+        Bỏ qua điều hướng
+      </a>
+      <Header overlay={overlay} />
+      <main id="main" className={cn('flex-1 pb-[calc(58px+env(safe-area-inset-bottom))] lg:pb-0', !overlay && 'pt-[68px] lg:pt-[80px]')}>
+        <DemoNotice />
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
+      <QuickContact />
+      <BottomNav />
+    </div>
+  );
+}
+
+/** Dải thông báo dữ liệu mẫu – bật/tắt trong Quản trị › Cấu hình. */
+function DemoNotice() {
+  const settings = useSettings();
+  const [hidden, setHidden] = useState(() => sessionStorage.getItem('hl.demoNotice') === '0');
+  const { pathname } = useLocation();
+  if (!settings.demoMode || hidden || pathname === '/') return null;
+  return (
+    <div className="border-b border-line bg-ivory">
+      <div className="container-wide flex items-center gap-3 py-2.5 text-[13px] text-muted">
+        <Info className="size-4 shrink-0 text-teal" aria-hidden />
+        <p className="flex-1">
+          Bản trình diễn: sản phẩm, giá, đánh giá và đơn hàng là <strong className="font-semibold text-ink">dữ liệu mẫu</strong>, thanh toán trực tuyến là mô phỏng.{' '}
+          <Link to="/gioi-thieu#du-lieu-mau" className="font-medium text-teal underline-offset-2 hover:underline">
+            Tìm hiểu thêm
+          </Link>
+        </p>
+        <button
+          className="grid size-8 place-items-center rounded-full hover:bg-white"
+          aria-label="Ẩn thông báo"
+          onClick={() => {
+            sessionStorage.setItem('hl.demoNotice', '0');
+            setHidden(true);
+          }}
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Nút liên hệ nhanh (desktop) – mobile dùng thanh điều hướng dưới. */
+function QuickContact() {
+  const contact = useCms('contact');
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const scrolled = useScrolled(520);
+  useEffect(() => setOpen(false), [pathname]);
+  if (/^\/(dat-dich-vu|thanh-toan)/.test(pathname)) return null;
+  // Trang chủ: chỉ hiện sau khi cuộn qua hero để không che nút tìm kiếm
+  if (pathname === '/' && !scrolled && !open) return null;
+  return (
+    <div className="fixed bottom-6 right-6 z-40 hidden flex-col items-end gap-2 lg:flex">
+      {open && (
+        <div className="w-64 rounded-card border border-line bg-white p-2 shadow-float animate-pop" role="dialog" aria-label="Liên hệ nhanh">
+          <a href={`tel:${contact.hotline}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-ink hover:bg-mist">
+            <Phone className="size-4 text-teal" /> Gọi {contact.hotlineDisplay}
+          </a>
+          <a href={`https://zalo.me/${contact.zalo}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-ink hover:bg-mist">
+            <MessageCircle className="size-4 text-teal" /> Nhắn Zalo
+          </a>
+          <Link to="/lien-he" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-ink hover:bg-mist">
+            <Info className="size-4 text-teal" /> Gửi yêu cầu tư vấn
+          </Link>
+          <p className="px-3 pb-1.5 pt-1 text-[12px] text-subtle">{contact.workingHours}</p>
+        </div>
+      )}
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={open ? 'Đóng liên hệ nhanh' : 'Mở liên hệ nhanh'}
+        className="grid size-14 place-items-center rounded-full bg-teal text-white shadow-float transition-colors hover:bg-teal-hover"
+      >
+        {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
+      </button>
+    </div>
+  );
+}
