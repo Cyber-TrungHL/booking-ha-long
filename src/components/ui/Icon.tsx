@@ -11,6 +11,9 @@ const ICONS: Record<string, LucideIcon> = {
   Waves, WavesLadder, Wifi, Wine, AirVent,
 };
 
+/** Tên icon hợp lệ – dùng cho ô chọn icon trong quản trị */
+export const ICON_NAMES = Object.keys(ICONS);
+
 export function Icon({ name, className, strokeWidth = 1.6 }: { name: string; className?: string; strokeWidth?: number }) {
   const C = ICONS[name] ?? Sparkles;
   return <C className={className} strokeWidth={strokeWidth} aria-hidden />;

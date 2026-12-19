@@ -30,8 +30,6 @@ import { BackofficeShell, type NavGroup, type NavEntry } from '@/backoffice/ui';
 
 type Item = NavEntry & { perm?: PermissionCode };
 
-/** Các mục đã hoàn thiện – mục khác được mở dần theo từng bước phát triển */
-const READY = new Set(['/quan-tri', '/quan-tri/don-hang', '/quan-tri/thanh-toan', '/quan-tri/san-pham', '/quan-tri/lich-gia', '/quan-tri/khuyen-mai', '/quan-tri/tu-van', '/quan-tri/danh-gia', '/quan-tri/doi-tac', '/quan-tri/doi-soat', '/quan-tri/khach-hang', '/quan-tri/phan-quyen', '/quan-tri/nhat-ky', '/quan-tri/sao-luu', '/quan-tri/thong-bao']);
 
 export default function AdminLayout() {
   const user = useAuthStore((s) => s.user);
@@ -99,7 +97,7 @@ export default function AdminLayout() {
       ],
     },
   ];
-  const visible: NavGroup[] = groups.map((g) => ({ ...g, items: g.items.filter((it) => READY.has(it.to) && (!it.perm || roleHasPermission(user.role, it.perm))) })).filter((g) => g.items.length);
+  const visible: NavGroup[] = groups.map((g) => ({ ...g, items: g.items.filter((it) => (!it.perm || roleHasPermission(user.role, it.perm))) })).filter((g) => g.items.length);
   return <BackofficeShell area={user.role === 'admin' ? 'Quản trị hệ thống' : 'Vận hành'} groups={visible} notificationsTo="/quan-tri/thong-bao" unread={notes.filter((n) => !n.read).length} banner={<DemoBar />} />;
 }
 

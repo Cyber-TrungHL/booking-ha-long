@@ -72,6 +72,11 @@ const ProductsPage = page(prod, 'ProductsPage');
 const ProductEditorPage = page(prod, 'ProductEditorPage');
 const InventoryPage = page(() => import('@/backoffice/inventory'), 'InventoryPage');
 const PromotionsAdminPage = page(() => import('@/backoffice/promotions'), 'PromotionsAdminPage');
+const content = () => import('@/admin/pages/ContentPages');
+const AdminHomeCms = page(content, 'HomeCmsPage');
+const AdminJournal = page(() => import('@/admin/pages/JournalAdmin'), 'JournalAdminPage');
+const AdminReports = lazy(() => import('@/admin/pages/ReportsPage'));
+const AdminSettings = lazy(() => import('@/admin/pages/SettingsPage'));
 const Guard = page(() => import('@/backoffice/ui'), 'RequirePerm');
 const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
 const PartnerLayout = lazy(() => import('@/partner/PartnerLayout'));
@@ -172,6 +177,10 @@ export function App() {
             <Route path="san-pham/:kind/:id" element={<Guard perm="service:moderate"><ProductEditorPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="lich-gia" element={<Guard perm="inventory:manage"><InventoryPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="khuyen-mai" element={<Guard perm="promotion:manage"><PromotionsAdminPage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="trang-chu" element={<Guard perm="content:manage"><AdminHomeCms /></Guard>} />
+            <Route path="cam-nang" element={<Guard perm="content:manage"><AdminJournal /></Guard>} />
+            <Route path="bao-cao" element={<Guard perm="finance:manage"><AdminReports /></Guard>} />
+            <Route path="cau-hinh" element={<Guard perm="settings:manage"><AdminSettings /></Guard>} />
             <Route path="tu-van" element={<Guard perm="lead:manage"><AdminLeads /></Guard>} />
             <Route path="danh-gia" element={<Guard perm="review:moderate"><AdminReviews /></Guard>} />
             <Route path="doi-tac" element={<Guard perm="partner:approve"><AdminPartners /></Guard>} />

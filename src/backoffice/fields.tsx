@@ -89,6 +89,31 @@ export function NumF({ f, path, label, hint, required, error, className, min = 0
   );
 }
 
+/** Tỷ lệ lưu dạng 0..1, nhập dạng % */
+export function PercentF({ f, path, label, hint, error, className, max = 100 }: Base & { max?: number }) {
+  const v = f.get(path);
+  return (
+    <Field label={label} hint={hint} error={error} className={className}>
+      {(p) => (
+        <div className="relative">
+          <Input
+            {...p}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={max}
+            step={0.5}
+            className="pr-10"
+            value={typeof v === 'number' ? String(Math.round(v * 10000) / 100) : ''}
+            onChange={(e) => f.set(path, e.target.value === '' ? 0 : Number(e.target.value) / 100)}
+          />
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-muted">%</span>
+        </div>
+      )}
+    </Field>
+  );
+}
+
 export function SelectF<V extends string>({ f, path, label, hint, required, error, className, options }: Base & { options: { value: V; label: string }[] }) {
   return (
     <Field label={label} hint={hint} required={required} error={error} className={className}>
