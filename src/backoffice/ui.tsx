@@ -17,7 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Drawer, Modal } from '@/components/ui/overlay';
 import { Field, Textarea } from '@/components/ui/form';
 import { useAuthStore } from '@/stores/authStore';
-import { ROLE_LABEL } from '@/constants/labels';
+import { ROLE_LABEL, roleHasPermission } from '@/constants/labels';
+import type { PermissionCode } from '@/types/models';
 import { slugify, cn } from '@/utils/format';
 
 /* ============================== KHUNG TRANG ============================== */
@@ -429,6 +430,12 @@ export function NoAccess() {
       </div>
     </div>
   );
+}
+
+/** Chặn trang theo quyền – dịch vụ vẫn kiểm tra lại quyền ở tầng nghiệp vụ */
+export function RequirePerm({ perm, children }: { perm: PermissionCode; children: ReactNode }) {
+  const ok = useAuthStore((s) => (s.user ? roleHasPermission(s.user.role, perm) : false));
+  return ok ? <>{children}</> : <NoAccess />;
 }
 
 /** Đường dẫn không tồn tại trong khu quản trị / đối tác */

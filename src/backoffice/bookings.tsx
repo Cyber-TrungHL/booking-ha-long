@@ -215,7 +215,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
   const { code = '' } = useParams();
   const actor = useActor();
   const canVerify = useCan('payment:verify');
-  const { run, pending } = useAsyncAction();
+  const { run, attempt, pending } = useAsyncAction();
   const data = useLive(async () => {
     const b = await db.bookings.where('code').equals(code).first();
     if (!b) return null;
@@ -482,7 +482,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
                   <Button size="sm" variant="outline" onClick={() => setNote(null)}>
                     Huỷ
                   </Button>
-                  <Button size="sm" loading={pending} onClick={async () => (await run(() => updateInternalNote(b.id, note, actor), 'Đã lưu ghi chú')) !== undefined && setNote(null)}>
+                  <Button size="sm" loading={pending} onClick={async () => (await attempt(() => updateInternalNote(b.id, note, actor), 'Đã lưu ghi chú')) && setNote(null)}>
                     Lưu
                   </Button>
                 </div>
@@ -538,7 +538,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
           reason={{ label: 'Ghi chú cho khách', required: true, placeholder: 'VD: chưa nhận được tiền với nội dung HL-…' }}
           pending={pending}
           onConfirm={async (reason) => {
-            if ((await run(() => verifyPayment(rejectPay, false, actor, reason), 'Đã cập nhật giao dịch')) !== undefined) setRejectPay(null);
+            if ((await attempt(() => verifyPayment(rejectPay, false, actor, reason), 'Đã cập nhật giao dịch'))) setRejectPay(null);
           }}
         />
       )}
@@ -552,11 +552,11 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
           reason={{ label: 'Ghi chú cho khách', required: !changeDecision }}
           pending={pending}
           onConfirm={async (reason) => {
-            if ((await run(() => resolveChange(b.id, changeDecision, actor, reason), changeDecision ? 'Đã đổi lịch' : 'Đã từ chối đổi lịch')) !== undefined) setChangeDecision(null);
+            if ((await attempt(() => resolveChange(b.id, changeDecision, actor, reason), changeDecision ? 'Đã đổi lịch' : 'Đã từ chối đổi lịch'))) setChangeDecision(null);
           }}
         />
       )}
-      <RecordPaymentDialog open={payOpen} onOpenChange={setPayOpen} due={view.due} onSubmit={(amount, method) => run(() => recordPayment(b.id, amount, method, actor), 'Đã ghi nhận thanh toán')} />
+      <RecordPaymentDialog open={payOpen} onOpenChange={setPayOpen} due={view.due} onSubmit={(amount, method) => attempt(() => recordPayment(b.id, amount, method, actor), 'Đã ghi nhận thanh toán')} />
     </>
   );
 }
@@ -573,7 +573,7 @@ function StateCard({ label, value, sub, tone }: { label: string; value: string; 
   );
 }
 
-function RecordPaymentDialog({ open, onOpenChange, due, onSubmit }: { open: boolean; onOpenChange: (v: boolean) => void; due: number; onSubmit: (amount: number, method: PaymentMethod) => Promise<unknown> }) {
+function RecordPaymentDialog({ open, onOpenChange, due, onSubmit }: { open: boolean; onOpenChange: (v: boolean) => void; due: number; onSubmit: (amount: number, method: PaymentMethod) => Promise<boolean> }) {
   const [amount, setAmount] = useState(String(due));
   const [method, setMethod] = useState<PaymentMethod>('pay_later');
   const [err, setErr] = useState('');
@@ -597,7 +597,7 @@ function RecordPaymentDialog({ open, onOpenChange, due, onSubmit }: { open: bool
               const n = Number(amount.replace(/\D/g, ''));
               if (!n || n <= 0) return setErr('Nhập số tiền');
               if (n > due) return setErr(`Tối đa ${formatVND(due)}`);
-              if ((await onSubmit(n, method)) !== undefined) onOpenChange(false);
+              if (await onSubmit(n, method)) onOpenChange(false);
             }}
           >
             Ghi nhận

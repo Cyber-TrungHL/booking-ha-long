@@ -57,6 +57,17 @@ const AdminPayments = lazy(() => import('@/admin/pages/PaymentsPage'));
 const bo = () => import('@/backoffice/bookings');
 const BookingsListPage = page(bo, 'BookingsListPage');
 const BookingManagePage = page(bo, 'BookingManagePage');
+const ops = () => import('@/admin/pages/OpsPages');
+const AdminLeads = page(ops, 'LeadsPage');
+const AdminReviews = page(ops, 'AdminReviews');
+const AdminSettlements = page(ops, 'AdminSettlements');
+const AdminNotifications = page(ops, 'AdminNotifications');
+const AdminPartners = page(ops, 'PartnersPage');
+const AdminUsers = page(ops, 'UsersPage');
+const AdminRoles = page(ops, 'RolesPage');
+const AdminAudit = page(ops, 'AuditPage');
+const AdminBackup = page(ops, 'BackupPage');
+const Guard = page(() => import('@/backoffice/ui'), 'RequirePerm');
 const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
 const PartnerLayout = lazy(() => import('@/partner/PartnerLayout'));
 const pt = () => import('@/partner/pages');
@@ -146,9 +157,18 @@ export function App() {
           <Route path="dang-ky-doi-tac" element={<PartnerSignupPage />} />
           <Route path="quan-tri" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
-            <Route path="don-hang" element={<BookingsListPage scope={{ kind: 'admin' }} />} />
-            <Route path="don-hang/:code" element={<BookingManagePage scope={{ kind: 'admin' }} />} />
-            <Route path="thanh-toan" element={<AdminPayments />} />
+            <Route path="don-hang" element={<Guard perm="booking:manage:all"><BookingsListPage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="don-hang/:code" element={<Guard perm="booking:manage:all"><BookingManagePage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="thanh-toan" element={<Guard perm="payment:verify"><AdminPayments /></Guard>} />
+            <Route path="tu-van" element={<Guard perm="lead:manage"><AdminLeads /></Guard>} />
+            <Route path="danh-gia" element={<Guard perm="review:moderate"><AdminReviews /></Guard>} />
+            <Route path="doi-tac" element={<Guard perm="partner:approve"><AdminPartners /></Guard>} />
+            <Route path="doi-soat" element={<Guard perm="finance:manage"><AdminSettlements /></Guard>} />
+            <Route path="khach-hang" element={<Guard perm="user:manage"><AdminUsers /></Guard>} />
+            <Route path="phan-quyen" element={<Guard perm="user:manage"><AdminRoles /></Guard>} />
+            <Route path="nhat-ky" element={<Guard perm="audit:view"><AdminAudit /></Guard>} />
+            <Route path="sao-luu" element={<Guard perm="data:backup"><AdminBackup /></Guard>} />
+            <Route path="thong-bao" element={<AdminNotifications />} />
             <Route path="*" element={<AdminNotFound />} />
           </Route>
           <Route path="doi-tac" element={<PartnerLayout />}>

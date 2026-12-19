@@ -29,7 +29,7 @@ export default function PaymentsPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'doi-soat';
   const actor = useActor();
-  const { run, pending } = useAsyncAction();
+  const { run, attempt, pending } = useAsyncAction();
   const [rejecting, setRejecting] = useState<Payment | null>(null);
   const [refundAct, setRefundAct] = useState<{ r: Refund; approve: boolean } | null>(null);
   const data = useLive(async () => {
@@ -156,7 +156,7 @@ export default function PaymentsPage() {
           reason={{ label: 'Ghi chú cho khách', required: true }}
           pending={pending}
           onConfirm={async (note) => {
-            if ((await run(() => verifyPayment(rejecting.id, false, actor, note), 'Đã cập nhật giao dịch')) !== undefined) setRejecting(null);
+            if ((await attempt(() => verifyPayment(rejecting.id, false, actor, note), 'Đã cập nhật giao dịch'))) setRejecting(null);
           }}
         />
       )}
@@ -170,7 +170,7 @@ export default function PaymentsPage() {
           reason={{ label: 'Ghi chú', required: !refundAct.approve }}
           pending={pending}
           onConfirm={async (note) => {
-            if ((await run(() => processRefund(refundAct.r.id, refundAct.approve, actor, note), 'Đã cập nhật hoàn tiền')) !== undefined) setRefundAct(null);
+            if ((await attempt(() => processRefund(refundAct.r.id, refundAct.approve, actor, note), 'Đã cập nhật hoàn tiền'))) setRefundAct(null);
           }}
         />
       )}

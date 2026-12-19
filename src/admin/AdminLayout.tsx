@@ -31,7 +31,7 @@ import { BackofficeShell, type NavGroup, type NavEntry } from '@/backoffice/ui';
 type Item = NavEntry & { perm?: PermissionCode };
 
 /** Các mục đã hoàn thiện – mục khác được mở dần theo từng bước phát triển */
-const READY = new Set(['/quan-tri', '/quan-tri/don-hang', '/quan-tri/thanh-toan']);
+const READY = new Set(['/quan-tri', '/quan-tri/don-hang', '/quan-tri/thanh-toan', '/quan-tri/tu-van', '/quan-tri/danh-gia', '/quan-tri/doi-tac', '/quan-tri/doi-soat', '/quan-tri/khach-hang', '/quan-tri/phan-quyen', '/quan-tri/nhat-ky', '/quan-tri/sao-luu', '/quan-tri/thong-bao']);
 
 export default function AdminLayout() {
   const user = useAuthStore((s) => s.user);

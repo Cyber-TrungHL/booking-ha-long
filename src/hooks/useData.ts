@@ -119,5 +119,17 @@ export function useAsyncAction() {
       setPending(false);
     }
   }, []);
-  return { pending, run };
+  /** Như run nhưng trả về true/false – dùng khi cần biết thao tác thành công (đóng hộp thoại…) */
+  const attempt = useCallback(
+    async (fn: () => Promise<unknown>, success?: string): Promise<boolean> => {
+      let ok = false;
+      await run(async () => {
+        await fn();
+        ok = true;
+      }, success);
+      return ok;
+    },
+    [run],
+  );
+  return { pending, run, attempt };
 }

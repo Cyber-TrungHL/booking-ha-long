@@ -24,7 +24,7 @@ type Scope = { kind: 'admin' } | { kind: 'partner'; partnerId: string };
 /* ============================== ĐÁNH GIÁ ============================== */
 export function ReviewsManagePage({ scope }: { scope: Scope }) {
   const actor = useActor();
-  const { run, pending } = useAsyncAction();
+  const { run, attempt, pending } = useAsyncAction();
   const pid = scope.kind === 'partner' ? scope.partnerId : null;
   const data = useLive(async () => {
     const [reviews, replies, props, cruises, acts, combos] = await Promise.all([
@@ -139,7 +139,7 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
           })}
         </ul>
       )}
-      <ReplyDialog review={replying} initial={replying ? (data.replies.get(replying.id)?.content ?? '') : ''} onClose={() => setReplying(null)} onSubmit={(text) => run(() => replyReview(replying!.id, text, actor), 'Đã đăng phản hồi')} />
+      <ReplyDialog review={replying} initial={replying ? (data.replies.get(replying.id)?.content ?? '') : ''} onClose={() => setReplying(null)} onSubmit={(text) => attempt(() => replyReview(replying!.id, text, actor), 'Đã đăng phản hồi')} />
       {reporting && (
         <ConfirmDialog
           open
@@ -149,7 +149,7 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
           reason={{ label: 'Lý do (nội dung sai sự thật, xúc phạm, lộ thông tin cá nhân…)', required: true }}
           pending={pending}
           onConfirm={async (reason) => {
-            if ((await run(() => reportReview(reporting.id, reason, actor), 'Đã gửi báo cáo')) !== undefined) setReporting(null);
+            if ((await attempt(() => reportReview(reporting.id, reason, actor), 'Đã gửi báo cáo'))) setReporting(null);
           }}
         />
       )}
@@ -157,7 +157,7 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
   );
 }
 
-function ReplyDialog({ review, initial, onClose, onSubmit }: { review: Review | null; initial: string; onClose: () => void; onSubmit: (text: string) => Promise<unknown> }) {
+function ReplyDialog({ review, initial, onClose, onSubmit }: { review: Review | null; initial: string; onClose: () => void; onSubmit: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState(initial);
   const [err, setErr] = useState('');
   return (
@@ -177,7 +177,7 @@ function ReplyDialog({ review, initial, onClose, onSubmit }: { review: Review | 
           <Button
             onClick={async () => {
               if (text.trim().length < 5) return setErr('Phản hồi tối thiểu 5 ký tự');
-              if ((await onSubmit(text.trim())) !== undefined) onClose();
+              if (await onSubmit(text.trim())) onClose();
             }}
           >
             Đăng phản hồi
@@ -202,7 +202,7 @@ const ST_LABEL: Record<Settlement['status'], { label: string; tone: 'warning' | 
 
 export function SettlementsPage({ scope }: { scope: Scope }) {
   const actor = useActor();
-  const { run, pending } = useAsyncAction();
+  const { attempt, pending } = useAsyncAction();
   const pid = scope.kind === 'partner' ? scope.partnerId : null;
   const data = useLive(async () => {
     const [settlements, partners, commissions, bookings] = await Promise.all([
@@ -266,7 +266,7 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
         <StatCard icon={CheckCheck} tone="gold" label="Đã chi trả" value={formatVND(paidOut)} />
       </div>
       <DataTable data={data.settlements} columns={columns} empty="Chưa có kỳ đối soát" searchText={scope.kind === 'admin' ? (s) => data.partners.get(s.partnerId)?.businessName ?? '' : undefined} searchPlaceholder="Tên đối tác…" />
-      {scope.kind === 'admin' && <CreateSettlementDialog open={creating} onOpenChange={setCreating} partners={[...data.partners.values()].filter((p) => p.status === 'approved')} onSubmit={(pid2, from, to) => run(() => createSettlement(pid2, from, to, actor), 'Đã tạo kỳ đối soát')} />}
+      {scope.kind === 'admin' && <CreateSettlementDialog open={creating} onOpenChange={setCreating} partners={[...data.partners.values()].filter((p) => p.status === 'approved')} onSubmit={(pid2, from, to) => attempt(() => createSettlement(pid2, from, to, actor), 'Đã tạo kỳ đối soát')} />}
       {advancing && (
         <ConfirmDialog
           open
@@ -275,7 +275,7 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
           description={advancing.status === 'draft' ? 'Sau khi chốt, đối tác nhìn thấy số liệu chính thức.' : 'Chỉ xác nhận sau khi đã chuyển khoản.'}
           pending={pending}
           onConfirm={async () => {
-            if ((await run(() => advanceSettlement(advancing.id, actor), 'Đã cập nhật kỳ đối soát')) !== undefined) setAdvancing(null);
+            if ((await attempt(() => advanceSettlement(advancing.id, actor), 'Đã cập nhật kỳ đối soát'))) setAdvancing(null);
           }}
         />
       )}
@@ -283,7 +283,7 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
   );
 }
 
-function CreateSettlementDialog({ open, onOpenChange, partners, onSubmit }: { open: boolean; onOpenChange: (v: boolean) => void; partners: { id: string; businessName: string }[]; onSubmit: (pid: string, from: string, to: string) => Promise<unknown> }) {
+function CreateSettlementDialog({ open, onOpenChange, partners, onSubmit }: { open: boolean; onOpenChange: (v: boolean) => void; partners: { id: string; businessName: string }[]; onSubmit: (pid: string, from: string, to: string) => Promise<boolean> }) {
   const today = todayISO();
   const [pid, setPid] = useState(partners[0]?.id ?? '');
   // Mặc định: trọn tháng trước
@@ -301,7 +301,7 @@ function CreateSettlementDialog({ open, onOpenChange, partners, onSubmit }: { op
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button disabled={!pid} onClick={async () => (await onSubmit(pid, from, to)) !== undefined && onOpenChange(false)}>
+          <Button disabled={!pid} onClick={async () => (await onSubmit(pid, from, to)) && onOpenChange(false)}>
             Tạo kỳ
           </Button>
         </div>
