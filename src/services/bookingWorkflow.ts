@@ -1,6 +1,6 @@
 import { db } from '@/database/db';
 import type { Booking, BookingStatus, ISODate, PaymentMethod, PaymentStatus, Review, ServiceKind, TravelerType } from '@/types/models';
-import { audit, BusinessError, getSettings, isBackoffice, notify, type Actor } from './core';
+import { audit, BusinessError, getSettings, isBackoffice, notify, requirePermission, type Actor } from './core';
 import { buildBreakdown, commissionFor, quoteRefund, quoteUnit } from './pricing';
 import { comboAvailability, minUnitAvailable, packageAvailability, vehicleAvailability } from './inventoryService';
 import { issueVoucherPatch } from './bookingService';
@@ -138,6 +138,7 @@ export async function cancelBooking(bookingId: string, actor: Actor, reason: str
 }
 
 export async function processRefund(refundId: string, approve: boolean, actor: Actor, note?: string): Promise<void> {
+  requirePermission(actor, 'payment:verify');
   await db.transaction('rw', db.tables, async () => {
     const rf = await db.refunds.get(refundId);
     if (!rf || rf.status !== 'pending') throw new BusinessError('Yêu cầu hoàn tiền không hợp lệ.', 'INVALID');
@@ -330,6 +331,7 @@ export async function fileComplaint(bookingId: string, actor: Actor, subject: st
 }
 
 export async function resolveComplaint(id: string, status: 'in_progress' | 'resolved' | 'rejected', resolution: string, actor: Actor) {
+  requirePermission(actor, 'booking:manage:all');
   const c = await db.complaints.get(id);
   if (!c) throw new BusinessError('Không tìm thấy yêu cầu.', 'NOT_FOUND');
   await db.complaints.update(id, { status, resolution, updatedAt: nowISO() });

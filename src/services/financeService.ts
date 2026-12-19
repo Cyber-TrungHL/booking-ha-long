@@ -1,6 +1,6 @@
 import { db } from '@/database/db';
 import type { Booking, ISODate, Settlement } from '@/types/models';
-import { audit, BusinessError, notify, type Actor } from './core';
+import { audit, BusinessError, notify, requirePermission, type Actor } from './core';
 import { commissionFor } from './pricing';
 import { addMonths, monthKey, nowISO, todayISO } from '@/utils/date';
 import { uid } from '@/utils/id';
@@ -47,6 +47,7 @@ export function revenueByDay(bookings: Booking[], from: ISODate, to: ISODate) {
 
 /** Tạo kỳ đối soát cho đối tác: gom các booking đã hoàn thành trong kỳ, chưa đối soát. */
 export async function createSettlement(partnerId: string, periodStart: ISODate, periodEnd: ISODate, actor: Actor): Promise<Settlement> {
+  requirePermission(actor, 'finance:manage');
   if (periodEnd < periodStart) throw new BusinessError('Kỳ đối soát không hợp lệ.', 'INVALID');
   return db.transaction('rw', db.tables, async () => {
     const partner = await db.partners.get(partnerId);
@@ -82,6 +83,7 @@ export async function createSettlement(partnerId: string, periodStart: ISODate, 
 }
 
 export async function advanceSettlement(id: string, actor: Actor): Promise<void> {
+  requirePermission(actor, 'finance:manage');
   const st = await db.settlements.get(id);
   if (!st) throw new BusinessError('Không tìm thấy kỳ đối soát.', 'NOT_FOUND');
   const now = nowISO();

@@ -15,7 +15,7 @@ import {
   type AddonSelection,
 } from './pricing';
 import { comboAvailability, minUnitAvailable, operatesOn, packageAvailability, vehicleAvailability } from './inventoryService';
-import { audit, BusinessError, getSettings, notify, SYSTEM_ACTOR, type Actor } from './core';
+import { audit, BusinessError, getSettings, notify, requirePermission, SYSTEM_ACTOR, type Actor } from './core';
 import { addDays, diffDays, nowHHmm, nowISO, todayISO } from '@/utils/date';
 import { bookingCode, uid } from '@/utils/id';
 import { formatVND } from '@/utils/format';
@@ -597,6 +597,7 @@ export async function claimBankTransfer(bookingId: string, actor: Actor): Promis
 
 /** Kế toán xác nhận đã nhận tiền / từ chối giao dịch chuyển khoản. */
 export async function verifyPayment(paymentId: string, approve: boolean, actor: Actor, note?: string): Promise<void> {
+  requirePermission(actor, 'payment:verify');
   await db.transaction('rw', db.tables, async () => {
     const p = await db.payments.get(paymentId);
     if (!p || (p.status !== 'awaiting_verification' && p.status !== 'pending')) throw new BusinessError('Giao dịch không ở trạng thái chờ xác nhận.', 'INVALID');

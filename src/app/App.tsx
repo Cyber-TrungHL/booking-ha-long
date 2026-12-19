@@ -51,6 +51,14 @@ const AccountNotifications = page(account, 'AccountNotifications');
 const AccountProfile = page(account, 'AccountProfile');
 const PartnerSignupPage = page(auth, 'PartnerSignupPage');
 
+const AdminLayout = lazy(() => import('@/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('@/admin/pages/DashboardPage'));
+const AdminPayments = lazy(() => import('@/admin/pages/PaymentsPage'));
+const bo = () => import('@/backoffice/bookings');
+const BookingsListPage = page(bo, 'BookingsListPage');
+const BookingManagePage = page(bo, 'BookingManagePage');
+const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
+
 const TransferPage = page(() => import('@/pages/TransferPage'), 'TransferPage');
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
 const journal = () => import('@/pages/content/JournalPages');
@@ -126,6 +134,13 @@ export function App() {
           <Route path="xac-minh" element={<VerifyCodePage />} />
           <Route path="dat-lai-mat-khau" element={<ResetPasswordPage />} />
           <Route path="dang-ky-doi-tac" element={<PartnerSignupPage />} />
+          <Route path="quan-tri" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="don-hang" element={<BookingsListPage scope={{ kind: 'admin' }} />} />
+            <Route path="don-hang/:code" element={<BookingManagePage scope={{ kind: 'admin' }} />} />
+            <Route path="thanh-toan" element={<AdminPayments />} />
+            <Route path="*" element={<AdminNotFound />} />
+          </Route>
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
             <Route path="khach-san" element={<StaysListingPage vertical="hotel" key="hotel" />} />

@@ -1,7 +1,8 @@
 import { db } from '@/database/db';
 import type { InventoryOverride, ISODate, ModerationStatus, PartnerStatus, RoleCode, ServiceKind } from '@/types/models';
-import { audit, BusinessError, isBackoffice, notify, type Actor } from './core';
+import { audit, BusinessError, isBackoffice, notify, requirePermission, type Actor } from './core';
 import { recalcRating, serviceTable } from './bookingWorkflow';
+import { markCustomized } from '@/database/seed';
 import { nowISO } from '@/utils/date';
 import { uid } from '@/utils/id';
 import { slugify } from '@/utils/format';
@@ -59,6 +60,7 @@ export async function saveEntity<T extends object>(table: CatalogTable, input: T
     row.createdBy = actor.id;
   }
   await t.put(row);
+  if (actor.role !== 'customer' && actor.role !== 'guest') await markCustomized();
   await audit(actor, before ? `${table}.update` : `${table}.create`, table, row.id as string, before, row);
   return row as T & { id: string };
 }
@@ -122,6 +124,7 @@ export async function clearInventory(targetId: string, dates: ISODate[], actor: 
 /* ---------------- QUẢN TRỊ ---------------- */
 
 export async function setPartnerStatus(partnerId: string, status: PartnerStatus, actor: Actor, reason?: string) {
+  requirePermission(actor, 'partner:approve');
   const p = await db.partners.get(partnerId);
   if (!p) throw new BusinessError('Không tìm thấy đối tác.', 'NOT_FOUND');
   if (status === 'rejected' && !reason?.trim()) throw new BusinessError('Vui lòng nhập lý do từ chối.', 'REASON_REQUIRED');
@@ -131,6 +134,7 @@ export async function setPartnerStatus(partnerId: string, status: PartnerStatus,
 }
 
 export async function setPartnerCommission(partnerId: string, rate: number, actor: Actor) {
+  requirePermission(actor, 'finance:manage');
   if (rate < 0 || rate > 0.5) throw new BusinessError('Tỷ lệ hoa hồng từ 0% đến 50%.', 'INVALID');
   const p = await db.partners.get(partnerId);
   await db.partners.update(partnerId, { commissionRate: rate, updatedAt: nowISO() });
@@ -138,6 +142,7 @@ export async function setPartnerCommission(partnerId: string, rate: number, acto
 }
 
 export async function setUserStatus(userId: string, status: 'active' | 'locked', actor: Actor) {
+  requirePermission(actor, 'user:manage');
   if (userId === actor.id) throw new BusinessError('Không thể tự khoá tài khoản của mình.', 'INVALID');
   const u = await db.users.get(userId);
   await db.users.update(userId, { status, updatedAt: nowISO() });
@@ -145,6 +150,7 @@ export async function setUserStatus(userId: string, status: 'active' | 'locked',
 }
 
 export async function setUserRole(userId: string, role: RoleCode, actor: Actor) {
+  requirePermission(actor, 'user:manage');
   if (userId === actor.id) throw new BusinessError('Không thể tự đổi quyền của mình.', 'INVALID');
   const u = await db.users.get(userId);
   if (role === 'partner' && !u?.partnerId) throw new BusinessError('Tài khoản chưa gắn với hồ sơ đối tác.', 'INVALID');
@@ -153,6 +159,7 @@ export async function setUserRole(userId: string, role: RoleCode, actor: Actor) 
 }
 
 export async function moderateService(kind: ServiceKind, id: string, moderation: ModerationStatus, actor: Actor, reason?: string) {
+  requirePermission(actor, 'service:moderate');
   const table = kind === 'transfer' ? db.vehicles : serviceTable(kind)!;
   const row = await table.get(id);
   if (!row) throw new BusinessError('Không tìm thấy sản phẩm.', 'NOT_FOUND');
@@ -163,6 +170,7 @@ export async function moderateService(kind: ServiceKind, id: string, moderation:
 }
 
 export async function setServiceFeatured(kind: ServiceKind, id: string, featured: boolean, actor: Actor) {
+  requirePermission(actor, 'content:manage');
   const table = serviceTable(kind);
   if (!table) return;
   await table.update(id, { featured, updatedAt: nowISO() });
@@ -170,6 +178,7 @@ export async function setServiceFeatured(kind: ServiceKind, id: string, featured
 }
 
 export async function moderateReview(reviewId: string, status: 'published' | 'hidden', actor: Actor) {
+  requirePermission(actor, 'review:moderate');
   const r = await db.reviews.get(reviewId);
   if (!r) throw new BusinessError('Không tìm thấy đánh giá.', 'NOT_FOUND');
   await db.reviews.update(reviewId, { status, updatedAt: nowISO() });
