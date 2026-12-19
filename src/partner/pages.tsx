@@ -1,23 +1,21 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, CalendarCheck, ClipboardList, Coins, ExternalLink, Star } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ClipboardList, Coins, Star } from 'lucide-react';
 import { db } from '@/database/db';
 import { useAsyncAction, useLive } from '@/hooks/useData';
 import { useActor, useAuthStore } from '@/stores/authStore';
-import { Badge, EmptyState, Tabs } from '@/components/ui/primitives';
+import { Badge } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { Img } from '@/components/media/Img';
 import { updatePartnerProfile } from '@/services/catalogService';
 import { BookingManagePage, BookingsListPage } from '@/backoffice/bookings';
+import { ProductEditorPage, ProductsPage } from '@/backoffice/products';
 import { NotificationsPage, ReviewsManagePage, SettlementsPage } from '@/backoffice/modules';
 import { KeyValues, PageHeader, Panel, StatCard } from '@/backoffice/ui';
-import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, MODERATION_LABEL, PARTNER_STATUS_LABEL, SERVICE_KIND_LABEL, VERTICAL_LABEL } from '@/constants/labels';
-import type { ModerationStatus, ServiceKind } from '@/types/models';
+import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, PARTNER_STATUS_LABEL, VERTICAL_LABEL } from '@/constants/labels';
 import { addDays, formatDate, todayISO } from '@/utils/date';
 import { formatPercent, formatVND } from '@/utils/format';
 import { usePartner } from './PartnerLayout';
@@ -113,79 +111,11 @@ export function PartnerDashboard() {
 }
 
 /* ============================== SẢN PHẨM ============================== */
-interface ProductRow {
-  id: string;
-  kind: ServiceKind;
-  name: string;
-  image?: string;
-  href: string;
-  moderation: ModerationStatus;
-  status: string;
-  rating: number;
-  reviews: number;
-}
-
-const MOD_TONE: Record<ModerationStatus, 'success' | 'warning' | 'danger' | 'neutral'> = { approved: 'success', pending: 'warning', rejected: 'danger', hidden: 'neutral', draft: 'neutral' };
-
-export function useProductRows(partnerId: string | null) {
-  return useLive(async () => {
-    const own = <T extends { partnerId: string }>(rows: T[]) => (partnerId ? rows.filter((r) => r.partnerId === partnerId) : rows);
-    const [props, cruises, acts, combos, vehicles] = await Promise.all([db.properties.toArray(), db.cruises.toArray(), db.activities.toArray(), db.combos.toArray(), db.vehicles.toArray()]);
-    const rows: ProductRow[] = [
-      ...own(props).map((p) => ({ id: p.id, kind: 'stay' as const, name: p.name, image: p.images[0]?.src, href: `/${p.vertical === 'villa' ? 'villa' : 'khach-san'}/${p.slug}`, moderation: p.moderation, status: p.status, rating: p.ratingAvg, reviews: p.ratingCount })),
-      ...own(cruises).map((p) => ({ id: p.id, kind: 'cruise' as const, name: p.name, image: p.images[0]?.src, href: `/du-thuyen/${p.slug}`, moderation: p.moderation, status: p.status, rating: p.ratingAvg, reviews: p.ratingCount })),
-      ...own(acts).map((p) => ({ id: p.id, kind: 'activity' as const, name: p.name, image: p.images[0]?.src, href: `/${p.type === 'ticket' ? 've-vui-choi' : 'tour'}/${p.slug}`, moderation: p.moderation, status: p.status, rating: p.ratingAvg, reviews: p.ratingCount })),
-      ...own(combos).map((p) => ({ id: p.id, kind: 'combo' as const, name: p.name, image: p.images[0]?.src, href: `/combo/${p.slug}`, moderation: p.moderation, status: p.status, rating: p.ratingAvg, reviews: p.ratingCount })),
-      ...own(vehicles).map((p) => ({ id: p.id, kind: 'transfer' as const, name: p.name, image: p.images[0]?.src, href: '/xe-dua-don', moderation: p.moderation, status: p.status, rating: 0, reviews: 0 })),
-    ];
-    return rows;
-  }, [partnerId]);
-}
-
 export function PartnerProducts() {
-  const pid = usePid();
-  const rows = useProductRows(pid);
-  const [tab, setTab] = useState<ServiceKind | 'all'>('all');
-  const kinds = useMemo(() => [...new Set((rows ?? []).map((r) => r.kind))], [rows]);
-  if (!rows) return <PageSkeleton />;
-  const list = rows.filter((r) => tab === 'all' || r.kind === tab);
-  return (
-    <>
-      <PageHeader title="Sản phẩm của bạn" description="Sản phẩm mới hoặc vừa chỉnh sửa cần Booking Hạ Long duyệt trước khi hiển thị với khách." />
-      {kinds.length > 1 && (
-        <Tabs variant="pill" className="mb-4" ariaLabel="Loại sản phẩm" value={tab} onChange={setTab} items={[{ value: 'all' as const, label: 'Tất cả' }, ...kinds.map((k) => ({ value: k, label: SERVICE_KIND_LABEL[k] }))]} />
-      )}
-      {list.length === 0 ? (
-        <EmptyState title="Chưa có sản phẩm" description="Liên hệ Booking Hạ Long để được hỗ trợ đưa sản phẩm đầu tiên lên hệ thống." action={<Button asChild variant="outline"><Link to="/lien-he?chu-de=hop-tac">Liên hệ hỗ trợ</Link></Button>} />
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {list.map((r) => (
-            <li key={r.id} className="flex gap-4 rounded-card border border-line bg-white p-3">
-              <div className="relative size-24 shrink-0 overflow-hidden rounded-[10px] bg-mist">{r.image && <Img src={r.image} alt="" sizes="96px" className="absolute inset-0 size-full" />}</div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] text-muted">{SERVICE_KIND_LABEL[r.kind]}</p>
-                <p className="truncate font-semibold text-navy">{r.name}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <Badge tone={MOD_TONE[r.moderation]}>{MODERATION_LABEL[r.moderation]}</Badge>
-                  {r.status !== 'active' && <Badge>Ngừng bán</Badge>}
-                  {r.reviews > 0 && (
-                    <Badge tone="gold">
-                      {r.rating.toFixed(1).replace('.', ',')} ★ · {r.reviews}
-                    </Badge>
-                  )}
-                </div>
-                {r.moderation === 'approved' && r.status === 'active' && (
-                  <Link to={r.href} target="_blank" className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-teal hover:underline">
-                    Xem trên website <ExternalLink className="size-3.5" />
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
+  return <ProductsPage scope={{ kind: 'partner', partnerId: usePid() }} />;
+}
+export function PartnerProductEditor() {
+  return <ProductEditorPage scope={{ kind: 'partner', partnerId: usePid() }} />;
 }
 
 /* ============================== HỒ SƠ ============================== */

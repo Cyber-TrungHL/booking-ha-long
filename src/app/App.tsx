@@ -67,6 +67,9 @@ const AdminUsers = page(ops, 'UsersPage');
 const AdminRoles = page(ops, 'RolesPage');
 const AdminAudit = page(ops, 'AuditPage');
 const AdminBackup = page(ops, 'BackupPage');
+const prod = () => import('@/backoffice/products');
+const ProductsPage = page(prod, 'ProductsPage');
+const ProductEditorPage = page(prod, 'ProductEditorPage');
 const Guard = page(() => import('@/backoffice/ui'), 'RequirePerm');
 const AdminNotFound = page(() => import('@/backoffice/ui'), 'BackofficeNotFound');
 const PartnerLayout = lazy(() => import('@/partner/PartnerLayout'));
@@ -75,6 +78,7 @@ const PartnerDashboard = page(pt, 'PartnerDashboard');
 const PartnerBookings = page(pt, 'PartnerBookings');
 const PartnerBookingDetail = page(pt, 'PartnerBookingDetail');
 const PartnerProducts = page(pt, 'PartnerProducts');
+const PartnerProductEditor = page(pt, 'PartnerProductEditor');
 const PartnerReviews = page(pt, 'PartnerReviews');
 const PartnerSettlements = page(pt, 'PartnerSettlements');
 const PartnerProfile = page(pt, 'PartnerProfile');
@@ -160,6 +164,8 @@ export function App() {
             <Route path="don-hang" element={<Guard perm="booking:manage:all"><BookingsListPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="don-hang/:code" element={<Guard perm="booking:manage:all"><BookingManagePage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="thanh-toan" element={<Guard perm="payment:verify"><AdminPayments /></Guard>} />
+            <Route path="san-pham" element={<Guard perm="service:moderate"><ProductsPage scope={{ kind: 'admin' }} /></Guard>} />
+            <Route path="san-pham/:kind/:id" element={<Guard perm="service:moderate"><ProductEditorPage scope={{ kind: 'admin' }} /></Guard>} />
             <Route path="tu-van" element={<Guard perm="lead:manage"><AdminLeads /></Guard>} />
             <Route path="danh-gia" element={<Guard perm="review:moderate"><AdminReviews /></Guard>} />
             <Route path="doi-tac" element={<Guard perm="partner:approve"><AdminPartners /></Guard>} />
@@ -176,6 +182,7 @@ export function App() {
             <Route path="don-hang" element={<PartnerBookings />} />
             <Route path="don-hang/:code" element={<PartnerBookingDetail />} />
             <Route path="san-pham" element={<PartnerProducts />} />
+            <Route path="san-pham/:kind/:id" element={<PartnerProductEditor />} />
             <Route path="danh-gia" element={<PartnerReviews />} />
             <Route path="doi-soat" element={<PartnerSettlements />} />
             <Route path="ho-so" element={<PartnerProfile />} />

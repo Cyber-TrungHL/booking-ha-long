@@ -1,5 +1,5 @@
 import { db } from '@/database/db';
-import type { InventoryOverride, ISODate, ModerationStatus, PartnerStatus, RoleCode, ServiceKind } from '@/types/models';
+import type { InventoryOverride, ISODate, ModerationStatus, PartnerStatus, PermissionCode, RoleCode, ServiceKind } from '@/types/models';
 import { audit, BusinessError, isBackoffice, notify, requirePermission, type Actor } from './core';
 import { recalcRating, serviceTable } from './bookingWorkflow';
 import { markCustomized } from '@/database/seed';
@@ -22,8 +22,30 @@ const SOFT_DELETE: CatalogTable[] = ['properties', 'cruises', 'activities', 'com
 
 type AnyRow = { id?: string; partnerId?: string | null; slug?: string; name?: string; title?: string; [k: string]: unknown };
 
+/** Quyền cần có để ghi vào từng bảng (kiểm tra ở tầng nghiệp vụ, không chỉ giao diện). */
+const WRITE_PERM: Record<CatalogTable, { backoffice: PermissionCode; partner?: PermissionCode }> = {
+  properties: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  cruises: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  activities: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  combos: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  vehicles: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  units: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  packages: { backoffice: 'catalog:manage:all', partner: 'catalog:manage:partner' },
+  seasonRates: { backoffice: 'inventory:manage', partner: 'inventory:manage' },
+  transferRoutes: { backoffice: 'catalog:manage:all' },
+  addons: { backoffice: 'catalog:manage:all' },
+  coupons: { backoffice: 'promotion:manage', partner: 'promotion:manage' },
+  promotions: { backoffice: 'promotion:manage' },
+  areas: { backoffice: 'content:manage' },
+  posts: { backoffice: 'content:manage' },
+  leads: { backoffice: 'lead:manage' },
+  customers: { backoffice: 'user:manage' },
+};
+
 async function assertOwnership(table: CatalogTable, row: AnyRow, actor: Actor) {
-  if (isBackoffice(actor)) return;
+  const perm = WRITE_PERM[table];
+  if (isBackoffice(actor)) return requirePermission(actor, perm.backoffice);
+  if (actor.role === 'partner' && perm.partner) requirePermission(actor, perm.partner);
   if (actor.role !== 'partner' || !actor.partnerId) throw new BusinessError('Bạn không có quyền chỉnh sửa.', 'FORBIDDEN');
   if (ADMIN_ONLY.includes(table)) throw new BusinessError('Chỉ quản trị viên được sửa nội dung này.', 'FORBIDDEN');
   if ('partnerId' in row && row.partnerId !== undefined && row.partnerId !== actor.partnerId) throw new BusinessError('Dữ liệu không thuộc đối tác của bạn.', 'FORBIDDEN');
