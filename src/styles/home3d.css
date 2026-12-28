@@ -103,6 +103,9 @@
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); box-shadow: 0 20px 30px -24px rgb(17 45 56 / 0.7);
     transition: transform 0.45s var(--ease-out-soft), box-shadow 0.45s var(--ease-out-soft);
   }
+  /* .home-tilt có transform nên nằm dưới lớp phủ của liên kết: nâng lên để bấm được nút yêu thích, chỗ khác trên ảnh vẫn mở trang chi tiết */
+  .home-stay .home-tilt { z-index: 1; pointer-events: none; }
+  .home-tilt button { pointer-events: auto; }
   .home-stay:hover .home-tilt { box-shadow: 0 40px 46px -30px rgb(17 45 56 / 0.75); }
   .home-tilt-img { position: absolute; inset: -5%; width: 110%; max-width: none; height: 110%; transform: translate(var(--ix, 0), var(--iy, 0)); transition: transform 0.45s var(--ease-out-soft); }
   .home-stay-name { font-size: 18px; font-weight: 700; line-height: 1.35; }
