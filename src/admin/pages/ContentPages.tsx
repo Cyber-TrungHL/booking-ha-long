@@ -68,7 +68,7 @@ export function HomeCmsPage() {
         }
       />
       <div className="mb-5 overflow-x-auto">
-        <Tabs variant="pill" ariaLabel="Mục nội dung" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={TABS.map((t) => ({ ...t }))} />
+        <Tabs ariaLabel="Mục nội dung" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={TABS.map((t) => ({ ...t }))} />
       </div>
       {tab === 'hero' && <CmsBlock k="hero">{(f) => <HeroForm f={f} />}</CmsBlock>}
       {tab === 'khoi' && <CmsBlock k="homeSections">{(f) => <SectionsForm f={f} />}</CmsBlock>}
@@ -132,7 +132,7 @@ function CmsForm<K extends CmsKey>({ k, title, initial, render }: { k: K; title?
       <SectionTitle
         actions={
           <div className="flex items-center gap-2">
-            {f.dirty && <span className="text-[13px] text-warning">Chưa lưu</span>}
+            {f.dirty && <span className="text-[14px] text-warning">Chưa lưu</span>}
             <Button size="sm" variant="ghost" onClick={() => {
                 f.reset({ value: structuredClone(DEFAULT_CMS[k]) });
                 f.setDirty(true);
@@ -217,12 +217,12 @@ function SectionsForm({ f }: { f: F }) {
   };
   return (
     <>
-      <p className="mb-4 text-[14px] text-muted">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn. Khi bật cả hai, villa hiển thị chung trong khối khách sạn và cam kết dịch vụ nằm cạnh form tư vấn.</p>
+      <p className="mb-4 text-[14.5px] text-muted">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn. Khi bật cả hai, villa hiển thị chung trong khối khách sạn và cam kết dịch vụ nằm cạnh form tư vấn.</p>
       <ul className="space-y-3">
         {items.map((s, i) => (
           <li key={s.key} className={cn('rounded-[12px] border border-line p-4', !s.enabled && 'bg-admin/60')}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-mist text-[13px] font-semibold text-teal">{i + 1}</span>
+              <span className="grid size-8 place-items-center rounded-full bg-mist text-[14px] font-semibold text-teal">{i + 1}</span>
               <p className="flex-1 font-semibold text-navy">{SECTION_LABEL[s.key]}</p>
               <div className="w-[140px]">
                 <BoolF f={f} path={`value.${i}.enabled`} label="Hiển thị" />
@@ -252,7 +252,7 @@ function IconPick({ f, path }: { f: F; path: string }) {
   const v = String(f.get(path) ?? '');
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13.5px] font-medium text-navy">Biểu tượng</span>
+      <span className="mb-1.5 block text-[14px] font-medium text-navy">Biểu tượng</span>
       <span className="flex items-center gap-2">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-mist text-teal">
           <Icon name={v} className="size-5" />
@@ -341,13 +341,13 @@ function PinnedForm({ f }: { f: F }) {
   if (!products) return <PageSkeleton />;
   return (
     <>
-      <p className="mb-4 text-[14px] text-muted">Chọn sản phẩm theo thứ tự muốn hiển thị. Bỏ trống = tự động chọn sản phẩm được đánh dấu nổi bật và có đánh giá tốt.</p>
+      <p className="mb-4 text-[14.5px] text-muted">Chọn sản phẩm theo thứ tự muốn hiển thị. Bỏ trống = tự động chọn sản phẩm được đánh dấu nổi bật và có đánh giá tốt.</p>
       <div className="space-y-5">
         {PIN_VERTICALS.map((v) => {
           const sel = (f.get(`value.${v}`) as string[] | undefined) ?? [];
           return (
             <fieldset key={v}>
-              <legend className="mb-2 text-[14px] font-semibold text-navy">{VERTICAL_LABEL[v]}</legend>
+              <legend className="mb-2 text-[14.5px] font-semibold text-navy">{VERTICAL_LABEL[v]}</legend>
               <div className="flex flex-wrap gap-2">
                 {products[v].map((p) => {
                   const idx = sel.indexOf(p.id);
@@ -357,9 +357,9 @@ function PinnedForm({ f }: { f: F }) {
                       type="button"
                       aria-pressed={idx >= 0}
                       onClick={() => f.set(`value.${v}`, idx >= 0 ? sel.filter((x) => x !== p.id) : [...sel, p.id])}
-                      className={cn('inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-[13.5px]', idx >= 0 ? 'border-teal bg-teal text-white' : 'border-line bg-white hover:border-teal')}
+                      className={cn('inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-[14px]', idx >= 0 ? 'border-teal bg-teal text-white' : 'border-line bg-white hover:border-teal')}
                     >
-                      {idx >= 0 && <span className="grid size-5 place-items-center rounded-full bg-white/25 text-[11.5px] font-semibold">{idx + 1}</span>}
+                      {idx >= 0 && <span className="grid size-5 place-items-center rounded-full bg-white/25 text-[13.5px] font-semibold">{idx + 1}</span>}
                       {p.name}
                     </button>
                   );
@@ -399,7 +399,7 @@ function CompanyForm({ f }: { f: F }) {
         <TextF f={f} path="value.address" label="Địa chỉ đăng ký" className="sm:col-span-2" />
       </div>
       <div>
-        <p className="mb-2 text-[14px] font-medium">Mạng xã hội</p>
+        <p className="mb-2 text-[14.5px] font-medium">Mạng xã hội</p>
         <ListF
           f={f}
           path="value.socials"
@@ -424,7 +424,7 @@ function CompanyForm({ f }: { f: F }) {
           )}
         />
       </div>
-      <p className="rounded-[10px] bg-admin px-3 py-2 text-[13px] text-muted">Chỉ thêm logo chứng nhận khi đã được cấp thật. Để trống, website sẽ không hiển thị khối chứng nhận.</p>
+      <p className="rounded-[12px] bg-admin px-3 py-2 text-[14px] text-muted">Chỉ thêm logo chứng nhận khi đã được cấp thật. Để trống, website sẽ không hiển thị khối chứng nhận.</p>
     </div>
   );
 }
@@ -440,7 +440,7 @@ function AboutForm({ f }: { f: F }) {
         <ImageIdF f={f} path="value.heroImage" label="Ảnh bìa" />
       </div>
       <div>
-        <p className="mb-2 text-[14px] font-semibold text-navy">Câu chuyện</p>
+        <p className="mb-2 text-[14.5px] font-semibold text-navy">Câu chuyện</p>
         <ListF
           f={f}
           path="value.story"
@@ -458,7 +458,7 @@ function AboutForm({ f }: { f: F }) {
         />
       </div>
       <div>
-        <p className="mb-2 text-[14px] font-semibold text-navy">Giá trị</p>
+        <p className="mb-2 text-[14.5px] font-semibold text-navy">Giá trị</p>
         <ListF
           f={f}
           path="value.values"
@@ -509,11 +509,11 @@ function PoliciesForm({ f }: { f: F }) {
         items={POLICY_KEYS.map((x) => ({ value: x, label: String(f.get(`value.${x}.title`) ?? x) }))}
       />
       <TextF f={f} path={`value.${k}.title`} label="Tiêu đề" />
-      <p className="mt-2 text-[13px] text-muted">Cập nhật lần cuối: {String(f.get(`value.${k}.updated`) ?? '')} – tự cập nhật khi lưu thay đổi.</p>
+      <p className="mt-2 text-[14px] text-muted">Cập nhật lần cuối: {String(f.get(`value.${k}.updated`) ?? '')} – tự cập nhật khi lưu thay đổi.</p>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AreaF key={k} f={f} path={`value.${k}.body`} label="Nội dung" rows={20} hint="## Tiêu đề mục, - gạch đầu dòng, **in đậm**, [liên kết](/duong-dan)" />
         <div>
-          <p className="mb-1.5 text-[13.5px] font-medium text-navy">Xem trước</p>
+          <p className="mb-1.5 text-[14px] font-medium text-navy">Xem trước</p>
           <div className="max-h-[520px] overflow-y-auto rounded-[12px] border border-line bg-white p-5">
             <Markdown source={body} className="prose-hl" />
           </div>

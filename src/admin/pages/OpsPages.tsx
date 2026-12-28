@@ -128,7 +128,7 @@ export function LeadsPage() {
         cell: ({ row: { original: l } }) => (
           <div>
             <p className="font-medium text-navy">{l.fullName}</p>
-            <p className="text-[12.5px] text-muted">{l.phone}</p>
+            <p className="text-[13.5px] text-muted">{l.phone}</p>
           </div>
         ),
       },
@@ -139,7 +139,7 @@ export function LeadsPage() {
         cell: ({ row: { original: l } }) => (
           <div className="max-w-[420px]">
             <p className="font-medium">{l.topic}</p>
-            <p className="truncate text-[13px] text-muted">{l.message}</p>
+            <p className="truncate text-[14px] text-muted">{l.message}</p>
           </div>
         ),
       },
@@ -438,7 +438,7 @@ export function PartnersPage() {
         cell: ({ row: { original: p } }) => (
           <div>
             <p className="font-medium text-navy">{p.businessName}</p>
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {p.contactName} · {p.phone}
             </p>
           </div>
@@ -449,7 +449,7 @@ export function PartnersPage() {
         header: "Nhóm dịch vụ",
         accessorFn: (p) => p.verticals.join(","),
         cell: ({ row }) => (
-          <span className="text-[13.5px]">
+          <span className="text-[14px]">
             {row.original.verticals.map((v) => VERTICAL_LABEL[v]).join(", ")}
           </span>
         ),
@@ -621,12 +621,12 @@ function PartnerDialog({
         ]}
       />
       {p.description && (
-        <p className="mt-4 rounded-[12px] bg-admin p-4 text-[14px]">
+        <p className="mt-4 rounded-[12px] bg-admin p-4 text-[14.5px]">
           {p.description}
         </p>
       )}
       {p.rejectReason && (
-        <p className="mt-3 rounded-[12px] bg-danger-50 px-4 py-2.5 text-[14px]">
+        <p className="mt-3 rounded-[12px] bg-danger-50 px-4 py-2.5 text-[14.5px]">
           Lý do lần trước: {p.rejectReason}
         </p>
       )}
@@ -740,12 +740,12 @@ export function UsersPage() {
             <p className="font-medium text-navy">
               {u.fullName}{" "}
               {u.isDemo && (
-                <span className="text-[12px] font-normal text-muted">
+                <span className="text-[13.5px] font-normal text-muted">
                   (mẫu)
                 </span>
               )}
             </p>
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {u.email} · {u.phone}
             </p>
           </div>
@@ -762,7 +762,7 @@ export function UsersPage() {
             <div className="w-[180px]">
               <Select
                 aria-label={`Vai trò của ${u.fullName}`}
-                className="h-9 text-[13.5px]"
+                className="h-9 text-[14px]"
                 value={u.role}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) =>
@@ -916,8 +916,8 @@ export function RolesPage() {
         {roles.map((r) => (
           <Panel key={r.id}>
             <p className="font-semibold text-navy">{r.name}</p>
-            <p className="mt-0.5 text-[13.5px] text-muted">{r.description}</p>
-            <p className="mt-2 text-[13px] text-teal">
+            <p className="mt-0.5 text-[14px] text-muted">{r.description}</p>
+            <p className="mt-2 text-[14px] text-teal">
               {r.permissions.length} quyền
             </p>
           </Panel>
@@ -925,9 +925,9 @@ export function RolesPage() {
       </div>
       <Panel padded={false}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-[14px]">
+          <table className="w-full min-w-[640px] text-[14.5px]">
             <thead>
-              <tr className="border-b border-line bg-admin/60 text-left text-[12.5px] uppercase tracking-wide text-muted">
+              <tr className="border-b border-line bg-admin/60 text-left text-[13.5px] text-muted">
                 <th className="px-4 py-3 font-semibold">Quyền</th>
                 {roles.map((r) => (
                   <th
@@ -944,7 +944,7 @@ export function RolesPage() {
                 <tr>
                   <th
                     colSpan={roles.length + 1}
-                    className="bg-ivory px-4 py-2 text-left text-[12.5px] font-semibold text-gold-700"
+                    className="bg-ivory px-4 py-2 text-left text-[13.5px] font-semibold text-gold-700"
                   >
                     {g}
                   </th>
@@ -1015,7 +1015,7 @@ export function AuditPage() {
         cell: ({ row: { original: l } }) => (
           <span>
             {l.actorName}{" "}
-            <span className="text-[12.5px] text-muted">
+            <span className="text-[13.5px] text-muted">
               · {ROLE_LABEL[l.actorRole] ?? l.actorRole}
             </span>
           </span>
@@ -1026,7 +1026,7 @@ export function AuditPage() {
         header: "Hành động",
         accessorFn: (l) => l.action,
         cell: ({ row }) => (
-          <code className="rounded bg-admin px-1.5 py-0.5 text-[12.5px]">
+          <code className="rounded bg-admin px-1.5 py-0.5 text-[13.5px]">
             {row.original.action}
           </code>
         ),
@@ -1036,7 +1036,7 @@ export function AuditPage() {
         header: "Đối tượng",
         accessorFn: (l) => `${l.entity} ${l.entityId ?? ""}`,
         cell: ({ row: { original: l } }) => (
-          <span className="text-[13.5px]">
+          <span className="text-[14px]">
             {l.entity}
             {l.entityId ? (
               <span className="text-muted"> · {l.entityId}</span>
@@ -1049,7 +1049,7 @@ export function AuditPage() {
         header: "Ghi chú",
         accessorFn: (l) => l.note ?? "",
         cell: ({ row }) => (
-          <span className="line-clamp-1 max-w-[260px] text-[13.5px] text-muted">
+          <span className="line-clamp-1 max-w-[260px] text-[14px] text-muted">
             {row.original.note || "—"}
           </span>
         ),
@@ -1102,10 +1102,10 @@ export function AuditPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(["before", "after"] as const).map((k) => (
               <div key={k}>
-                <p className="mb-1.5 text-[13px] font-semibold text-muted">
+                <p className="mb-1.5 text-[14px] font-semibold text-muted">
                   {k === "before" ? "Trước" : "Sau"}
                 </p>
-                <pre className="max-h-[320px] overflow-auto rounded-[10px] bg-admin p-3 text-[12.5px] leading-relaxed">
+                <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-admin p-3 text-[13.5px] leading-relaxed">
                   {detail[k] === undefined
                     ? "—"
                     : JSON.stringify(detail[k], null, 2)}
@@ -1113,7 +1113,7 @@ export function AuditPage() {
               </div>
             ))}
             {detail.note && (
-              <p className="text-[14px] sm:col-span-2">
+              <p className="text-[14.5px] sm:col-span-2">
                 Ghi chú: {detail.note}
               </p>
             )}
@@ -1190,7 +1190,7 @@ export function BackupPage() {
       />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Panel title="Xuất bản sao lưu">
-          <p className="text-[14px] text-muted">
+          <p className="text-[14.5px] text-muted">
             Tệp JSON gồm toàn bộ bảng dữ liệu: sản phẩm, đơn hàng, thanh toán,
             nội dung, cấu hình và nhật ký.
           </p>
@@ -1228,7 +1228,7 @@ export function BackupPage() {
           </Button>
         </Panel>
         <Panel title="Khôi phục từ tệp">
-          <p className="text-[14px] text-muted">
+          <p className="text-[14.5px] text-muted">
             Toàn bộ dữ liệu hiện tại sẽ được thay bằng nội dung tệp. Tệp được
             kiểm tra trước khi ghi.
           </p>
@@ -1248,12 +1248,12 @@ export function BackupPage() {
             <Upload className="size-4" /> Chọn tệp sao lưu
           </Button>
           {fileErr && (
-            <p className="mt-3 text-[13.5px] text-danger" role="alert">
+            <p className="mt-3 text-[14px] text-danger" role="alert">
               {fileErr}
             </p>
           )}
           {staged && (
-            <div className="mt-4 rounded-[12px] border border-line bg-admin p-4 text-[14px]">
+            <div className="mt-4 rounded-[12px] border border-line bg-admin p-4 text-[14.5px]">
               <p className="font-semibold text-navy">{staged.name}</p>
               <p className="text-muted">
                 Xuất lúc {formatDateTime(staged.exportedAt)} · {staged.tables}{" "}
@@ -1287,7 +1287,7 @@ export function BackupPage() {
           )}
         </Panel>
         <Panel title="Đặt lại dữ liệu mẫu">
-          <p className="text-[14px] text-muted">
+          <p className="text-[14.5px] text-muted">
             Xoá mọi thay đổi và nạp lại bộ dữ liệu mẫu ban đầu. Nên tải bản sao
             lưu trước khi thực hiện.
           </p>
@@ -1300,7 +1300,7 @@ export function BackupPage() {
           </Button>
         </Panel>
       </div>
-      <p className="mt-5 flex items-center gap-2 text-[13px] text-muted">
+      <p className="mt-5 flex items-center gap-2 text-[14px] text-muted">
         <Database className="size-4" aria-hidden /> Khi triển khai với máy chủ
         thật, sao lưu được thực hiện ở cơ sở dữ liệu riêng của Booking Hạ Long.
       </p>

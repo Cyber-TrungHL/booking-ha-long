@@ -29,7 +29,6 @@ export function JournalAdminPage() {
     <>
       <PageHeader title="Cẩm nang & khu vực" description="Bài viết cẩm nang và trang giới thiệu khu vực. Ảnh chọn từ thư viện ảnh đã kiểm tra bản quyền." />
       <Tabs
-        variant="pill"
         className="mb-4"
         ariaLabel="Loại nội dung"
         value={tab}
@@ -58,12 +57,12 @@ function PostsTab() {
         accessorFn: (p) => p.title,
         cell: ({ row: { original: p } }) => (
           <div className="flex items-center gap-3">
-            <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-[8px] bg-mist">
+            <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-[10px] bg-mist">
               <Img src={p.cover.src} alt="" sizes="64px" className="absolute inset-0 size-full" />
             </div>
             <div className="min-w-0">
               <p className="line-clamp-1 font-medium text-navy">{p.title}</p>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 {POST_CATEGORY_LABEL[p.category]} · {p.readMinutes} phút đọc
               </p>
             </div>
@@ -153,7 +152,7 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}
@@ -184,8 +183,8 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
       </div>
       <div className="mt-5">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[13.5px] font-medium text-navy">Nội dung *</span>
-          <div className="flex rounded-full bg-admin p-1 text-[13px]" role="tablist" aria-label="Chế độ soạn thảo">
+          <span className="text-[14px] font-medium text-navy">Nội dung *</span>
+          <div className="flex rounded-full bg-admin p-1 text-[14px]" role="tablist" aria-label="Chế độ soạn thảo">
             {['Soạn thảo', 'Xem trước'].map((l, i) => (
               <button key={l} type="button" role="tab" aria-selected={preview === !!i} onClick={() => setPreview(!!i)} className={cn('min-h-[32px] rounded-full px-3', preview === !!i ? 'bg-white font-semibold text-navy shadow-sm' : 'text-muted')}>
                 {l}
@@ -210,7 +209,7 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
         </div>
       </div>
       <fieldset className="mt-5">
-        <legend className="mb-2 text-[14px] font-medium">Sản phẩm liên quan (tối đa 4)</legend>
+        <legend className="mb-2 text-[14.5px] font-medium">Sản phẩm liên quan (tối đa 4)</legend>
         <div className="flex max-h-[180px] flex-wrap gap-2 overflow-y-auto">
           {products?.map((p) => {
             const on = related.some((r) => r.id === p.id);
@@ -221,7 +220,7 @@ function PostDialog({ post, onClose }: { post: Partial<Post>; onClose: () => voi
                 aria-pressed={on}
                 disabled={!on && related.length >= 4}
                 onClick={() => f.set('related', on ? related.filter((r) => r.id !== p.id) : [...related, { kind: p.kind, id: p.id }])}
-                className={cn('min-h-[34px] rounded-full border px-3 text-[13px] disabled:opacity-40', on ? 'border-teal bg-teal text-white' : 'border-line bg-white hover:border-teal')}
+                className={cn('min-h-[34px] rounded-full border px-3 text-[14px] disabled:opacity-40', on ? 'border-teal bg-teal text-white' : 'border-line bg-white hover:border-teal')}
               >
                 {p.name} <span className={on ? 'text-white/70' : 'text-muted'}>· {SERVICE_KIND_LABEL[p.kind]}</span>
               </button>
@@ -243,7 +242,7 @@ function AreasTab() {
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {areas.map((a) => (
           <li key={a.id}>
-            <button type="button" onClick={() => setEdit(a)} className="block w-full overflow-hidden rounded-card border border-line bg-white text-left hover:border-teal">
+            <button type="button" onClick={() => setEdit(a)} className="block w-full overflow-hidden office-panel text-left hover:border-teal">
               <div className="relative aspect-[16/8] bg-mist">
                 <Img src={a.cover.src} alt="" sizes="400px" className="absolute inset-0 size-full" />
               </div>
@@ -252,7 +251,7 @@ function AreasTab() {
                   <p className="font-semibold text-navy">{a.name}</p>
                   <Badge tone={a.status === 'published' ? 'success' : 'neutral'}>{a.status === 'published' ? 'Hiển thị' : 'Đã ẩn'}</Badge>
                 </div>
-                <p className="mt-1 line-clamp-2 text-[13.5px] text-muted">{a.shortDescription}</p>
+                <p className="mt-1 line-clamp-2 text-[14px] text-muted">{a.shortDescription}</p>
               </div>
             </button>
           </li>
@@ -289,7 +288,7 @@ function AreaDialog({ area, onClose }: { area: Area; onClose: () => void }) {
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}

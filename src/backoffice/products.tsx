@@ -382,7 +382,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
         }
       />
       {Object.keys(errors).length > 0 && (
-        <div className="mb-4 rounded-[12px] border border-danger/30 bg-danger-50 px-4 py-3 text-[14px]" role="alert">
+        <div className="mb-4 rounded-[12px] border border-danger/30 bg-danger-50 px-4 py-3 text-[14.5px]" role="alert">
           <p className="font-semibold text-danger">Vui lòng kiểm tra lại:</p>
           <ul className="mt-1 list-disc pl-5">
             {Object.values(errors).map((m) => (
@@ -391,7 +391,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
           </ul>
         </div>
       )}
-      {scope.kind === 'partner' && moderation === 'approved' && f.dirty && <p className="mb-4 rounded-[12px] bg-warning-50 px-4 py-2.5 text-[14px]">Sản phẩm đang hiển thị. Sau khi lưu, nội dung mới cần được duyệt lại.</p>}
+      {scope.kind === 'partner' && moderation === 'approved' && f.dirty && <p className="mb-4 rounded-[12px] bg-warning-50 px-4 py-2.5 text-[14.5px]">Sản phẩm đang hiển thị. Sau khi lưu, nội dung mới cần được duyệt lại.</p>}
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
@@ -430,7 +430,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
 
           <Panel>
             <SectionTitle>Hình ảnh</SectionTitle>
-            <ImagesF value={(d.images as ImageRef[]) ?? []} onChange={(v) => f.set('images', v)} label={<span>Ảnh hiển thị {errors.images && <span className="ml-2 text-[13px] font-normal text-danger">{errors.images}</span>}</span>} />
+            <ImagesF value={(d.images as ImageRef[]) ?? []} onChange={(v) => f.set('images', v)} label={<span>Ảnh hiển thị {errors.images && <span className="ml-2 text-[14px] font-normal text-danger">{errors.images}</span>}</span>} />
           </Panel>
 
           {listing && (
@@ -443,7 +443,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
           {!isNew && (kind === 'stay' || (kind === 'cruise' && d.type === 'overnight')) && <UnitsPanel parentKind={kind === 'stay' ? 'property' : 'cruise'} parentId={String(d.id)} partnerId={String(d.partnerId)} word={kind === 'stay' ? (d.vertical === 'villa' ? 'căn' : 'loại phòng') : 'hạng cabin'} />}
           {!isNew && (kind === 'activity' || (kind === 'cruise' && d.type === 'day')) && <PackagesPanel parentKind={kind === 'activity' ? 'activity' : 'cruise'} parentId={String(d.id)} partnerId={String(d.partnerId)} />}
           {!isNew && kind === 'transfer' && admin && <RoutePricesPanel vehicleId={String(d.id)} />}
-          {isNew && kind !== 'transfer' && <p className="rounded-[12px] bg-admin px-4 py-3 text-[14px] text-muted">Lưu sản phẩm trước, sau đó thêm {kind === 'stay' ? 'loại phòng' : kind === 'cruise' ? 'cabin hoặc gói vé' : 'gói vé'} và giá.</p>}
+          {isNew && kind !== 'transfer' && <p className="rounded-[12px] bg-admin px-4 py-3 text-[14.5px] text-muted">Lưu sản phẩm trước, sau đó thêm {kind === 'stay' ? 'loại phòng' : kind === 'cruise' ? 'cabin hoặc gói vé' : 'gói vé'} và giá.</p>}
         </div>
 
         <div className="space-y-5 xl:sticky xl:top-[88px]">
@@ -454,7 +454,7 @@ function Editor({ scope, kind, initial, isNew, areas, partners }: { scope: Scope
                 <SelectF f={f} path="partnerId" label="Đối tác cung cấp" required error={errors.partnerId} options={partners.filter((p) => p.status === 'approved').map((p) => ({ value: p.id, label: p.businessName }))} />
               </div>
             )}
-            {admin && !isNew && <p className="mt-4 text-[13.5px] text-muted">Đối tác: {partners.find((p) => p.id === d.partnerId)?.businessName ?? '—'}</p>}
+            {admin && !isNew && <p className="mt-4 text-[14px] text-muted">Đối tác: {partners.find((p) => p.id === d.partnerId)?.businessName ?? '—'}</p>}
           </Panel>
           {admin && listing && (
             <Panel title="SEO">
@@ -574,7 +574,7 @@ function CruiseFields({ f }: { f: F }) {
         >
           Lịch trình
         </SectionTitle>
-        <p className="mb-4 text-[13.5px] text-muted">Mỗi dòng hoạt động: <code className="rounded bg-admin px-1">giờ | tiêu đề | mô tả</code>. Ví dụ: 12:15 | Ăn trưa | Hải sản trên boong.</p>
+        <p className="mb-4 text-[14px] text-muted">Mỗi dòng hoạt động: <code className="rounded bg-admin px-1">giờ | tiêu đề | mô tả</code>. Ví dụ: 12:15 | Ăn trưa | Hải sản trên boong.</p>
         <div className="space-y-6">
           {its.map((_, i) => (
             <ItineraryEditor key={i} f={f} index={i} onRemove={its.length > 1 ? () => f.set('itineraries', its.filter((_, j) => j !== i)) : undefined} />
@@ -629,7 +629,7 @@ function ItineraryEditor({ f, index, onRemove }: { f: F; index: number; onRemove
           </div>
           <textarea
             aria-label={`Hoạt động ngày ${di + 1}`}
-            className="mt-2 w-full rounded-input border border-line bg-white p-3 text-[14px] focus:border-teal focus:outline-none"
+            className="mt-2 w-full rounded-input border border-line bg-white p-3 text-[14.5px] focus:border-teal focus:outline-none"
             rows={5}
             value={texts[di] ?? ''}
             onChange={(e) => {
@@ -718,15 +718,15 @@ function ComboFields({ f }: { f: F }) {
         <LinesF f={f} path="surchargeNotes" label="Ghi chú phụ thu" className="sm:col-span-2" />
       </div>
       <div className="mt-5">
-        <p className="mb-2 text-[14px] font-medium">Cấu phần combo</p>
+        <p className="mb-2 text-[14.5px] font-medium">Cấu phần combo</p>
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {comps.map((c, i) => (
-            <li key={i} className="px-4 py-2.5 text-[14px]">
+            <li key={i} className="px-4 py-2.5 text-[14.5px]">
               <span className="font-medium text-navy">{c.label}</span> <span className="text-muted">· {c.detail}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[12.5px] text-muted">Cấu phần gắn với tồn kho phòng, vé và xe; thay đổi cấu phần cần tạo combo mới để không ảnh hưởng đơn đã đặt.</p>
+        <p className="mt-2 text-[13.5px] text-muted">Cấu phần gắn với tồn kho phòng, vé và xe; thay đổi cấu phần cần tạo combo mới để không ảnh hưởng đơn đã đặt.</p>
       </div>
     </Panel>
   );
@@ -768,7 +768,7 @@ function FaqEditor({ value, onChange }: { value: { q: string; a: string }[]; onC
         <div key={i} className="grid grid-cols-1 gap-2 rounded-[12px] bg-admin p-3 sm:grid-cols-[1fr_auto]">
           <div className="space-y-2">
             <Input aria-label={`Câu hỏi ${i + 1}`} placeholder="Câu hỏi" value={x.q} onChange={(e) => onChange(value.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)))} />
-            <textarea aria-label={`Trả lời ${i + 1}`} placeholder="Trả lời" rows={2} className="w-full rounded-input border border-line bg-white p-3 text-[14px] focus:border-teal focus:outline-none" value={x.a} onChange={(e) => onChange(value.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)))} />
+            <textarea aria-label={`Trả lời ${i + 1}`} placeholder="Trả lời" rows={2} className="w-full rounded-input border border-line bg-white p-3 text-[14.5px] focus:border-teal focus:outline-none" value={x.a} onChange={(e) => onChange(value.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)))} />
           </div>
           <Button variant="ghost" aria-label={`Xoá câu hỏi ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
             <Trash2 className="size-4" />
@@ -824,22 +824,22 @@ function UnitsPanel({ parentKind, parentId, partnerId, word }: { parentKind: 'pr
         </Button>
       </div>
       {!units?.length ? (
-        <p className="p-5 text-[14px] text-muted">Chưa có {word} nào. Thêm ít nhất một {word} để mở bán.</p>
+        <p className="p-5 text-[14.5px] text-muted">Chưa có {word} nào. Thêm ít nhất một {word} để mở bán.</p>
       ) : (
         <ul className="divide-y divide-line">
           {units.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px]">
+            <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14.5px]">
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-navy">
                   {u.name} {u.status !== 'active' && <Badge>Ngừng bán</Badge>}
                 </p>
-                <p className="text-[12.5px] text-muted">
+                <p className="text-[13.5px] text-muted">
                   {u.totalUnits} {word} · tối đa {u.maxAdults} NL + {u.maxChildren} TE · {u.areaM2} m²
                 </p>
               </div>
               <p className="tabular text-right">
                 {formatVND(u.basePrice)}
-                <span className="block text-[12px] text-muted">cuối tuần {formatVND(u.weekendPrice)}</span>
+                <span className="block text-[13.5px] text-muted">cuối tuần {formatVND(u.weekendPrice)}</span>
               </p>
               <div className="flex">
                 <Button size="sm" variant="ghost" onClick={() => setEdit(u)} aria-label={`Sửa ${u.name}`}>
@@ -895,7 +895,7 @@ function UnitDialog({ unit, word, onClose }: { unit: Partial<Unit>; word: string
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}
@@ -953,22 +953,22 @@ function PackagesPanel({ parentKind, parentId, partnerId }: { parentKind: 'cruis
         </Button>
       </div>
       {!pkgs?.length ? (
-        <p className="p-5 text-[14px] text-muted">Chưa có gói vé. Thêm ít nhất một gói để mở bán.</p>
+        <p className="p-5 text-[14.5px] text-muted">Chưa có gói vé. Thêm ít nhất một gói để mở bán.</p>
       ) : (
         <ul className="divide-y divide-line">
           {pkgs.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px]">
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14.5px]">
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-navy">
                   {p.name} {p.status !== 'active' && <Badge>Ngừng bán</Badge>}
                 </p>
-                <p className="text-[12.5px] text-muted">
+                <p className="text-[13.5px] text-muted">
                   {p.timeslots.join(', ')} · {p.capacityPerSlot} chỗ mỗi khung giờ
                 </p>
               </div>
               <p className="tabular text-right">
                 {formatVND(p.priceAdult)}
-                <span className="block text-[12px] text-muted">trẻ em {formatVND(p.priceChild)}</span>
+                <span className="block text-[13.5px] text-muted">trẻ em {formatVND(p.priceChild)}</span>
               </p>
               <div className="flex">
                 <Button size="sm" variant="ghost" onClick={() => setEdit(p)} aria-label={`Sửa ${p.name}`}>
@@ -1027,7 +1027,7 @@ function PackageDialog({ pkg, onClose }: { pkg: Partial<TicketPackage>; onClose:
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}
@@ -1048,7 +1048,7 @@ function PackageDialog({ pkg, onClose }: { pkg: Partial<TicketPackage>; onClose:
         <NumF f={f} path="priceChild" label="Giá trẻ em" suffix="₫" step={10000} />
         <NumF f={f} path="priceSenior" label="Giá người cao tuổi" suffix="₫" step={10000} nullable hint="Trống = không áp dụng" />
         <label className="sm:col-span-2">
-          <span className="mb-1.5 block text-[14px] font-medium">Khung giờ</span>
+          <span className="mb-1.5 block text-[14.5px] font-medium">Khung giờ</span>
           <Input value={slots} onChange={(e) => setSlots(e.target.value)} placeholder="08:00, 13:30" />
         </label>
         <NumF f={f} path="capacityPerSlot" label="Chỗ mỗi khung giờ" min={1} />
@@ -1096,9 +1096,9 @@ function RoutePricesPanel({ vehicleId }: { vehicleId: string }) {
       </div>
       <ul className="divide-y divide-line">
         {routes.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-[14px]">
+          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-[14.5px]">
             <span className="min-w-0 flex-1">
-              {placeName(r.from)} → {placeName(r.to)} <span className="text-[12.5px] text-muted">· {r.distanceKm} km</span>
+              {placeName(r.from)} → {placeName(r.to)} <span className="text-[13.5px] text-muted">· {r.distanceKm} km</span>
             </span>
             <Input aria-label={`Giá ${placeName(r.from)} → ${placeName(r.to)}`} type="number" min={0} step={50000} className="h-10 w-[160px]" placeholder="Không chạy" value={vals[r.id] ?? (r.prices[vehicleId] ? String(r.prices[vehicleId]) : '')} onChange={(e) => setVals({ ...vals, [r.id]: e.target.value })} />
           </li>

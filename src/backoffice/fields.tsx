@@ -82,7 +82,7 @@ export function NumF({ f, path, label, hint, required, error, className, min = 0
             value={v === null || v === undefined ? '' : String(v)}
             onChange={(e) => f.set(path, e.target.value === '' ? (nullable ? null : 0) : Number(e.target.value))}
           />
-          {suffix && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-muted">{suffix}</span>}
+          {suffix && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] text-muted">{suffix}</span>}
         </div>
       )}
     </Field>
@@ -107,7 +107,7 @@ export function PercentF({ f, path, label, hint, error, className, max = 100 }: 
             value={typeof v === 'number' ? String(Math.round(v * 10000) / 100) : ''}
             onChange={(e) => f.set(path, e.target.value === '' ? 0 : Number(e.target.value) / 100)}
           />
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-muted">%</span>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] text-muted">%</span>
         </div>
       )}
     </Field>
@@ -167,7 +167,7 @@ export function ChipsF<V extends string | number>({ f, path, label, options, hin
   const sel = (f.get(path) as V[] | undefined) ?? [];
   return (
     <fieldset>
-      <legend className="mb-2 text-[14px] font-medium text-ink">{label}</legend>
+      <legend className="mb-2 text-[14.5px] font-medium text-ink">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = sel.includes(o.value);
@@ -177,14 +177,14 @@ export function ChipsF<V extends string | number>({ f, path, label, options, hin
               type="button"
               aria-pressed={on}
               onClick={() => f.set(path, on ? sel.filter((x) => x !== o.value) : [...sel, o.value])}
-              className={cn('min-h-[36px] rounded-full border px-3.5 text-[13.5px] transition-colors', on ? 'border-teal bg-teal text-white' : 'border-line bg-white text-ink hover:border-teal')}
+              className={cn('min-h-[36px] rounded-full border px-3.5 text-[14px] transition-colors', on ? 'border-teal bg-teal text-white' : 'border-line bg-white text-ink hover:border-teal')}
             >
               {o.label}
             </button>
           );
         })}
       </div>
-      {hint && <p className="mt-1.5 text-[12.5px] text-muted">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[13.5px] text-muted">{hint}</p>}
     </fieldset>
   );
 }
@@ -204,16 +204,16 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
   };
   return (
     <div>
-      <p className="mb-2 text-[14px] font-medium text-ink">{label}</p>
+      <p className="mb-2 text-[14.5px] font-medium text-ink">{label}</p>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {value.map((im, i) => (
           <li key={im.src + i} className="overflow-hidden rounded-[12px] border border-line bg-white">
             <div className="relative aspect-[4/3] bg-mist">
               <Img src={im.src} alt={im.alt} sizes="200px" className="absolute inset-0 size-full" />
-              {i === 0 && !single && <span className="absolute left-2 top-2 rounded-full bg-navy/85 px-2 py-0.5 text-[11.5px] font-semibold text-white">Ảnh bìa</span>}
+              {i === 0 && !single && <span className="absolute left-2 top-2 rounded-full bg-navy/85 px-2 py-0.5 text-[13.5px] font-semibold text-white">Ảnh bìa</span>}
             </div>
             <div className="p-2">
-              <Input aria-label={`Mô tả ảnh ${i + 1}`} className="h-9 text-[13px]" value={im.alt} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} />
+              <Input aria-label={`Mô tả ảnh ${i + 1}`} className="h-9 text-[14px]" value={im.alt} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} />
               <div className="mt-1.5 flex items-center justify-between">
                 <div className="flex">
                   {!single && (
@@ -236,7 +236,7 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
         ))}
         {(single ? value.length === 0 : value.length < max) && (
           <li>
-            <button type="button" onClick={() => setOpen(true)} className="grid aspect-[4/3] w-full place-items-center rounded-[12px] border border-dashed border-line-strong bg-white text-[13.5px] text-muted hover:border-teal hover:text-teal">
+            <button type="button" onClick={() => setOpen(true)} className="grid aspect-[4/3] w-full place-items-center rounded-[12px] border border-dashed border-line-strong bg-white text-[14px] text-muted hover:border-teal hover:text-teal">
               <span className="flex flex-col items-center gap-1.5">
                 <ImagePlus className="size-6" aria-hidden />
                 {single ? 'Chọn ảnh' : 'Thêm ảnh'}
@@ -268,8 +268,8 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
                   <div className="relative aspect-[4/3] bg-mist">
                     <Img src={p.id} alt="" sizes="220px" className="absolute inset-0 size-full transition-transform group-hover:scale-[1.03]" />
                   </div>
-                  <p className="truncate px-2.5 pt-2 text-[12.5px] font-semibold text-navy">{p.place}</p>
-                  <p className="line-clamp-2 px-2.5 pb-2 text-[12px] text-muted">{used ? 'Đã chọn' : p.alt}</p>
+                  <p className="truncate px-2.5 pt-2 text-[13.5px] font-semibold text-navy">{p.place}</p>
+                  <p className="line-clamp-2 px-2.5 pb-2 text-[13.5px] text-muted">{used ? 'Đã chọn' : p.alt}</p>
                 </button>
               </li>
             );

@@ -35,7 +35,6 @@ export function PromotionsAdminPage({ scope }: { scope: Scope }) {
       />
       {scope.kind === 'admin' && (
         <Tabs
-          variant="pill"
           className="mb-4"
           ariaLabel="Loại khuyến mãi"
           value={tab}
@@ -69,7 +68,7 @@ function CouponsTab({ scope }: { scope: Scope }) {
         cell: ({ row: { original: c } }) => (
           <div>
             <p className="font-semibold tabular tracking-wide text-navy">{c.code}</p>
-            <p className="text-[12.5px] text-muted">{c.name}</p>
+            <p className="text-[13.5px] text-muted">{c.name}</p>
           </div>
         ),
       },
@@ -77,7 +76,7 @@ function CouponsTab({ scope }: { scope: Scope }) {
       { id: 'min', header: 'Đơn tối thiểu', accessorFn: (c) => c.minOrder, cell: ({ row }) => (row.original.minOrder ? formatVND(row.original.minOrder) : '—') },
       ...(scope.kind === 'admin' ? [{ id: 'owner', header: 'Áp dụng', accessorFn: (c: Coupon) => c.partnerId ?? '', cell: ({ row }: { row: { original: Coupon } }) => (row.original.partnerId ? (data?.partners.find((p) => p.id === row.original.partnerId)?.businessName ?? '—') : 'Toàn nền tảng') } as ColumnDef<Coupon, unknown>] : []),
       { id: 'use', header: 'Đã dùng', accessorFn: (c) => c.usedCount, cell: ({ row: { original: c } }) => <span className="tabular">{c.usedCount}/{c.usageLimit}</span> },
-      { id: 'time', header: 'Thời gian', accessorFn: (c) => c.endDate, cell: ({ row: { original: c } }) => <span className="whitespace-nowrap text-[13.5px]">{formatDate(c.startDate)} – {formatDate(c.endDate)}</span> },
+      { id: 'time', header: 'Thời gian', accessorFn: (c) => c.endDate, cell: ({ row: { original: c } }) => <span className="whitespace-nowrap text-[14px]">{formatDate(c.startDate)} – {formatDate(c.endDate)}</span> },
       {
         id: 'st',
         header: 'Trạng thái',
@@ -147,7 +146,7 @@ function CouponDialog({ coupon, scope, partners, onClose }: { coupon: Partial<Co
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}
@@ -228,7 +227,7 @@ function PromosTab() {
         {data.promos.map((p) => {
           const live = p.active && p.startDate <= today && p.endDate >= today;
           return (
-            <li key={p.id} className="overflow-hidden rounded-card border border-line bg-white">
+            <li key={p.id} className="overflow-hidden office-panel">
               <button type="button" onClick={() => setEdit(p)} className="block w-full text-left">
                 <div className="relative aspect-[16/7] bg-mist">
                   <Img src={p.image.src} alt="" sizes="400px" className="absolute inset-0 size-full" />
@@ -240,13 +239,13 @@ function PromosTab() {
                     {p.couponCode && <Badge tone="gold">{p.couponCode}</Badge>}
                   </div>
                   <p className="mt-2 font-semibold text-navy">{p.title}</p>
-                  <p className="text-[13px] text-muted">
+                  <p className="text-[14px] text-muted">
                     {formatDate(p.startDate)} – {formatDate(p.endDate)}
                   </p>
                 </div>
               </button>
               <div className="border-t border-line px-4 py-2.5">
-                <Link to={`/khuyen-mai/${p.slug}`} target="_blank" className="inline-flex items-center gap-1 text-[13px] font-medium text-teal hover:underline">
+                <Link to={`/khuyen-mai/${p.slug}`} target="_blank" className="inline-flex items-center gap-1 text-[14px] font-medium text-teal hover:underline">
                   Xem trang <ExternalLink className="size-3.5" />
                 </Link>
               </div>
@@ -283,7 +282,7 @@ function PromoDialog({ promo, coupons, onClose }: { promo: Partial<Promotion>; c
       footer={
         <div className="flex items-center justify-end gap-2">
           {err && (
-            <p className="mr-auto text-[13.5px] text-danger" role="alert">
+            <p className="mr-auto text-[14px] text-danger" role="alert">
               {err}
             </p>
           )}

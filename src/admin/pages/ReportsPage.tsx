@@ -21,7 +21,7 @@ const MEASURE_LABEL: Record<Measure, string> = { gross: 'Giá trị đặt', rev
 function Tip({ active, payload, label }: { active?: boolean; payload?: { value: number }[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-[10px] border border-line bg-white px-3 py-2 text-[13px] shadow-soft">
+    <div className="rounded-[12px] border border-line bg-white px-3 py-2 text-[14px] shadow-soft">
       <p className="text-muted">{label}</p>
       <p className="font-semibold tabular text-navy">{formatVND(payload[0].value)}</p>
     </div>
@@ -126,7 +126,7 @@ export default function ReportsPage() {
         actions={
           <div className="flex items-center gap-3">
             <FilterSelect label="Chỉ số" value={measure} onChange={setMeasure} options={(Object.keys(MEASURE_LABEL) as Measure[]).map((m) => ({ value: m, label: MEASURE_LABEL[m] }))} />
-            <button type="button" onClick={() => setTable((v) => !v)} className="text-[13.5px] font-medium text-teal hover:underline" aria-expanded={table}>
+            <button type="button" onClick={() => setTable((v) => !v)} className="text-[14px] font-medium text-teal hover:underline" aria-expanded={table}>
               {table ? 'Xem biểu đồ' : 'Xem bảng số liệu'}
             </button>
           </div>
@@ -134,8 +134,8 @@ export default function ReportsPage() {
       >
         {table ? (
           <div className="max-h-[320px] overflow-auto">
-            <table className="w-full text-[14px]">
-              <thead className="text-left text-[12.5px] text-muted">
+            <table className="w-full text-[14.5px]">
+              <thead className="text-left text-[13.5px] text-muted">
                 <tr>
                   <th className="py-1.5 font-medium">Tháng</th>
                   <th className="py-1.5 text-right font-medium">Số đơn</th>
@@ -187,11 +187,11 @@ function AggTable({ title, rows, total }: { title: string; rows: Agg[]; total: n
   return (
     <Panel title={title} padded={false}>
       {rows.length === 0 ? (
-        <p className="p-5 text-[14px] text-muted">Chưa có đơn trong khoảng thời gian này.</p>
+        <p className="p-5 text-[14.5px] text-muted">Chưa có đơn trong khoảng thời gian này.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-[14px]">
-            <thead className="bg-admin/60 text-left text-[12.5px] text-muted">
+          <table className="w-full min-w-[520px] text-[14.5px]">
+            <thead className="bg-admin/60 text-left text-[13.5px] text-muted">
               <tr>
                 <th className="px-5 py-2.5 font-medium">Tên</th>
                 <th className="px-3 py-2.5 text-right font-medium">Đơn</th>
@@ -213,7 +213,7 @@ function AggTable({ title, rows, total }: { title: string; rows: Agg[]; total: n
                         <span className="h-1.5 w-20 overflow-hidden rounded-full bg-mist">
                           <span className="block h-full rounded-full bg-teal" style={{ width: `${Math.round(share * 100)}%` }} />
                         </span>
-                        <span className="text-[12.5px] text-muted">{formatPercent(share)}</span>
+                        <span className="text-[13.5px] text-muted">{formatPercent(share)}</span>
                       </span>
                     </td>
                     <td className="px-5 py-2.5 text-right">{formatVND(r.commission)}</td>

@@ -59,7 +59,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
         description={`Áp dụng cho các đơn tạo sau khi lưu; đơn đã tạo giữ nguyên giá và chính sách lúc đặt. Lưu lần cuối ${formatDate(initial.updatedAt.slice(0, 10))}.`}
         actions={
           <div className="flex items-center gap-3">
-            {f.dirty && <span className="text-[13px] text-warning">Có thay đổi chưa lưu</span>}
+            {f.dirty && <span className="text-[14px] text-warning">Có thay đổi chưa lưu</span>}
             <Button loading={pending} disabled={!f.dirty} onClick={save}>
               Lưu cấu hình
             </Button>
@@ -67,7 +67,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
         }
       />
       {err.length > 0 && (
-        <div className="mb-4 rounded-[12px] border border-danger/30 bg-danger-50 px-4 py-3 text-[14px]" role="alert">
+        <div className="mb-4 rounded-[12px] border border-danger/30 bg-danger-50 px-4 py-3 text-[14.5px]" role="alert">
           <ul className="list-disc pl-5">
             {err.map((m) => (
               <li key={m}>{m}</li>
@@ -94,7 +94,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
             <PercentF f={f} path="defaultCommissionRate" label="Hoa hồng mặc định" hint="Cho đối tác mới đăng ký" max={50} />
             <NumF f={f} path="holdMinutes" label="Thời gian giữ chỗ" suffix="phút" min={10} max={1440} hint="Đơn chưa thanh toán tự huỷ sau thời gian này" />
           </div>
-          <p className="mt-4 rounded-[10px] bg-admin px-3 py-2 text-[13.5px] text-muted">
+          <p className="mt-4 rounded-[12px] bg-admin px-3 py-2 text-[14px] text-muted">
             Ví dụ đơn {formatVND(sample)}: phí {formatVND(Math.round(sample * d.serviceFeeRate))}, thuế {formatVND(Math.round(sample * (1 + d.serviceFeeRate) * d.taxRate))}, cọc trước {formatPercent0(d.defaultDepositRate)} tổng đơn.
           </p>
         </Panel>
@@ -113,8 +113,8 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
             <TextF f={f} path="bank.accountName" label="Chủ tài khoản" placeholder="CONG TY …" />
             <TextF f={f} path="bank.branch" label="Chi nhánh" className="sm:col-span-2" />
           </div>
-          {d.paymentMethods.bank_transfer && !d.bank.accountNumber && <p className="mt-3 rounded-[10px] bg-warning-50 px-3 py-2 text-[13px]">Chuyển khoản đang bật nhưng chưa có tài khoản: khách sẽ không thấy lựa chọn này khi thanh toán.</p>}
-          <p className="mt-3 text-[12.5px] text-muted">Chỉ nhập tài khoản thật của doanh nghiệp. Để trống, trang thanh toán sẽ không hiển thị chuyển khoản thay vì hiện số tài khoản giả.</p>
+          {d.paymentMethods.bank_transfer && !d.bank.accountNumber && <p className="mt-3 rounded-[12px] bg-warning-50 px-3 py-2 text-[14px]">Chuyển khoản đang bật nhưng chưa có tài khoản: khách sẽ không thấy lựa chọn này khi thanh toán.</p>}
+          <p className="mt-3 text-[13.5px] text-muted">Chỉ nhập tài khoản thật của doanh nghiệp. Để trống, trang thanh toán sẽ không hiển thị chuyển khoản thay vì hiện số tài khoản giả.</p>
         </Panel>
 
         <Panel>
@@ -124,7 +124,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
               <div key={k} className="grid grid-cols-1 gap-3 rounded-[12px] bg-admin/60 p-3 sm:grid-cols-3">
                 <TextF f={f} path={`cancellation.${k}.label`} label="Tên hiển thị" />
                 {k === 'non_refundable' ? (
-                  <p className="self-end pb-3 text-[13.5px] text-muted sm:col-span-2">Không hoàn tiền trong mọi trường hợp (trừ du thuyền huỷ vì thời tiết).</p>
+                  <p className="self-end pb-3 text-[14px] text-muted sm:col-span-2">Không hoàn tiền trong mọi trường hợp (trừ du thuyền huỷ vì thời tiết).</p>
                 ) : (
                   <>
                     <NumF f={f} path={`cancellation.${k}.freeBeforeDays`} label="Miễn phí trước" suffix="ngày" />
@@ -138,7 +138,7 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
 
         <Panel>
           <SectionTitle>Mùa cao điểm & ngày lễ</SectionTitle>
-          <p className="mb-3 text-[13.5px] text-muted">Phòng và cabin áp dụng giá cao điểm / ngày lễ đã khai báo theo từng loại phòng.</p>
+          <p className="mb-3 text-[14px] text-muted">Phòng và cabin áp dụng giá cao điểm / ngày lễ đã khai báo theo từng loại phòng.</p>
           <div className="space-y-2">
             {d.peakSeasons.map((_, i) => (
               <div key={i} className="grid grid-cols-[1fr_110px_110px_auto] items-end gap-2">
@@ -155,10 +155,10 @@ function SettingsForm({ initial }: { initial: SystemSetting }) {
             <Plus className="size-4" /> Thêm mùa
           </Button>
           <div className="mt-6">
-            <p className="mb-2 text-[14px] font-medium">Ngày lễ ({d.holidays.length})</p>
+            <p className="mb-2 text-[14.5px] font-medium">Ngày lễ ({d.holidays.length})</p>
             <div className="flex flex-wrap gap-1.5">
               {[...d.holidays].sort().map((h) => (
-                <button key={h} type="button" onClick={() => f.set('holidays', d.holidays.filter((x) => x !== h))} className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-line bg-white px-3 text-[13px] hover:border-danger hover:text-danger" aria-label={`Bỏ ngày lễ ${formatDate(h)}`}>
+                <button key={h} type="button" onClick={() => f.set('holidays', d.holidays.filter((x) => x !== h))} className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-line bg-white px-3 text-[14px] hover:border-danger hover:text-danger" aria-label={`Bỏ ngày lễ ${formatDate(h)}`}>
                   {formatDate(h)} <span aria-hidden>×</span>
                 </button>
               ))}

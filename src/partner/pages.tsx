@@ -237,7 +237,7 @@ function ProfileForm({ partner }: { partner: NonNullable<ReturnType<typeof usePa
               { label: 'Nhóm dịch vụ', value: partner.verticals.map((v) => VERTICAL_LABEL[v]).join(', ') },
             ]}
           />
-          <p className="mt-4 text-[13px] text-muted">Đổi mật khẩu tại trang tài khoản cá nhân. Đổi hoa hồng hoặc nhóm dịch vụ cần liên hệ Booking Hạ Long.</p>
+          <p className="mt-4 text-[14px] text-muted">Đổi mật khẩu tại trang tài khoản cá nhân. Đổi hoa hồng hoặc nhóm dịch vụ cần liên hệ Booking Hạ Long.</p>
         </Panel>
       </div>
     </>

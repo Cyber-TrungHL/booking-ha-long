@@ -56,7 +56,6 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
         <StatCard icon={Flag} tone="warning" label="Bị báo cáo" value={data.reviews.filter((r) => r.status === 'reported').length} hint="Chờ quản trị viên xem xét" />
       </div>
       <Tabs
-        variant="pill"
         className="mb-4"
         ariaLabel="Lọc đánh giá"
         value={tab}
@@ -76,10 +75,10 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
           {list.map((r) => {
             const reply = data.replies.get(r.id);
             return (
-              <li key={r.id} className="rounded-card border border-line bg-white p-4 sm:p-5">
+              <li key={r.id} className="office-panel p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-[14px]">
+                    <p className="flex flex-wrap items-center gap-2 text-[14.5px]">
                       <span className="inline-flex items-center gap-1 font-semibold text-navy">
                         <Star className="size-4 fill-gold text-gold" aria-hidden />
                         {r.rating}/5
@@ -91,7 +90,7 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
                       {r.isDemo && <Badge>Đánh giá mẫu</Badge>}
                       {r.status !== 'published' && <Badge tone={r.status === 'reported' ? 'warning' : 'neutral'}>{r.status === 'reported' ? 'Bị báo cáo' : 'Đã ẩn'}</Badge>}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-muted">
+                    <p className="mt-0.5 text-[14px] text-muted">
                       {SERVICE_KIND_LABEL[r.serviceKind]} · {data.names.get(r.serviceId) ?? r.serviceId}
                     </p>
                   </div>
@@ -127,10 +126,10 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
                 </div>
                 {r.title && <p className="mt-3 font-semibold text-navy">{r.title}</p>}
                 <p className="mt-1 text-[14.5px] leading-relaxed">{r.content}</p>
-                {r.reportReason && <p className="mt-2 rounded-[10px] bg-warning-50 px-3 py-2 text-[13.5px]">Lý do báo cáo: {r.reportReason}</p>}
+                {r.reportReason && <p className="mt-2 rounded-[12px] bg-warning-50 px-3 py-2 text-[14px]">Lý do báo cáo: {r.reportReason}</p>}
                 {reply && (
-                  <div className="mt-3 rounded-[10px] border-l-2 border-teal bg-mist/60 px-4 py-2.5 text-[14px]">
-                    <p className="text-[12.5px] font-semibold text-teal">Phản hồi của cơ sở · {formatDate(reply.updatedAt.slice(0, 10))}</p>
+                  <div className="mt-3 rounded-[12px] border-l-2 border-teal bg-mist/60 px-4 py-2.5 text-[14.5px]">
+                    <p className="text-[13.5px] font-semibold text-teal">Phản hồi của cơ sở · {formatDate(reply.updatedAt.slice(0, 10))}</p>
                     <p className="mt-0.5">{reply.content}</p>
                   </div>
                 )}
@@ -185,7 +184,7 @@ function ReplyDialog({ review, initial, onClose, onSubmit }: { review: Review | 
         </div>
       }
     >
-      {review && <p className="mb-4 rounded-[10px] bg-admin p-3 text-[14px]">{review.content}</p>}
+      {review && <p className="mb-4 rounded-[12px] bg-admin p-3 text-[14.5px]">{review.content}</p>}
       <Field label="Nội dung phản hồi" hint="Hiển thị công khai dưới đánh giá" error={err}>
         {(p) => <Textarea {...p} rows={5} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
@@ -361,7 +360,7 @@ export function NotificationsPage({ audience }: { audience: 'admin' | 'partner' 
       </div>
       <Panel padded={false}>
         {list.length === 0 ? (
-          <p className="p-8 text-center text-[14px] text-muted">Không có thông báo{filter === 'unread' ? ' chưa đọc' : ''}.</p>
+          <p className="p-8 text-center text-[14.5px] text-muted">Không có thông báo{filter === 'unread' ? ' chưa đọc' : ''}.</p>
         ) : (
           <ul className="divide-y divide-line">
             {list.map((n) => {
@@ -370,9 +369,9 @@ export function NotificationsPage({ audience }: { audience: 'admin' | 'partner' 
                   <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-promo')} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className={cn('block text-[14.5px]', n.read ? 'text-ink' : 'font-semibold text-navy')}>{n.title}</span>
-                    <span className="block text-[13.5px] text-muted">{n.message}</span>
+                    <span className="block text-[14px] text-muted">{n.message}</span>
                   </span>
-                  <span className="shrink-0 text-[12.5px] text-muted">{formatDateTime(n.createdAt)}</span>
+                  <span className="shrink-0 text-[13.5px] text-muted">{formatDateTime(n.createdAt)}</span>
                 </>
               );
               return (

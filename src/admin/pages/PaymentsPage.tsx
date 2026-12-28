@@ -43,7 +43,7 @@ export default function PaymentsPage() {
         <Link to={`/quan-tri/don-hang/${b.code}`} className="font-semibold text-teal hover:underline">
           {b.code}
         </Link>
-        <p className="max-w-[240px] truncate text-[12.5px] text-muted">
+        <p className="max-w-[240px] truncate text-[13.5px] text-muted">
           {b.guest.fullName} · {b.serviceSnapshot.name}
         </p>
       </div>
@@ -63,7 +63,7 @@ export default function PaymentsPage() {
           <div>
             {PAYMENT_METHOD_LABEL[p.method]}
             {p.isSimulated && <Badge className="ml-1.5">mô phỏng</Badge>}
-            <p className="text-[12.5px] text-muted">Mã GD {p.reference}</p>
+            <p className="text-[13.5px] text-muted">Mã GD {p.reference}</p>
           </div>
         ),
       },
@@ -94,7 +94,7 @@ export default function PaymentsPage() {
     () => [
       { id: 'time', header: 'Thời gian', accessorFn: (r) => r.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
       { id: 'booking', header: 'Đơn', enableSorting: false, cell: ({ row }) => bookingCell(data?.bookings.get(row.original.bookingId)) },
-      { id: 'reason', header: 'Lý do', enableSorting: false, cell: ({ row }) => <span className="block max-w-[280px] text-[13.5px]">{row.original.reason}</span> },
+      { id: 'reason', header: 'Lý do', enableSorting: false, cell: ({ row }) => <span className="block max-w-[280px] text-[14px]">{row.original.reason}</span> },
       { id: 'amount', header: 'Số tiền hoàn', accessorFn: (r) => r.amount, cell: ({ row }) => <span className="font-semibold tabular">{formatVND(row.original.amount)}</span> },
       {
         id: 'status',
@@ -129,7 +129,6 @@ export default function PaymentsPage() {
     <>
       <PageHeader title="Thanh toán & hoàn tiền" description="Đối chiếu chuyển khoản với sao kê ngân hàng trước khi xác nhận. Hoàn tiền thực hiện ngoài hệ thống rồi ghi nhận tại đây." />
       <Tabs
-        variant="pill"
         className="mb-4"
         ariaLabel="Loại"
         value={tab}
