@@ -99,14 +99,15 @@ const journal = () => import('@/pages/content/JournalPages');
 const JournalListPage = page(journal, 'JournalListPage');
 const JournalDetailPage = page(journal, 'JournalDetailPage');
 const info = () => import('@/pages/content/InfoPages');
-const AboutPage = page(info, 'AboutPage');
+const place = () => import('@/pages/content/PlacePages');
+const AboutPage = page(place, 'AboutPage');
 const ContactPage = page(info, 'ContactPage');
 const PolicyPage = page(info, 'PolicyPage');
 const PromotionsPage = page(info, 'PromotionsPage');
 const PromotionDetailPage = page(info, 'PromotionDetailPage');
 const HelpPage = page(info, 'HelpPage');
-const AreaPage = page(info, 'AreaPage');
-const AreaIndexRedirect = page(info, 'AreaIndexRedirect');
+const AreaPage = page(place, 'AreaPage');
+const AreaIndexRedirect = page(place, 'AreaIndexRedirect');
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
