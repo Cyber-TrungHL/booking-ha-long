@@ -5,7 +5,7 @@ import { useCms } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
-import { ProductCard } from '@/components/product/ProductCard';
+import { ProductCard, type CardItem } from '@/components/product/ProductCard';
 import { Breadcrumb, SectionHeading } from '@/components/ui/primitives';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { NotFoundDetail } from '@/features/detail/parts';

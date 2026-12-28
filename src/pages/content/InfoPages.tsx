@@ -9,7 +9,7 @@ import { Img } from '@/components/media/Img';
 import { Markdown } from '@/components/content/Markdown';
 import { OfferCard, CouponCode } from '@/components/content/OfferCard';
 import { LeadForm, LEAD_TOPICS } from '@/components/forms/LeadForm';
-import { ProductCard } from '@/components/product/ProductCard';
+import { ProductCard, type CardItem } from '@/components/product/ProductCard';
 import { Breadcrumb, EmptyState, FaqAccordion } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
