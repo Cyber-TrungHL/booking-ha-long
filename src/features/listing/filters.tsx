@@ -198,9 +198,9 @@ export function ListingShell({
   const count = useMemo(() => activeFilterCount(defs, f.params), [defs, f.params]);
   const sort = f.get('sap-xep') || sorts[0]?.value;
   return (
-    <div className="container-page pb-16 pt-6 lg:pt-8">
+    <>
       {header}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[272px_1fr] xl:gap-12">
+      <div className="container-wide grid gap-8 pb-16 pt-20 lg:pt-24 lg:grid-cols-[272px_1fr] xl:gap-12">
         <aside className="hidden lg:block" aria-label="Bộ lọc">
           <div className="sticky top-[104px] max-h-[calc(100dvh-124px)] overflow-y-auto pb-6 pr-2">
             <div className="mb-5 flex items-center justify-between">
@@ -259,7 +259,7 @@ export function ListingShell({
       >
         <FilterPanel defs={defs} f={f} />
       </Modal>
-    </div>
+    </>
   );
 }
 

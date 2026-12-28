@@ -10,7 +10,7 @@ import type { HomeSection } from '@/data/defaults';
 import { cn, formatVND } from '@/utils/format';
 import { Heading, MoreLink, Segment } from './parts';
 import { pick } from './pick';
-import { useScene3D } from './scene3d';
+import { useScene3D } from '@/features/scene/scene3d';
 
 type Kind = 'overnight' | 'day';
 

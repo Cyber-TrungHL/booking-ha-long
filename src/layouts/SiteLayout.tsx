@@ -6,14 +6,15 @@ import { Footer } from './Footer';
 import { BottomNav } from './MobileMenu';
 import { useCms, usePastHero, useSettings } from '@/hooks/useData';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
+import { Scene3DProvider } from '@/features/scene/scene3d';
+import { useHeroStore } from '@/stores/heroStore';
 import { cn } from '@/utils/format';
 
-/** Các trang có hero ảnh toàn màn: header trong suốt nằm đè lên ảnh. */
-const OVERLAY_ROUTES = [/^\/$/, /^\/gioi-thieu$/];
 
 export function SiteLayout() {
   const { pathname } = useLocation();
-  const overlay = OVERLAY_ROUTES.some((r) => r.test(pathname));
+  // Trang có phần mở đầu toàn chiều rộng (trang chủ, PageHero): thanh đầu trang trong suốt nằm đè lên ảnh
+  const overlay = useHeroStore((s) => s.count > 0) || pathname === '/';
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-button focus:bg-white focus:px-4 focus:py-2 focus:text-navy focus:shadow-float">
@@ -21,10 +22,14 @@ export function SiteLayout() {
       </a>
       <Header overlay={overlay} />
       <main id="main" className={cn('flex-1 pb-[calc(58px+env(safe-area-inset-bottom))] lg:pb-0', !overlay && 'pt-[68px] lg:pt-[80px]')}>
-        <DemoNotice />
-        <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
-        </Suspense>
+        {!overlay && <DemoNotice />}
+        <Scene3DProvider>
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </Scene3DProvider>
+        {/* Có ảnh mở đầu thì thông báo dữ liệu mẫu nằm cuối trang, trang chủ có phần giải thích riêng ở chân trang */}
+        {overlay && pathname !== '/' && <DemoNotice />}
       </main>
       <Footer />
       <QuickContact />
@@ -37,8 +42,7 @@ export function SiteLayout() {
 function DemoNotice() {
   const settings = useSettings();
   const [hidden, setHidden] = useState(() => sessionStorage.getItem('hl.demoNotice') === '0');
-  const { pathname } = useLocation();
-  if (!settings.demoMode || hidden || OVERLAY_ROUTES.some((r) => r.test(pathname))) return null;
+  if (!settings.demoMode || hidden) return null;
   return (
     <div className="border-b border-line bg-ivory">
       <div className="container-wide flex items-center gap-3 py-2.5 text-[13px] text-muted">
@@ -70,10 +74,11 @@ function QuickContact() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const scrolled = usePastHero(520);
+  const hasHero = useHeroStore((s) => s.count > 0) || pathname === '/';
   useEffect(() => setOpen(false), [pathname]);
   if (/^\/(dat-dich-vu|thanh-toan)/.test(pathname)) return null;
-  // Trang chủ: chỉ hiện sau khi cuộn qua hero để không che nút tìm kiếm
-  if (pathname === '/' && !scrolled && !open) return null;
+  // Trang có ảnh mở đầu: chỉ hiện sau khi cuộn qua để không che ô tìm kiếm và thẻ đặt chỗ
+  if (hasHero && !scrolled && !open) return null;
   return (
     <div className="fixed bottom-6 right-6 z-40 hidden flex-col items-end gap-2 lg:flex">
       {open && (

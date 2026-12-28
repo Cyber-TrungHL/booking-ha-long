@@ -134,9 +134,9 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
 
 export function Section({ id, title, children, className, action }: { id?: string; title: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section id={id} className={cn('scroll-mt-[140px] border-b border-line py-9 last:border-b-0 sm:py-11', className)} aria-labelledby={id ? `${id}-title` : undefined}>
-      <div className="mb-5 flex items-end justify-between gap-4">
-        <h2 id={id ? `${id}-title` : undefined} className="text-h3">
+    <section id={id} className={cn('scroll-mt-[140px] border-b border-line py-10 last:border-b-0 lg:py-14', className)} aria-labelledby={id ? `${id}-title` : undefined}>
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <h2 id={id ? `${id}-title` : undefined} className="font-serif text-[27px] font-medium leading-[1.15] lg:text-[34px]">
           {title}
         </h2>
         {action}
@@ -252,7 +252,7 @@ export function MobileBookingBar({ price, sub, cta, onClick, disabled }: { price
           <div className="text-[18px] font-bold text-navy tabular-nums">{price}</div>
           <div className="truncate text-[12.5px] text-muted">{sub}</div>
         </div>
-        <button type="button" onClick={onClick} disabled={disabled} className="inline-flex h-12 shrink-0 items-center rounded-button bg-teal px-6 text-[15px] font-semibold text-white hover:bg-teal-hover disabled:opacity-50">
+        <button type="button" onClick={onClick} disabled={disabled} className="inline-flex h-12 shrink-0 items-center rounded-button bg-sail px-6 text-[15px] font-semibold text-white hover:bg-sail-hover disabled:opacity-50">
           {cta}
         </button>
       </div>
@@ -263,8 +263,7 @@ export function MobileBookingBar({ price, sub, cta, onClick, disabled }: { price
 export function NotFoundDetail({ what, back }: { what: string; back: { to: string; label: string } }) {
   return (
     <div className="container-page py-24 text-center">
-      <p className="eyebrow">Không tìm thấy</p>
-      <h1 className="text-h1 mt-3">{what} không tồn tại hoặc đã ngừng mở bán</h1>
+      <h1 className="text-h1">{what} không tồn tại hoặc đã ngừng mở bán</h1>
       <p className="mx-auto mt-3 max-w-lg text-muted">Liên kết có thể đã cũ. Bạn có thể xem các lựa chọn khác đang mở bán.</p>
       <Link to={back.to} className="mt-8 inline-flex h-12 items-center rounded-button bg-teal px-6 font-semibold text-white hover:bg-teal-hover">
         {back.label}

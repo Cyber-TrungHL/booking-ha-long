@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { BedDouble, Check, MapPin, Users } from 'lucide-react';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
-import { Breadcrumb, Badge, EmptyState, CardSkeleton } from '@/components/ui/primitives';
+import { Badge, EmptyState, CardSkeleton } from '@/components/ui/primitives';
+import { PageHero } from '@/features/scene/PageHero';
 import { Button } from '@/components/ui/button';
 import { FavoriteButton, RatingInline } from '@/components/product/ProductCard';
 import { ListingShell, countBy, useUrlFilters, type FilterDef } from '@/features/listing/filters';
@@ -125,12 +126,13 @@ export default function StaysListingPage({ vertical }: { vertical: 'hotel' | 'vi
         total={results.length}
         unitLabel={villa ? 'villa' : 'chỗ nghỉ'}
         header={
-          <div>
-            <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: villa ? 'Villa' : 'Khách sạn' }]} />
-            <h1 className="text-h1 mt-3">{title}</h1>
-            <CriteriaBar mode="range" roomsLabel={villa ? undefined : 'Phòng'} className="mt-5 max-w-3xl" />
-            {!hasDates && <p className="mt-2 text-[13.5px] text-muted">Chọn ngày để xem phòng trống và tổng giá đã gồm thuế, phí.</p>}
-          </div>
+          <PageHero
+            photo={villa ? 'villa-pool' : 'hon-gai-aerial'}
+            crumbs={[{ label: 'Trang chủ', to: '/' }, { label: villa ? 'Villa' : 'Khách sạn' }]}
+            title={title}
+            intro="Chọn ngày để xem phòng trống và tổng giá đã gồm thuế, phí."
+            dock={<CriteriaBar dock mode="range" roomsLabel={villa ? undefined : 'Phòng'} className="max-w-4xl" />}
+          />
         }
       >
         {!cat.ready ? (

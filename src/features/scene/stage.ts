@@ -23,7 +23,7 @@ import type { CruiseRoute } from '@/types/models';
 import bay from './bay.json';
 
 /**
- * 3D của trang chủ: một renderer duy nhất cho ba cảnh (cửa hang, bản đồ vịnh, hoàng hôn).
+ * 3D của cả website: một renderer duy nhất cho mọi cảnh (cửa hang, bản đồ vịnh, hoàng hôn, ảnh có chiều sâu).
  * Mỗi cảnh vẽ vào canvas 2D riêng và chỉ vẽ khi đang nằm trong màn hình.
  * File này nặng (three.js) nên chỉ được nạp bằng import() từ scene3d.tsx.
  */
@@ -61,9 +61,18 @@ export interface Mounted {
 export interface MountedBay extends Mounted {
   /** Đưa máy quay về khung nhìn trọn tuyến */
   focus: (route: CruiseRoute) => void;
-  /** Bay tới một ghim trên bản đồ */
-  look: (pin: string) => void;
+  /** Bay tới một ghim (khoá trong bay.json) hoặc một toạ độ trên bản đồ */
+  look: (pin: string | BayPoint) => void;
   orbit: (angle: number, zoom: number) => void;
+}
+
+/** Toạ độ 0..1 trên bản đồ vịnh, lấy bằng bayPoint() */
+export type BayPoint = [number, number];
+export interface BayOptions {
+  /** Màn rộng có bảng nội dung 392px bên trái: dành chỗ trống cho nó (mặc định có) */
+  panel?: boolean;
+  /** Không có tuyến: nhìn thẳng vào toạ độ này */
+  at?: BayPoint;
 }
 
 export class Stage {
@@ -319,7 +328,7 @@ export class Stage {
   }
 
   /* ============================== 2. Bản đồ vịnh từ dữ liệu độ cao thật ============================== */
-  async bay(el: HTMLCanvasElement, dom: { pins: HTMLElement }, first: CruiseRoute, onLive: () => void): Promise<MountedBay> {
+  async bay(el: HTMLCanvasElement, dom: { pins: HTMLElement }, first: CruiseRoute | null, onLive: () => void, opts: BayOptions = {}): Promise<MountedBay> {
     const small = this.small;
     const HEIGHT_MAX = 480;
     const W = bay.widthKm / 5.3;
@@ -413,7 +422,8 @@ export class Stage {
     };
     /** Lùi máy đến khi cả tuyến lọt vào vùng trống bên cạnh bảng chọn. */
     const fit = (asp: number, cw: number, ch: number, wide: boolean) => {
-      const box = wide ? [500, cw - 150, 175, ch - 90] : [78, cw - 78, 150, ch - 100];
+      if (!route) return;
+      const box = wide ? [500, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.3), ch - 100];
       for (let i = 0; i < 40; i++) {
         place(goal, asp, wide);
         const at = lines[route].pts.map((p) => screen(p, cw, ch));
@@ -429,13 +439,18 @@ export class Stage {
       }
     };
     const aim = () => {
-      const { pts } = lines[route];
-      const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(pts.length);
-      Object.assign(goal, { x: mid.x, z: mid.z, d: 4, az: AZIMUTH[route], el: 0.55, dAz: 0, dZoom: 1 });
+      if (route) {
+        const { pts } = lines[route];
+        const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(pts.length);
+        Object.assign(goal, { x: mid.x, z: mid.z, d: 4, az: AZIMUTH[route], el: 0.55, dAz: 0, dZoom: 1 });
+      } else {
+        const p = toWorld(opts.at ?? [0.5, 0.5]);
+        Object.assign(goal, { x: p.x, z: p.z, d: innerWidth < 700 ? 2.6 : 2.3, az: 0.42, el: 0.46, dAz: 0, dZoom: 1 });
+      }
       refit = true;
       this.dirty = true;
     };
-    const focus = (r: CruiseRoute) => {
+    const focus = (r: CruiseRoute | null) => {
       route = r;
       prog = this.motion ? 0 : 1;
       sailAt = 0;
@@ -448,14 +463,16 @@ export class Stage {
     };
     const pins = [...dom.pins.querySelectorAll<HTMLElement>('[data-at]')].map((node) => {
       const at = node.dataset.at as keyof typeof bay.uv;
-      return { node, at, pos: toWorld(bay.uv[at], Number(node.dataset.h) || 0.05) };
+      const uv = node.dataset.uv?.split(',').map(Number) ?? bay.uv[at];
+      return { node, at, own: !!node.dataset.uv, pos: toWorld(uv, Number(node.dataset.h) || 0.05) };
     });
     focus(first);
 
     const frame: View['frame'] = (t, asp, cw, ch) => {
       const dt = clamp(t - last, 0, 0.1);
       last = t;
-      const wide = cw > 900;
+      const roomy = cw > 900;
+      const wide = roomy && opts.panel !== false;
       if (!dom.pins.matches(':hover,:focus-within')) sway += dt;
       if (dims !== `${cw}x${ch}`) {
         if (dims) aim();
@@ -480,16 +497,19 @@ export class Stage {
       lineU.prog.value = ease(prog);
       lineU.w.value = 0.0036 * d * (wide ? 1 : 1.3);
 
-      if (this.motion) sailAt = (sailAt + dt / (bay.routes[route].km * 1.1)) % 1;
-      const q = Math.min(sailAt, ease(prog));
-      const heading = lines[route].curve.getTangentAt(q);
-      ship.position.copy(lines[route].curve.getPointAt(q));
-      ship.rotation.y = Math.atan2(heading.x, heading.z);
-      ship.scale.setScalar(0.0125 * d);
+      ship.visible = !!route;
+      if (route) {
+        if (this.motion) sailAt = (sailAt + dt / (bay.routes[route].km * 1.1)) % 1;
+        const q = Math.min(sailAt, ease(prog));
+        const heading = lines[route].curve.getTangentAt(q);
+        ship.position.copy(lines[route].curve.getPointAt(q));
+        ship.rotation.y = Math.atan2(heading.x, heading.z);
+        ship.scale.setScalar(0.0125 * d);
+      }
 
-      for (const { node, at, pos } of pins) {
+      for (const { node, at, own, pos } of pins) {
         const { x, y, ahead } = screen(pos, cw, ch);
-        const mine = wide ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at);
+        const mine = own || !route || (roomy ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at));
         const on = ahead && mine && x > (wide ? 430 : 30) && x < cw - 30 && y > 90 && y < ch - 30;
         node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - var(--stem)))`;
         node.dataset.off = String(!on);
@@ -501,7 +521,7 @@ export class Stage {
       ...mounted,
       focus,
       look: (pin) => {
-        const p = toWorld(bay.uv[pin as keyof typeof bay.uv]);
+        const p = toWorld(typeof pin === 'string' ? bay.uv[pin as keyof typeof bay.uv] : pin);
         refit = false;
         Object.assign(goal, { x: p.x, z: p.z, d: innerWidth < 700 ? 2.4 : 1.9, dAz: 0, dZoom: 1 });
         settle();
@@ -531,6 +551,32 @@ export class Stage {
       cam.rotation.set(0, -this.mouse.px * 0.012, 0);
       const cover = (0.9 * T * FAR) / (FAR + z);
       lens(cam, Math.min(cover, (cover * A) / asp), asp, asp < 0.9 ? 0.36 : 0, asp > 1.2 ? 0.14 : 0.2);
+      mesh.material.uniforms.t.value = t;
+    };
+    return this.add(el, { scene, cam, frame }, onLive);
+  }
+
+  /* ============================== 4. Ảnh thật có chiều sâu, dùng cho đầu trang và ảnh lớn ============================== */
+  /** id: ảnh trong thư viện đã có bản đồ độ sâu; focus: điểm giữ lại khi khung cắt ảnh, trùng object-position của ảnh tĩnh */
+  async relief(el: HTMLCanvasElement, photo: { id: string; aspect: number; focus: [number, number] }, onLive: () => void): Promise<Mounted> {
+    const A = photo.aspect;
+    const FAR = 9;
+    const [map, dm] = await Promise.all([this.tex(`${photo.id}-${this.small ? 960 : 1600}`), this.tex(`depth/${photo.id}`)]);
+    const scene = new Scene();
+    const cam = new PerspectiveCamera(36, 1, 0.02, 40);
+    const mesh = this.photoMesh(map, dm, A, 2.4, FAR, 0);
+    scene.add(mesh);
+    const frame: View['frame'] = (t, asp) => {
+      const r = el.getBoundingClientRect();
+      const first = r.top + scrollY < 200;
+      const p = !this.motion ? 0 : first ? clamp(-r.top / r.height) : clamp((innerHeight - r.top) / (innerHeight + r.height));
+      const z = lerp(-0.02, first ? -0.8 : -0.6, p);
+      cam.position.set(this.mouse.px * 0.085 + (this.motion ? Math.sin(t * 0.16) * 0.045 : 0), -this.mouse.py * 0.03, z);
+      cam.rotation.set(0, -this.mouse.px * 0.012, 0);
+      const cover = (0.93 * T * FAR) / (FAR + z);
+      const tv = Math.min(cover, (cover * A) / asp);
+      const spare = [(cover * A) / (tv * asp) - 1, cover / tv - 1];
+      lens(cam, tv, asp, (0.5 - photo.focus[0]) * 2 * spare[0], (photo.focus[1] - 0.5) * 2 * spare[1]);
       mesh.material.uniforms.t.value = t;
     };
     return this.add(el, { scene, cam, frame }, onLive);

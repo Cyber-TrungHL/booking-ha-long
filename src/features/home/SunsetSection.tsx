@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DEFAULT_CMS } from '@/data/defaults';
 import { useCms } from '@/hooks/useData';
 import { cn } from '@/utils/format';
-import { useScene3D, useSceneView } from './scene3d';
+import { useScene3D, useSceneView } from '@/features/scene/scene3d';
 
 /** Hoàng hôn trên vịnh (khối Signature): ảnh thật dựng thêm chiều sâu, máy quay tiến dần khi cuộn. */
 export function SunsetSection() {

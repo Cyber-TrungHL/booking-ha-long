@@ -8,8 +8,9 @@ import { Img } from '@/components/media/Img';
 import { FaqAccordion, Tabs } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { Gallery, Lightbox } from '@/features/detail/Gallery';
-import { AmenityGrid, Checklist, DetailHeading, InfoRows, MobileBookingBar, Note, NotFoundDetail, ReadMore, Section, SectionNav, checkoutHref } from '@/features/detail/parts';
+import { DetailHero } from '@/features/detail/DetailHero';
+import { Lightbox } from '@/features/detail/Gallery';
+import { AmenityGrid, Checklist, InfoRows, MobileBookingBar, Note, NotFoundDetail, ReadMore, Section, SectionNav, checkoutHref } from '@/features/detail/parts';
 import { ReviewsBlock } from '@/features/detail/Reviews';
 import { LocationBlock } from '@/features/detail/Location';
 import { ItineraryTimeline } from '@/features/detail/Itinerary';
@@ -83,31 +84,26 @@ function CruiseDetail({ c, units, packages }: { c: Cruise; units: Unit[]; packag
   return (
     <>
       <Seo title={c.seo?.title ?? `${c.name} – ${typeLabel.toLowerCase()} ${CRUISE_ROUTE_LABEL[c.route]}`} description={c.seo?.description ?? c.shortDescription} image={absolutePhotoUrl(c.images[0]?.src)} canonical={`/du-thuyen/${c.slug}`} jsonLd={[ld, breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: 'Du thuyền', path: '/du-thuyen' }, { name: c.name, path: `/du-thuyen/${c.slug}` }])]} />
-      <div className="container-page pb-28 lg:pb-16">
-        <DetailHeading crumbs={crumbs} eyebrow={`${typeLabel} · ${c.stars} sao · ${CRUISE_ROUTE_LABEL[c.route]}`} title={c.name} rating={{ value: c.ratingAvg, count: c.ratingCount }} address={c.port} fav={{ kind: 'cruise', id: c.id }} />
-        <div className="mt-5 sm:mt-7">
-          <Gallery images={c.images} name={c.name} />
-        </div>
-
-        <ul className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-4">
-          {[
-            { i: CalendarClock, t: c.itineraries.map((x) => x.label).join(' · '), s: 'Hành trình' },
-            { i: Anchor, t: c.port.replace('Cảng tàu khách quốc tế ', 'Cảng '), s: 'Bến khởi hành' },
-            { i: Ship, t: c.type === 'overnight' ? `${cabins} cabin · ${c.capacity} khách` : `Tối đa ${c.capacity} khách`, s: c.launchedYear ? `Hạ thuỷ ${c.launchedYear}` : 'Sức chứa' },
-            { i: Mountain, t: CRUISE_ROUTE_LABEL[c.route], s: 'Tuyến vịnh' },
-          ].map(({ i: I, t, s }) => (
-            <li key={s} className="flex items-start gap-3 bg-white p-4">
-              <I className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-[14.5px] font-semibold leading-snug text-navy">{t}</span>
-                <span className="text-[12.5px] text-muted">{s}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 lg:mt-8 lg:grid lg:grid-cols-12 lg:gap-12">
+      <DetailHero crumbs={crumbs} meta={`${typeLabel}, ${c.stars} sao, ${CRUISE_ROUTE_LABEL[c.route]}`} title={c.name} rating={{ value: c.ratingAvg, count: c.ratingCount }} address={c.port} fav={{ kind: 'cruise', id: c.id }} images={c.images} />
+      <div className="container-wide pb-28 lg:pb-16">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 lg:col-span-8">
+            <ul className="mb-2 mt-7 grid grid-cols-2 gap-x-6 gap-y-5 lg:mt-9 xl:grid-cols-4">
+              {[
+                { i: CalendarClock, t: c.itineraries.map((x) => x.label).join(' · '), s: 'Hành trình' },
+                { i: Anchor, t: c.port.replace('Cảng tàu khách quốc tế ', 'Cảng '), s: 'Bến khởi hành' },
+                { i: Ship, t: c.type === 'overnight' ? `${cabins} cabin · ${c.capacity} khách` : `Tối đa ${c.capacity} khách`, s: c.launchedYear ? `Hạ thuỷ ${c.launchedYear}` : 'Sức chứa' },
+                { i: Mountain, t: CRUISE_ROUTE_LABEL[c.route], s: 'Tuyến vịnh' },
+              ].map(({ i: I, t, s }) => (
+                <li key={s} className="flex items-start gap-3">
+                  <I className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block text-[16px] font-bold leading-snug text-navy">{t}</span>
+                    <span className="text-[14px] text-muted">{s}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
             <SectionNav items={nav} />
 
             <Section id="tong-quan" title="Tổng quan">
@@ -210,8 +206,8 @@ function CruiseDetail({ c, units, packages }: { c: Cruise; units: Unit[]; packag
             )}
           </div>
 
-          <aside className="hidden lg:col-span-4 lg:block">
-            <div className="sticky top-28 rounded-card border border-line bg-white p-6 shadow-soft">
+          <aside className="detail-aside hidden lg:col-span-4 lg:block">
+            <div className="detail-book">
               <p className="text-[13px] text-muted">Giá từ</p>
               <p className="text-[26px] font-bold text-navy tabular-nums">
                 {fromPrice ? formatVND(fromPrice) : 'Liên hệ'}
@@ -228,7 +224,7 @@ function CruiseDetail({ c, units, packages }: { c: Cruise; units: Unit[]; packag
                 </div>
               )}
               <CriteriaBar mode="date" dateLabel="Ngày khởi hành" stacked className="mt-3" />
-              <Button block size="lg" className="mt-4" onClick={goBook}>
+              <Button variant="cta" block size="lg" className="mt-4" onClick={goBook}>
                 {overnight ? 'Chọn cabin' : 'Chọn gói & giờ'}
               </Button>
               <ul className="mt-5 space-y-2.5 text-[14px]">
@@ -360,7 +356,7 @@ function CabinList({ c, it, units, date }: { c: Cruise; it: Itinerary; units: Un
                       </select>
                     )}
                     <Button
-                      variant={date ? 'primary' : 'outline'}
+                      variant={date ? 'cta' : 'outline'}
                       disabled={!!s && !enough}
                       onClick={() =>
                         !s

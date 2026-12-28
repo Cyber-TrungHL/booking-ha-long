@@ -46,15 +46,15 @@ export function useCriteria(): Criteria & { set: (p: Partial<Criteria>) => void 
   return { checkIn, checkOut, date, adults, childAges, rooms, set };
 }
 
-function Slot({ icon: I, label, value, title, children, grow, align }: { icon: typeof Users; label: string; value: string; title: string; children: (close: () => void) => ReactNode; grow?: boolean; align?: 'start' | 'end' }) {
+function Slot({ icon: I, label, value, title, children, grow, align, dock }: { icon: typeof Users; label: string; value: string; title: string; children: (close: () => void) => ReactNode; grow?: boolean; align?: 'start' | 'end'; dock?: boolean }) {
   const [open, setOpen] = useState(false);
   const desktop = useMediaQuery('(min-width: 768px)');
   const btn = (
-    <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className={cn('flex min-h-14 items-center gap-3 rounded-[12px] border border-line bg-white px-4 text-left hover:border-line-strong', open && 'border-teal', grow ? 'flex-[1.4]' : 'flex-1')}>
+    <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className={cn('flex items-center gap-3 rounded-[12px] px-4 text-left transition-colors', dock ? 'min-h-[60px] hover:bg-mist' : 'min-h-14 border border-line bg-white hover:border-line-strong', open && (dock ? 'bg-mist' : 'border-teal'), grow ? 'flex-[1.4]' : 'flex-1')}>
       <I className="size-5 shrink-0 text-teal" strokeWidth={1.7} aria-hidden />
       <span className="min-w-0">
-        <span className="block text-[11.5px] font-medium uppercase tracking-[0.08em] text-subtle">{label}</span>
-        <span className="block truncate text-[14.5px] font-semibold text-navy">{value}</span>
+        <span className="block text-[13px] font-medium text-muted">{label}</span>
+        <span className="block truncate text-[15px] font-semibold text-navy">{value}</span>
       </span>
     </button>
   );
@@ -75,15 +75,15 @@ function Slot({ icon: I, label, value, title, children, grow, align }: { icon: t
   );
 }
 
-/** Thanh chọn ngày + khách gọn, dùng ở trang danh sách và trang chi tiết. */
-export function CriteriaBar({ mode, roomsLabel, className, dateLabel = 'Ngày sử dụng', dayMeta, stacked }: { mode: 'range' | 'date'; roomsLabel?: string; className?: string; dateLabel?: string; dayMeta?: Parameters<typeof DateCalendar>[0]['dayMeta']; stacked?: boolean }) {
+/** Thanh chọn ngày + khách gọn. `dock`: khối trắng nổi dùng trong PageHero, `extra` là ô thêm bên phải (nút, bộ chọn). */
+export function CriteriaBar({ mode, roomsLabel, className, dateLabel = 'Ngày sử dụng', dayMeta, stacked, dock, extra }: { mode: 'range' | 'date'; roomsLabel?: string; className?: string; dateLabel?: string; dayMeta?: Parameters<typeof DateCalendar>[0]['dayMeta']; stacked?: boolean; dock?: boolean; extra?: ReactNode }) {
   const c = useCriteria();
   const nights = c.checkIn && c.checkOut ? diffDays(c.checkIn, c.checkOut) : 0;
   const guests: GuestValue = { adults: c.adults, childAges: c.childAges, rooms: roomsLabel ? c.rooms : undefined };
   return (
-    <div className={cn('flex flex-col gap-2', !stacked && 'sm:flex-row', className)}>
+    <div className={cn('flex flex-col', dock ? 'dock gap-1 p-2 sm:flex-row sm:items-center' : 'gap-2', !stacked && !dock && 'sm:flex-row', className)}>
       {mode === 'range' ? (
-        <Slot align={stacked ? 'end' : 'start'} icon={CalendarDays} label="Nhận phòng – Trả phòng" grow title="Chọn ngày" value={c.checkIn ? `${formatDate(c.checkIn)} – ${c.checkOut ? formatDate(c.checkOut) : '…'}${nights ? ` · ${nights} đêm` : ''}` : 'Chọn ngày để xem giá chính xác'}>
+        <Slot dock={dock} align={stacked ? 'end' : 'start'} icon={CalendarDays} label="Nhận phòng – Trả phòng" grow title="Chọn ngày" value={c.checkIn ? `${formatDate(c.checkIn)} – ${c.checkOut ? formatDate(c.checkOut) : '…'}${nights ? ` · ${nights} đêm` : ''}` : 'Chọn ngày để xem giá chính xác'}>
           {(close) => (
             <div className="md:w-[680px]">
               <RangeCalendar
@@ -99,7 +99,7 @@ export function CriteriaBar({ mode, roomsLabel, className, dateLabel = 'Ngày s�
           )}
         </Slot>
       ) : (
-        <Slot align={stacked ? 'end' : 'start'} icon={CalendarDays} label={dateLabel} title="Chọn ngày" value={c.date ? formatDate(c.date) : 'Chọn ngày'}>
+        <Slot dock={dock} align={stacked ? 'end' : 'start'} icon={CalendarDays} label={dateLabel} title="Chọn ngày" value={c.date ? formatDate(c.date) : 'Chọn ngày'}>
           {(close) => (
             <DateCalendar
               value={c.date}
@@ -113,13 +113,15 @@ export function CriteriaBar({ mode, roomsLabel, className, dateLabel = 'Ngày s�
           )}
         </Slot>
       )}
-      <Slot align={stacked ? 'end' : 'start'} icon={Users} label="Khách" title="Số khách" value={guestSummary(guests, roomsLabel)}>
+      {dock && <span className="mx-2 hidden h-9 w-px shrink-0 bg-line sm:block" aria-hidden />}
+      <Slot dock={dock} align={stacked ? 'end' : 'start'} icon={Users} label="Khách" title="Số khách" value={guestSummary(guests, roomsLabel)}>
         {() => (
           <div className="md:w-[340px]">
             <GuestPicker value={guests} roomsLabel={roomsLabel} onChange={(v) => c.set({ adults: v.adults, childAges: v.childAges, rooms: v.rooms ?? 1 })} />
           </div>
         )}
       </Slot>
+      {extra}
     </div>
   );
 }

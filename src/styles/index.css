@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './home3d.css';
+@import './page3d.css';
 
 /* ==========================================================================
    BOOKING HẠ LONG – DESIGN TOKENS
@@ -151,10 +153,8 @@
 }
 
 @utility eyebrow {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: var(--color-teal);
 }
 

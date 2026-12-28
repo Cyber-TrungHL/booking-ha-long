@@ -24,7 +24,7 @@ function canRun3D(): boolean {
   }
 }
 
-/** Giữ một Stage (three.js) dùng chung cho cả trang chủ, chỉ nạp khi có khối cần và huỷ khi rời trang. */
+/** Giữ một Stage (three.js) dùng chung cho mọi trang bên trong, chỉ nạp khi có khối cần và huỷ khi rời khỏi khu vực này. */
 export function Scene3DProvider({ children }: { children: ReactNode }) {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [choice, setChoice] = useState<boolean | null>(null);
@@ -51,6 +51,12 @@ export function Scene3DProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ on, motion, toggleMotion: () => setChoice(!motion), stage, fail }), [on, motion, stage, fail]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Có được chuyển động không. Dùng được cả ngoài Scene3DProvider (trang quản trị, đối tác). */
+export function useMotion(): boolean {
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  return useContext(Ctx)?.motion ?? !reduced;
 }
 
 export function useScene3D(): Scene3D {

@@ -4,7 +4,7 @@ import { Img } from '@/components/media/Img';
 import { SmartSearch } from '@/components/search/SmartSearch';
 import { DEFAULT_CMS } from '@/data/defaults';
 import { useCms } from '@/hooks/useData';
-import { useScene3D, useSceneView } from './scene3d';
+import { useScene3D, useSceneView } from '@/features/scene/scene3d';
 
 const POSTER = `${import.meta.env.BASE_URL}images/home3d/`;
 

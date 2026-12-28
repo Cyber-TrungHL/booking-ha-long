@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Clock, Heart, MapPin, Star, Users } from 'lucide-react';
+import { Clock, Heart, Star, Users } from 'lucide-react';
 import { Img } from '@/components/media/Img';
+import { useTilt } from '@/features/scene/useTilt';
 import { useFavorites } from '@/hooks/useData';
 import { fromPriceOf, type CatalogIndex } from '@/hooks/useCatalog';
 import { ACTIVITY_CATEGORY_LABEL, CRUISE_ROUTE_LABEL, PROPERTY_TYPE_LABEL } from '@/constants/labels';
@@ -121,43 +122,39 @@ export function FavoriteButton({ kind, id, name, className }: { kind: ServiceKin
   );
 }
 
-/** Thẻ sản phẩm dọc dùng chung cho mọi ngành hàng. */
-export function ProductCard({ data, cat, className, sizes = '(min-width: 1280px) 25vw, (min-width: 768px) 45vw, 85vw', ratio = 'aspect-[4/3]' }: { data: CardItem; cat: Pick<CatalogIndex, 'units' | 'packages' | 'areas'>; className?: string; sizes?: string; ratio?: string }) {
+/** Thẻ sản phẩm dọc dùng chung cho mọi ngành hàng: ảnh nghiêng theo chuột, giá luôn ở cuối thẻ để các thẻ cùng hàng thẳng nhau. */
+export function ProductCard({ data, cat, className, sizes = '(min-width: 1280px) 25vw, (min-width: 768px) 45vw, 85vw', ratio = 'aspect-[3/2]' }: { data: CardItem; cat: Pick<CatalogIndex, 'units' | 'packages' | 'areas'>; className?: string; sizes?: string; ratio?: string }) {
   const v = cardView(data, cat);
+  const tilt = useTilt();
   return (
-    <article className={cn('group relative flex flex-col', className)}>
-      <div className={cn('relative overflow-hidden rounded-card bg-mist', ratio)}>
-        <Img src={v.image} alt={v.imageAlt} sizes={sizes} className="absolute inset-0 size-full img-zoom" />
-        <FavoriteButton kind={v.favKind} id={data.item.id} name={v.title} className="absolute right-3 top-3 z-[1]" />
+    <article className={cn('card3d group flex h-full flex-col', className)} {...tilt}>
+      <div className={cn('home-tilt', ratio)}>
+        <Img src={v.image} alt={v.imageAlt} sizes={sizes} className="home-tilt-img" />
+        <FavoriteButton kind={v.favKind} id={data.item.id} name={v.title} className="absolute right-3 top-3 z-[2] size-11" />
       </div>
-      <div className="flex flex-1 flex-col pt-3.5">
-        <p className="text-[12.5px] font-medium uppercase tracking-[0.08em] text-teal">{v.eyebrow}</p>
-        <h3 className="mt-1.5 text-[17px] font-semibold leading-snug text-navy">
-          <Link to={v.href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline">
+      <div className="flex flex-1 flex-col pt-4">
+        <h3 className="text-[18px] font-bold leading-snug text-navy">
+          <Link to={v.href} className="underline-offset-4 after:absolute after:inset-0 after:content-[''] group-hover:underline">
             {v.title}
           </Link>
         </h3>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
-          {v.location && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3.5" aria-hidden /> {v.location}
-            </span>
-          )}
-          <RatingInline value={v.rating} count={v.ratingCount} />
-        </div>
+        <p className="mt-1 text-[15px] leading-normal text-muted">
+          {[v.eyebrow.replace(' · ', ', '), v.location].filter(Boolean).join(', ')}
+        </p>
         {v.facts.map((f) => (
-          <p key={f.text} className="mt-1.5 line-clamp-1 inline-flex items-center gap-1.5 text-[13.5px] text-muted">
-            <f.icon className="size-3.5 shrink-0" aria-hidden /> {f.text}
+          <p key={f.text} className="line-clamp-1 text-[15px] text-muted">
+            {f.text.replaceAll(' · ', ', ')}
           </p>
         ))}
-        <div className="mt-auto pt-3">
+        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-3">
           {v.price !== null ? (
-            <p className="text-[13px] text-muted">
-              Từ <span className="text-[18px] font-semibold tabular text-navy">{formatVND(v.price)}</span> <span>{v.unit}</span>
+            <p className="text-[15px] text-muted">
+              <span className="text-[18px] font-bold tabular text-navy">{formatVND(v.price)}</span> {v.unit}
             </p>
           ) : (
-            <p className="text-[13.5px] text-muted">Liên hệ để nhận giá</p>
+            <p className="text-[15px] text-muted">Liên hệ để nhận giá</p>
           )}
+          <RatingInline value={v.rating} count={v.ratingCount} />
         </div>
       </div>
     </article>

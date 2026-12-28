@@ -1,4 +1,3 @@
-import type { PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Img } from '@/components/media/Img';
 import { FavoriteButton, cardView } from '@/components/product/ProductCard';
@@ -9,7 +8,7 @@ import type { Property } from '@/types/models';
 import { formatVND } from '@/utils/format';
 import { Heading, MoreLink } from './parts';
 import { pick } from './pick';
-import { useScene3D } from './scene3d';
+import { useTilt } from '@/features/scene/useTilt';
 
 /** Nơi ở: một thẻ lớn và tối đa bốn thẻ nhỏ. Có cả khách sạn lẫn villa thì villa đứng đầu và cuối lưới. */
 export function StaysSection({ s, cat, kinds }: { s: HomeSection; cat: CatalogIndex; kinds: ('hotel' | 'villa')[] }) {
@@ -42,22 +41,10 @@ export function StaysSection({ s, cat, kinds }: { s: HomeSection; cat: CatalogIn
 }
 
 function StayCard({ p, cat }: { p: Property; cat: CatalogIndex }) {
-  const { motion } = useScene3D();
+  const tilt = useTilt();
   const v = cardView({ kind: 'stay', item: p }, cat);
-  const tilt = (e: PointerEvent<HTMLElement>) => {
-    if (!motion || e.pointerType !== 'mouse') return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    const st = e.currentTarget.style;
-    st.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
-    st.setProperty('--ry', `${(x * 9).toFixed(2)}deg`);
-    st.setProperty('--ix', `${(-x * 3).toFixed(2)}%`);
-    st.setProperty('--iy', `${(-y * 3).toFixed(2)}%`);
-  };
-  const rest = (e: PointerEvent<HTMLElement>) => ['--rx', '--ry', '--ix', '--iy'].forEach((k) => e.currentTarget.style.removeProperty(k));
   return (
-    <li className="home-stay group" onPointerMove={tilt} onPointerLeave={rest}>
+    <li className="home-stay group" {...tilt}>
       <div className="home-tilt">
         <Img src={v.image} alt={v.imageAlt} sizes="(min-width: 900px) 40vw, (min-width: 560px) 50vw, 100vw" className="home-tilt-img" />
         <FavoriteButton kind="stay" id={p.id} name={p.name} className="absolute right-3 top-3 z-[2] size-11" />

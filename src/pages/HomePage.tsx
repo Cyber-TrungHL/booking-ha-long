@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Check, Quote } from 'lucide-react';
-import '@/styles/home3d.css';
 import { Seo } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
 import { OfferCard } from '@/components/content/OfferCard';
@@ -18,7 +17,6 @@ import { StaysSection } from '@/features/home/StaysSection';
 import { SunsetSection } from '@/features/home/SunsetSection';
 import { Heading, MoreLink } from '@/features/home/parts';
 import { pick } from '@/features/home/pick';
-import { Scene3DProvider } from '@/features/home/scene3d';
 import { useCatalog, type CatalogIndex } from '@/hooks/useCatalog';
 import { useCms, useLive } from '@/hooks/useData';
 import { db } from '@/database/db';
@@ -74,13 +72,13 @@ export default function HomePage() {
   };
 
   return (
-    <Scene3DProvider>
+    <>
       <Seo jsonLd={SITE_LD} />
       <div className="home">
         <HeroSection />
         {order.map(render)}
       </div>
-    </Scene3DProvider>
+    </>
   );
 }
 
