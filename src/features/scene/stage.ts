@@ -62,8 +62,8 @@ export interface Mounted {
   remove: () => void;
 }
 export interface MountedBay extends Mounted {
-  /** Đưa máy quay về khung nhìn trọn tuyến */
-  focus: (route: CruiseRoute) => void;
+  /** Đưa máy quay về khung nhìn trọn tuyến; null thì về `at` hoặc toàn vịnh */
+  focus: (route: CruiseRoute | null) => void;
   /** Bay tới một ghim (khoá trong bay.json) hoặc một toạ độ trên bản đồ */
   look: (pin: string | BayPoint) => void;
   orbit: (angle: number, zoom: number) => void;
@@ -74,7 +74,7 @@ export type BayPoint = [number, number];
 export interface BayOptions {
   /** Màn rộng có bảng nội dung 392px bên trái: dành chỗ trống cho nó (mặc định có) */
   panel?: boolean;
-  /** Không có tuyến: nhìn thẳng vào toạ độ này */
+  /** Không có tuyến: nhìn thẳng vào toạ độ này. Bỏ trống thì lùi ra cho thấy cả ba vùng vịnh (màn hẹp: Hạ Long và Lan Hạ) */
   at?: BayPoint;
 }
 
@@ -452,12 +452,16 @@ export class Stage {
       return { x: (v3.x * 0.5 + 0.5) * cw, y: (-v3.y * 0.5 + 0.5) * ch, ahead: v3.z < 1 };
     };
     /** Lùi máy đến khi cả tuyến lọt vào vùng trống bên cạnh bảng chọn. */
+    /** Màn hẹp không đủ chỗ cho Bái Tử Long: lùi xa tới đó sẽ lộ mép bản đồ */
+    const WHOLE = innerWidth < 700 ? (['tc', 'tt', 'lh'] as const) : (['tc', 'tt', 'lh', 'btl'] as const);
+    const whole = WHOLE.map((k) => toWorld(bay.uv[k]));
     const fit = (asp: number, cw: number, ch: number, wide: boolean) => {
-      if (!route) return;
-      const box = wide ? [500, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.3), ch - 100];
+      if (!route && opts.at) return;
+      const pts = route ? lines[route].pts : whole;
+      const box = wide ? [500, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.38), ch - 100];
       for (let i = 0; i < 40; i++) {
         place(goal, asp, wide);
-        const at = lines[route].pts.map((p) => screen(p, cw, ch));
+        const at = pts.map((p) => screen(p, cw, ch));
         const xs = at.map((p) => p.x);
         const ys = at.map((p) => p.y);
         const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -475,8 +479,9 @@ export class Stage {
         const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(pts.length);
         Object.assign(goal, { x: mid.x, z: mid.z, d: 4, az: AZIMUTH[route], el: 0.55, dAz: 0, dZoom: 1 });
       } else {
-        const p = toWorld(opts.at ?? [0.5, 0.5]);
-        Object.assign(goal, { x: p.x, z: p.z, d: innerWidth < 700 ? 2.6 : 2.3, az: 0.42, el: 0.46, dAz: 0, dZoom: 1 });
+        const p = toWorld(opts.at ?? [0.55, 0.36]);
+        const view = opts.at ? { az: 0.42, el: 0.46 } : innerWidth < 700 ? { az: 0.5, el: 0.55 } : { az: 0.12, el: 0.66 };
+        Object.assign(goal, { x: p.x, z: p.z, d: innerWidth < 700 ? 2.6 : 2.3, ...view, dAz: 0, dZoom: 1 });
       }
       refit = true;
       this.dirty = true;
@@ -540,7 +545,7 @@ export class Stage {
 
       for (const { node, at, own, pos } of pins) {
         const { x, y, ahead } = screen(pos, cw, ch);
-        const mine = own || !route || (roomy ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at));
+        const mine = own || (!route ? !!opts.at || (WHOLE as readonly string[]).includes(at) : roomy ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at));
         const on = ahead && mine && x > (wide ? 430 : 30) && x < cw - 30 && y > 90 && y < ch - 30;
         node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - var(--stem)))`;
         node.dataset.off = String(!on);

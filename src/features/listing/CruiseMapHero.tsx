@@ -3,7 +3,6 @@ import { Breadcrumb } from '@/components/ui/primitives';
 import { BAY_ROUTES, BAY_SOURCE, BayCanvas } from '@/features/scene/BayCanvas';
 import { MotionButton } from '@/features/scene/PageHero';
 import { useScene3D } from '@/features/scene/scene3d';
-import { useMediaQuery } from '@/hooks/useData';
 import { useOverlayHeader } from '@/stores/heroStore';
 import type { CruiseRoute } from '@/types/models';
 import { cn } from '@/utils/format';
@@ -19,7 +18,6 @@ export function CruiseMapHero({ counts }: { counts: Record<CruiseRoute, number> 
   useOverlayHeader();
   const f = useUrlFilters();
   const { on } = useScene3D();
-  const narrow = useMediaQuery('(max-width: 900px)');
   const picked = BAY_ROUTES.filter((r) => f.getList('tuyen').includes(r.value));
   const one = picked.length === 1 ? picked[0] : null;
   const total = BAY_ROUTES.reduce((s, r) => s + counts[r.value], 0);
@@ -30,8 +28,7 @@ export function CruiseMapHero({ counts }: { counts: Record<CruiseRoute, number> 
   return (
     <section data-hero className="list-map" aria-labelledby="page-title">
       <div className="list-map-view" data-soft={on}>
-        {/* Đổi key khi bỏ chọn tuyến: BayCanvas chỉ quay lại khung nhìn toàn vịnh khi gắn lại */}
-        <BayCanvas key={one ? 'tuyen' : 'tat-ca'} route={one?.value ?? null} at={narrow ? [0.372, 0.36] : [0.412, 0.375]} panel />
+        <BayCanvas route={one?.value ?? null} panel />
         {!on && one && STILL[one.value] && <Img src={STILL[one.value]} alt="" priority sizes="100vw" className="absolute inset-0 size-full" />}
         <div className="list-map-veil" aria-hidden />
         <MotionButton className="list-map-motion" />

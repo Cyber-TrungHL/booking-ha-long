@@ -6,7 +6,7 @@ import bay from './bay.json';
 import { useScene3D, useSceneView } from './scene3d';
 import type { BayPoint } from './stage';
 
-/** at: khoá toạ độ trong bay.json, h: độ cao chân ghim, tall: cọc ghim dài để hai nhãn gần nhau không đè */
+/** at: khoá toạ độ trong bay.json, h: độ cao chân ghim, tall: cọc ghim dài để không đè nhãn Hang Sửng Sốt bên cạnh, chỉ cần khi ghim đó đang hiện */
 const PINS: { at: keyof typeof bay.uv; name: string; h: number; port?: boolean; tall?: boolean }[] = [
   { at: 'tc', name: 'Cảng Tuần Châu', h: 0.03, port: true },
   { at: 'bc', name: 'Bãi Cháy', h: 0.05 },
@@ -35,7 +35,7 @@ export const BAY_ROUTES: { value: CruiseRoute; label: string; stops: string[]; k
 
 /**
  * Bản đồ vịnh 3D kèm ghim và nút điều khiển, lấp đầy khung cha (khung cha cần `position: relative` và chiều cao).
- * - `route`: vẽ lộ trình và thu phóng cho vừa tuyến; null thì nhìn vào `at`.
+ * - `route`: vẽ lộ trình và thu phóng cho vừa tuyến; null thì nhìn vào `at`, không có `at` thì thấy cả ba vùng vịnh.
  * - `panel`: màn rộng có bảng nội dung 392px đặt bên trái, máy quay sẽ chừa chỗ cho nó.
  * - `poster`: ảnh chờ có vẽ sẵn tuyến Hạ Long nên chỉ hiện khi có tuyến; trang nhìn vào một nơi thì tự đặt ảnh nền ở khung cha.
  * - `pin`: ghim riêng của trang (khách sạn, khu vực…), toạ độ lấy bằng bayPoint().
@@ -52,13 +52,13 @@ export function BayCanvas({ route, at, panel = false, pin, controls = true, post
 
   useEffect(() => {
     setPicked(null);
-    if (route) view.current?.focus(route);
+    view.current?.focus(route);
   }, [route, view]);
 
   const tap = (key: string, target: string | BayPoint) => {
     if (picked === key) {
       setPicked(null);
-      if (route) view.current?.focus(route);
+      view.current?.focus(route);
       return;
     }
     setPicked(key);
@@ -98,7 +98,7 @@ export function BayCanvas({ route, at, panel = false, pin, controls = true, post
           />
           <div ref={pins} className="pointer-events-none absolute inset-0 overflow-hidden">
             {fixed.map((p) => (
-              <button key={p.at} type="button" className="home-pin" data-at={p.at} data-h={p.h} data-off="true" data-port={p.port} data-tall={p.tall} aria-pressed={picked === p.at} onClick={() => tap(p.at, p.at)}>
+              <button key={p.at} type="button" className="home-pin" data-at={p.at} data-h={p.h} data-off="true" data-port={p.port} data-tall={p.tall && (route ? route === 'ha-long' : !!at)} aria-pressed={picked === p.at} onClick={() => tap(p.at, p.at)}>
                 {p.name}
               </button>
             ))}
