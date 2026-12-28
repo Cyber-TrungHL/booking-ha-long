@@ -206,8 +206,9 @@
   animation: var(--animate-shimmer);
 }
 
+/* Cộng vùng an toàn vào lề dưới sẵn có của khối: đặt --safe-pad bằng lề đó, vì tiện ích này ghi đè py-* */
 @utility safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(var(--safe-pad, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 @utility prose-hl {

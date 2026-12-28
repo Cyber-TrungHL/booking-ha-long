@@ -35,7 +35,7 @@ export function PromotionsAdminPage({ scope }: { scope: Scope }) {
       />
       {scope.kind === 'admin' && (
         <Tabs
-          className="mb-4"
+          className="mb-5"
           ariaLabel="Loại khuyến mãi"
           value={tab}
           onChange={(v) => setParams(v === 'ma' ? {} : { tab: v }, { replace: true })}
@@ -51,6 +51,36 @@ export function PromotionsAdminPage({ scope }: { scope: Scope }) {
 }
 
 /* ============================== MÃ GIẢM ============================== */
+function Discount({ c }: { c: Coupon }) {
+  return (
+    <span className="block whitespace-nowrap">
+      <span className="block text-[17px] font-bold text-navy tabular">{c.discountType === 'percent' ? `${c.value}%` : formatVND(c.value)}</span>
+      {c.discountType === 'percent' && c.maxDiscount ? <span className="block text-[14px] text-muted">tối đa {formatVND(c.maxDiscount)}</span> : null}
+    </span>
+  );
+}
+
+function Usage({ c }: { c: Coupon }) {
+  return (
+    <span className="block tabular text-ink">
+      {c.usedCount}/{c.usageLimit} lượt
+      <span className="office-meter" aria-hidden>
+        <span style={{ width: `${Math.min(100, (c.usedCount / Math.max(1, c.usageLimit)) * 100)}%` }} />
+      </span>
+    </span>
+  );
+}
+
+function CouponBadges({ c, today }: { c: Coupon; today: string }) {
+  const s = couponState(c, today);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Badge tone={s.tone}>{s.label}</Badge>
+      {c.public && <Badge tone="info">Công khai</Badge>}
+    </span>
+  );
+}
+
 function CouponsTab({ scope }: { scope: Scope }) {
   const today = todayISO();
   const pid = scope.kind === 'partner' ? scope.partnerId : null;
@@ -67,29 +97,23 @@ function CouponsTab({ scope }: { scope: Scope }) {
         accessorFn: (c) => c.code,
         cell: ({ row: { original: c } }) => (
           <div>
-            <p className="font-semibold tabular tracking-wide text-navy">{c.code}</p>
-            <p className="text-[13.5px] text-muted">{c.name}</p>
+            <button type="button" onClick={(e) => (e.stopPropagation(), setEdit(c))} className="text-[16px] font-extrabold tabular text-navy hover:text-teal hover:underline">
+              {c.code}
+            </button>
+            <p className="text-[14px] text-muted">{c.name}</p>
           </div>
         ),
       },
-      { id: 'v', header: 'Giảm', accessorFn: (c) => c.value, cell: ({ row: { original: c } }) => (c.discountType === 'percent' ? `${c.value}%${c.maxDiscount ? ` (tối đa ${formatVND(c.maxDiscount)})` : ''}` : formatVND(c.value)) },
+      { id: 'v', header: 'Giảm', accessorFn: (c) => c.value, cell: ({ row: { original: c } }) => <Discount c={c} /> },
       { id: 'min', header: 'Đơn tối thiểu', accessorFn: (c) => c.minOrder, cell: ({ row }) => (row.original.minOrder ? formatVND(row.original.minOrder) : '—') },
       ...(scope.kind === 'admin' ? [{ id: 'owner', header: 'Áp dụng', accessorFn: (c: Coupon) => c.partnerId ?? '', cell: ({ row }: { row: { original: Coupon } }) => (row.original.partnerId ? (data?.partners.find((p) => p.id === row.original.partnerId)?.businessName ?? '—') : 'Toàn nền tảng') } as ColumnDef<Coupon, unknown>] : []),
-      { id: 'use', header: 'Đã dùng', accessorFn: (c) => c.usedCount, cell: ({ row: { original: c } }) => <span className="tabular">{c.usedCount}/{c.usageLimit}</span> },
+      { id: 'use', header: 'Đã dùng', accessorFn: (c) => c.usedCount, cell: ({ row: { original: c } }) => <Usage c={c} /> },
       { id: 'time', header: 'Thời gian', accessorFn: (c) => c.endDate, cell: ({ row: { original: c } }) => <span className="whitespace-nowrap text-[14px]">{formatDate(c.startDate)} – {formatDate(c.endDate)}</span> },
       {
         id: 'st',
         header: 'Trạng thái',
         accessorFn: (c) => couponState(c, today).label,
-        cell: ({ row: { original: c } }) => {
-          const s = couponState(c, today);
-          return (
-            <span className="inline-flex items-center gap-1.5">
-              <Badge tone={s.tone}>{s.label}</Badge>
-              {c.public && <Badge tone="info">Công khai</Badge>}
-            </span>
-          );
-        },
+        cell: ({ row: { original: c } }) => <CouponBadges c={c} today={today} />,
       },
     ],
     [scope.kind, data, today],
@@ -105,8 +129,29 @@ function CouponsTab({ scope }: { scope: Scope }) {
         searchPlaceholder="Mã, tên chương trình…"
         onRowClick={setEdit}
         empty="Chưa có mã giảm giá"
+        card={(c) => (
+          <button type="button" onClick={() => setEdit(c)} className="block w-full text-left">
+            <span className="flex items-start justify-between gap-3">
+              <span>
+                <span className="block text-[17px] font-extrabold text-navy">{c.code}</span>
+                <span className="block text-[14.5px] text-muted">{c.name}</span>
+              </span>
+              <Discount c={c} />
+            </span>
+            <span className="mt-3 flex items-end justify-between gap-3 text-[14.5px] text-muted">
+              <span>
+                {formatDate(c.startDate)} – {formatDate(c.endDate)}
+                {c.minOrder ? <span className="block">Đơn từ {formatVND(c.minOrder)}</span> : null}
+              </span>
+              <Usage c={c} />
+            </span>
+            <span className="mt-3 block">
+              <CouponBadges c={c} today={today} />
+            </span>
+          </button>
+        )}
         toolbar={
-          <Button onClick={() => setEdit(blank)}>
+          <Button className="sm:ml-auto" onClick={() => setEdit(blank)}>
             <Plus className="size-4" /> Tạo mã
           </Button>
         }
@@ -223,30 +268,33 @@ function PromosTab() {
           <Plus className="size-4" /> Tạo chương trình
         </Button>
       </div>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {data.promos.map((p) => {
           const live = p.active && p.startDate <= today && p.endDate >= today;
           return (
-            <li key={p.id} className="overflow-hidden office-panel">
-              <button type="button" onClick={() => setEdit(p)} className="block w-full text-left">
-                <div className="relative aspect-[16/7] bg-mist">
-                  <Img src={p.image.src} alt="" sizes="400px" className="absolute inset-0 size-full" />
-                </div>
-                <div className="p-4">
-                  <div className="flex flex-wrap gap-1.5">
+            <li key={p.id} className="office-panel office-promo">
+              <button type="button" onClick={() => setEdit(p)} className="flex w-full flex-1 flex-col text-left" aria-label={`Sửa ${p.title}`}>
+                <span className="office-promo-photo block w-full shrink-0">
+                  <Img src={p.image.src} alt="" sizes="(min-width: 1280px) 380px, (min-width: 768px) 50vw, 100vw" />
+                </span>
+                <span className="block p-5">
+                  <span className="flex flex-wrap gap-1.5">
                     <Badge tone={live ? 'success' : p.endDate < today ? 'neutral' : 'warning'}>{!p.active ? 'Đã tắt' : live ? 'Đang chạy' : p.endDate < today ? 'Đã kết thúc' : 'Sắp diễn ra'}</Badge>
                     {p.showOnHome && <Badge tone="info">Trang chủ</Badge>}
                     {p.couponCode && <Badge tone="gold">{p.couponCode}</Badge>}
-                  </div>
-                  <p className="mt-2 font-semibold text-navy">{p.title}</p>
-                  <p className="text-[14px] text-muted">
+                  </span>
+                  <span className="office-h2 mt-3 block">{p.title}</span>
+                  <span className="mt-1 block text-[14.5px] text-muted">
                     {formatDate(p.startDate)} – {formatDate(p.endDate)}
-                  </p>
-                </div>
+                  </span>
+                </span>
               </button>
-              <div className="border-t border-line px-4 py-2.5">
-                <Link to={`/khuyen-mai/${p.slug}`} target="_blank" className="inline-flex items-center gap-1 text-[14px] font-medium text-teal hover:underline">
-                  Xem trang <ExternalLink className="size-3.5" />
+              <div className="flex items-center justify-between gap-3 px-5 pb-4">
+                <Button size="sm" variant="secondary" className="h-10" onClick={() => setEdit(p)}>
+                  Sửa
+                </Button>
+                <Link to={`/khuyen-mai/${p.slug}`} target="_blank" className="inline-flex min-h-10 items-center gap-1.5 text-[14.5px] font-bold text-teal hover:underline">
+                  Xem trang <ExternalLink className="size-4" aria-hidden />
                 </Link>
               </div>
             </li>

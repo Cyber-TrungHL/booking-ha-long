@@ -46,7 +46,7 @@ export function Modal({
             </D.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
-          {footer && <div className="safe-bottom border-t border-line bg-white px-5 py-3.5 sm:px-6">{footer}</div>}
+          {footer && <div className="safe-bottom border-t border-line bg-white px-5 py-3.5 [--safe-pad:14px] sm:px-6">{footer}</div>}
         </D.Content>
       </D.Portal>
     </D.Root>
@@ -94,7 +94,7 @@ export function Drawer({
             </D.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-          {footer && <div className="safe-bottom shrink-0 border-t border-line bg-white px-5 py-3">{footer}</div>}
+          {footer && <div className="safe-bottom shrink-0 border-t border-line bg-white px-5 py-3 [--safe-pad:12px]">{footer}</div>}
         </D.Content>
       </D.Portal>
     </D.Root>

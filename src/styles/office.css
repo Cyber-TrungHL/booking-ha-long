@@ -1,7 +1,7 @@
 /* Quản trị và đối tác: cùng chất liệu với trang khách (ảnh thật có chiều sâu, bản đồ vịnh 3D, khối trắng nổi) nhưng yên tĩnh hơn để làm việc cả ngày. */
 @layer components {
   /* ============================== Khung ============================== */
-  .office { --color-admin: #eef4f4; --side: 264px; min-height: 100dvh; background: var(--color-admin); }
+  .office { --color-admin: #eef4f4; --color-muted: #566970; --side: 272px; min-height: 100dvh; background: var(--color-admin); }
   .office-side { position: fixed; inset: 0 auto 0 0; z-index: 30; display: none; flex-direction: column; width: var(--side); background: linear-gradient(#0f2a35, #0b222b); color: #fff; }
   .office-side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 40px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
   .office-side :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
@@ -89,13 +89,37 @@
     .office-dock { margin-inline: 24px; }
     .office-dock .office-num { font-size: 26px; }
     .office-dock[data-titled='true'] { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; }
-    .office-dock[data-titled='true'] .office-dock-row { grid-template-columns: repeat(auto-fit, minmax(150px, 240px)); }
+    .office-dock[data-titled='true'] .office-dock-row { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
     .office-dock-title { padding: 14px 18px; }
     .office-dock-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     .office-dock-item { position: relative; padding: 14px 18px; }
-    .office-dock-item + .office-dock-item::before { content: ''; position: absolute; left: -2px; top: 16px; bottom: 16px; width: 1px; background: var(--color-line); }
+    .office-dock:not([data-titled='true']) .office-dock-item + .office-dock-item::before, .office-figures .office-dock-item + .office-dock-item::before { content: ''; position: absolute; left: -2px; top: 16px; bottom: 16px; width: 1px; background: var(--color-line); }
   }
   @media (min-width: 1200px) { .office-bay + .office-dock { margin-top: -50px; } }
+
+  .office-figures { display: grid; padding: 8px; }
+  @media (min-width: 640px) { .office-figures { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); padding: 12px 10px; } }
+
+  /* Đánh giá: điểm chung và số lượng theo từng mức sao */
+  .office-rate { display: grid; gap: 20px 40px; align-items: center; padding: 20px; }
+  .office-rate-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 28px; gap: 12px; align-items: center; font-size: 14px; }
+  .office-rate-track { height: 8px; overflow: hidden; border-radius: 4px; background: var(--color-admin); }
+  .office-rate-track > span { display: block; height: 100%; border-radius: 4px; background: var(--color-gold); }
+  .office-review { display: grid; gap: 16px 22px; padding: 18px; }
+  .office-review > .office-thumb { width: 100%; height: 150px; border-radius: 14px; }
+  @media (min-width: 640px) {
+    .office-rate { grid-template-columns: auto minmax(220px, 340px) minmax(0, 1fr); padding: 24px 28px; }
+    .office-review { grid-template-columns: 168px minmax(0, 1fr); padding: 20px; }
+    .office-review > .office-thumb { width: 168px; height: 126px; }
+  }
+
+  /* Chương trình khuyến mãi */
+  .office-promo { display: flex; flex-direction: column; overflow: hidden; }
+  .office-promo-photo { position: relative; aspect-ratio: 16/9; overflow: hidden; background: var(--color-mist); }
+  .office-promo-photo img { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.6s var(--ease-out-soft); }
+  .office-promo:hover .office-promo-photo img { transform: scale(1.04); }
+  .office-meter { display: block; width: 96px; height: 4px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: rgb(17 45 56 / 0.1); }
+  .office-meter > span { display: block; height: 100%; background: var(--color-teal); }
 
   /* ============================== Ảnh đầu trang: tổng quan đối tác, xử lý đơn ============================== */
   .office-photo { position: relative; display: flex; align-items: flex-end; min-height: 320px; overflow: hidden; border-radius: 22px; background: var(--color-navy); color: #fff; }
@@ -159,7 +183,7 @@
     .office-panel { box-shadow: none; break-inside: avoid; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .office-thumb img, a.office-figure, .office-day, .office-cell { transition: none; }
-    :is(tr, li, a):hover > :is(td, *) .office-thumb img, a:hover > .office-thumb img, a.office-figure:hover, .office-day:hover, .office-cell:hover { transform: none !important; }
+    .office-thumb img, .office-promo-photo img, a.office-figure, .office-day, .office-cell { transition: none; }
+    :is(tr, li, a):hover > :is(td, *) .office-thumb img, a:hover > .office-thumb img, .office-promo:hover .office-promo-photo img, a.office-figure:hover, .office-day:hover, .office-cell:hover { transform: none !important; }
   }
 }

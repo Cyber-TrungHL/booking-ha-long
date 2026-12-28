@@ -118,7 +118,7 @@ export function Lightbox({ images, index, onIndex, name }: { images: ImageRef[];
               </>
             )}
           </div>
-          <div className="safe-bottom shrink-0 px-4 py-4 text-center sm:px-6">
+          <div className="safe-bottom shrink-0 px-4 py-4 text-center [--safe-pad:16px] sm:px-6">
             <p className="text-[14.5px]">{im?.caption ?? im?.alt}</p>
             {photo && (
               <p className="mt-1 text-[12.5px] text-white/60">

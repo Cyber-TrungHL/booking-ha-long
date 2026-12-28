@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Bell, CheckCheck, Flag, MessageSquareReply, Plus, Star } from 'lucide-react';
+import { CheckCheck, Plus, Star } from 'lucide-react';
 import { db } from '@/database/db';
 import { useAsyncAction, useLive, useNotifications } from '@/hooks/useData';
 import { useActor, useAuthStore } from '@/stores/authStore';
-import { Badge, EmptyState, Tabs } from '@/components/ui/primitives';
+import { Badge, Tabs } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/overlay';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
@@ -15,9 +15,9 @@ import { moderateReview, replyReview, reportReview } from '@/services/catalogSer
 import { advanceSettlement, createSettlement } from '@/services/financeService';
 import { SERVICE_KIND_LABEL, TRAVELER_TYPE_LABEL } from '@/constants/labels';
 import type { Review, Settlement } from '@/types/models';
-import { addDays, addMonths, formatDate, formatDateTime, todayISO } from '@/utils/date';
+import { addDays, addMonths, formatDate, formatDateTime, isoDateTimeToLocalDate, todayISO } from '@/utils/date';
 import { cn, formatVND } from '@/utils/format';
-import { ConfirmDialog, DataTable, FilterSelect, PageHeader, Panel, StatCard } from './ui';
+import { ConfirmDialog, DataTable, Figures, PageHeader, Thumb } from './ui';
 
 type Scope = { kind: 'admin' } | { kind: 'partner'; partnerId: string };
 
@@ -35,104 +35,134 @@ export function ReviewsManagePage({ scope }: { scope: Scope }) {
       db.activities.toArray(),
       db.combos.toArray(),
     ]);
-    const names = new Map<string, string>([...props, ...cruises, ...acts, ...combos].map((x) => [x.id, x.name]));
-    return { reviews: reviews.sort((a, b) => b.createdAt.localeCompare(a.createdAt)), replies: new Map(replies.map((r) => [r.reviewId, r])), names };
+    const services = new Map([...props, ...cruises, ...acts, ...combos].map((x) => [x.id, { name: x.name, image: x.images[0]?.src }]));
+    return { reviews: reviews.sort((a, b) => b.createdAt.localeCompare(a.createdAt)), replies: new Map(replies.map((r) => [r.reviewId, r])), services };
   }, [pid]);
   const [tab, setTab] = useState<'all' | 'unreplied' | 'reported' | 'hidden' | 'low'>(scope.kind === 'admin' ? 'reported' : 'unreplied');
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<Review | null>(null);
   if (!data) return <PageSkeleton />;
-  const list = data.reviews.filter((r) =>
-    tab === 'unreplied' ? !data.replies.has(r.id) && r.status === 'published' : tab === 'reported' ? r.status === 'reported' : tab === 'hidden' ? r.status === 'hidden' : tab === 'low' ? r.rating <= 3 : true,
-  );
+  const inTab = (r: Review, t: typeof tab) =>
+    t === 'unreplied' ? !data.replies.has(r.id) && r.status === 'published' : t === 'reported' ? r.status === 'reported' : t === 'hidden' ? r.status === 'hidden' : t === 'low' ? r.rating <= 3 : true;
+  const list = data.reviews.filter((r) => inTab(r, tab));
+  const stars = [5, 4, 3, 2, 1].map((n) => ({ n, count: data.reviews.filter((r) => Math.round(r.rating) === n).length }));
   const avg = data.reviews.length ? data.reviews.reduce((s, r) => s + r.rating, 0) / data.reviews.length : 0;
   const replied = data.reviews.filter((r) => data.replies.has(r.id)).length;
   return (
     <>
       <PageHeader title="Đánh giá của khách" description={scope.kind === 'admin' ? 'Kiểm duyệt đánh giá bị báo cáo. Đánh giá chỉ được viết sau khi khách hoàn thành dịch vụ.' : 'Phản hồi đánh giá để khách sau thấy bạn lắng nghe.'} />
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={Star} tone="gold" label="Điểm trung bình" value={avg ? avg.toFixed(1).replace('.', ',') : '—'} hint={`${data.reviews.length} đánh giá`} />
-        <StatCard icon={MessageSquareReply} label="Đã phản hồi" value={data.reviews.length ? `${Math.round((replied / data.reviews.length) * 100)}%` : '—'} hint={`${replied}/${data.reviews.length}`} />
-        <StatCard icon={Flag} tone="warning" label="Bị báo cáo" value={data.reviews.filter((r) => r.status === 'reported').length} hint="Chờ quản trị viên xem xét" />
+      <div className="office-panel office-rate mb-6">
+        <p>
+          <span className="block font-serif text-[56px] font-medium leading-none text-navy">{avg ? avg.toFixed(1).replace('.', ',') : '—'}</span>
+          <span className="mt-2 block text-[14.5px] text-muted">trên 5, từ {data.reviews.length} đánh giá</span>
+        </p>
+        <ul className="space-y-1.5" aria-label="Số đánh giá theo mức sao">
+          {stars.map((s) => (
+            <li key={s.n} className="office-rate-row">
+              <span className="text-muted">{s.n} sao</span>
+              <span className="office-rate-track" aria-hidden>
+                <span style={{ width: `${data.reviews.length ? (s.count / data.reviews.length) * 100 : 0}%` }} />
+              </span>
+              <span className="text-right font-bold text-navy tabular">{s.count}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="flex gap-10 sm:justify-end">
+          <div>
+            <dt className="text-[14.5px] text-muted">Đã phản hồi</dt>
+            <dd className="office-num mt-0.5">
+              {replied}/{data.reviews.length}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[14.5px] text-muted">Bị báo cáo</dt>
+            <dd className="office-num mt-0.5">{data.reviews.filter((r) => r.status === 'reported').length}</dd>
+          </div>
+        </dl>
       </div>
       <Tabs
-        className="mb-4"
+        className="mb-5"
         ariaLabel="Lọc đánh giá"
         value={tab}
         onChange={setTab}
-        items={[
-          { value: 'unreplied', label: 'Chưa phản hồi' },
-          { value: 'reported', label: 'Bị báo cáo' },
-          { value: 'low', label: 'Từ 3 sao trở xuống' },
-          { value: 'hidden', label: 'Đã ẩn' },
-          { value: 'all', label: 'Tất cả' },
-        ]}
+        items={(
+          [
+            { value: 'unreplied', label: 'Chưa phản hồi' },
+            { value: 'reported', label: 'Bị báo cáo' },
+            { value: 'low', label: 'Từ 3 sao trở xuống' },
+            { value: 'hidden', label: 'Đã ẩn' },
+            { value: 'all', label: 'Tất cả' },
+          ] as const
+        ).map((t) => ({ ...t, count: data.reviews.filter((r) => inTab(r, t.value)).length }))}
       />
       {list.length === 0 ? (
-        <EmptyState title="Không có đánh giá trong mục này" />
+        <p className="office-panel px-6 py-14 text-center text-[15px] text-muted">{tab === 'reported' ? 'Không có đánh giá nào bị báo cáo.' : tab === 'unreplied' ? 'Bạn đã phản hồi hết các đánh giá.' : 'Không có đánh giá trong mục này.'}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {list.map((r) => {
             const reply = data.replies.get(r.id);
             return (
-              <li key={r.id} className="office-panel p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-[14.5px]">
-                      <span className="inline-flex items-center gap-1 font-semibold text-navy">
-                        <Star className="size-4 fill-gold text-gold" aria-hidden />
-                        {r.rating}/5
-                      </span>
-                      <span className="font-medium">{r.authorName}</span>
-                      <span className="text-muted">
-                        · {TRAVELER_TYPE_LABEL[r.travelerType]} · {formatDate(r.stayDate)}
-                      </span>
-                      {r.isDemo && <Badge>Đánh giá mẫu</Badge>}
-                      {r.status !== 'published' && <Badge tone={r.status === 'reported' ? 'warning' : 'neutral'}>{r.status === 'reported' ? 'Bị báo cáo' : 'Đã ẩn'}</Badge>}
-                    </p>
-                    <p className="mt-0.5 text-[14px] text-muted">
-                      {SERVICE_KIND_LABEL[r.serviceKind]} · {data.names.get(r.serviceId) ?? r.serviceId}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {scope.kind === 'partner' && r.status === 'published' && (
-                      <>
-                        <Button size="sm" variant="secondary" onClick={() => setReplying(r)}>
-                          {reply ? 'Sửa phản hồi' : 'Phản hồi'}
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setReporting(r)}>
-                          Báo cáo
-                        </Button>
-                      </>
-                    )}
-                    {scope.kind === 'admin' &&
-                      (r.status === 'published' ? (
-                        <Button size="sm" variant="outline" loading={pending} onClick={() => run(() => moderateReview(r.id, 'hidden', actor), 'Đã ẩn đánh giá')}>
-                          Ẩn
-                        </Button>
-                      ) : (
+              <li key={r.id} className="office-panel office-review">
+                <Thumb src={data.services.get(r.serviceId)?.image} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[17px] font-bold leading-snug text-navy">{r.title || `Đánh giá của ${r.authorName}`}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14.5px] text-muted">
+                        <span className="inline-flex items-center gap-1 font-bold text-navy">
+                          <Star className="size-4 fill-gold text-gold" aria-hidden />
+                          {r.rating}/5
+                        </span>
+                        <span className="font-semibold text-ink">{r.authorName}</span>
+                        <span>
+                          {TRAVELER_TYPE_LABEL[r.travelerType]}, {formatDate(r.stayDate)}
+                        </span>
+                        {r.isDemo && <Badge>Đánh giá mẫu</Badge>}
+                        {r.status !== 'published' && <Badge tone={r.status === 'reported' ? 'warning' : 'neutral'}>{r.status === 'reported' ? 'Bị báo cáo' : 'Đã ẩn'}</Badge>}
+                      </p>
+                      <p className="mt-0.5 text-[14.5px] text-muted">
+                        {SERVICE_KIND_LABEL[r.serviceKind]} · {data.services.get(r.serviceId)?.name ?? r.serviceId}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {scope.kind === 'partner' && r.status === 'published' && (
                         <>
-                          <Button size="sm" loading={pending} onClick={() => run(() => moderateReview(r.id, 'published', actor), 'Đã hiển thị lại')}>
-                            {r.status === 'reported' ? 'Giữ đánh giá' : 'Hiển thị lại'}
+                          <Button size="sm" variant="secondary" onClick={() => setReplying(r)}>
+                            {reply ? 'Sửa phản hồi' : 'Phản hồi'}
                           </Button>
-                          {r.status === 'reported' && (
-                            <Button size="sm" variant="outline" loading={pending} onClick={() => run(() => moderateReview(r.id, 'hidden', actor), 'Đã ẩn đánh giá')}>
-                              Ẩn đánh giá
-                            </Button>
-                          )}
+                          <Button size="sm" variant="ghost" onClick={() => setReporting(r)}>
+                            Báo cáo
+                          </Button>
                         </>
-                      ))}
+                      )}
+                      {scope.kind === 'admin' &&
+                        (r.status === 'published' ? (
+                          <Button size="sm" variant="outline" loading={pending} onClick={() => run(() => moderateReview(r.id, 'hidden', actor), 'Đã ẩn đánh giá')}>
+                            Ẩn
+                          </Button>
+                        ) : (
+                          <>
+                            <Button size="sm" loading={pending} onClick={() => run(() => moderateReview(r.id, 'published', actor), 'Đã hiển thị lại')}>
+                              {r.status === 'reported' ? 'Giữ đánh giá' : 'Hiển thị lại'}
+                            </Button>
+                            {r.status === 'reported' && (
+                              <Button size="sm" variant="outline" loading={pending} onClick={() => run(() => moderateReview(r.id, 'hidden', actor), 'Đã ẩn đánh giá')}>
+                                Ẩn đánh giá
+                              </Button>
+                            )}
+                          </>
+                        ))}
+                    </div>
                   </div>
+                  <p className="mt-3 max-w-[75ch] text-[15.5px] leading-relaxed">{r.content}</p>
+                  {r.reportReason && <p className="mt-3 rounded-[12px] bg-warning-50 px-4 py-2.5 text-[14.5px]">Lý do báo cáo: {r.reportReason}</p>}
+                  {reply && (
+                    <div className="mt-4 rounded-[14px] bg-mist px-4 py-3 text-[15px]">
+                      <p className="text-[14px] font-bold text-teal">Cơ sở phản hồi ngày {formatDate(reply.updatedAt.slice(0, 10))}</p>
+                      <p className="mt-0.5">{reply.content}</p>
+                    </div>
+                  )}
                 </div>
-                {r.title && <p className="mt-3 font-semibold text-navy">{r.title}</p>}
-                <p className="mt-1 text-[14.5px] leading-relaxed">{r.content}</p>
-                {r.reportReason && <p className="mt-2 rounded-[12px] bg-warning-50 px-3 py-2 text-[14px]">Lý do báo cáo: {r.reportReason}</p>}
-                {reply && (
-                  <div className="mt-3 rounded-[12px] border-l-2 border-teal bg-mist/60 px-4 py-2.5 text-[14.5px]">
-                    <p className="text-[13.5px] font-semibold text-teal">Phản hồi của cơ sở · {formatDate(reply.updatedAt.slice(0, 10))}</p>
-                    <p className="mt-0.5">{reply.content}</p>
-                  </div>
-                )}
               </li>
             );
           })}
@@ -216,13 +246,13 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
   const [advancing, setAdvancing] = useState<Settlement | null>(null);
   const columns = useMemo<ColumnDef<Settlement, unknown>[]>(
     () => [
-      { id: 'period', header: 'Kỳ', accessorFn: (s) => s.periodStart, cell: ({ row: { original: s } }) => <span className="whitespace-nowrap">{formatDate(s.periodStart)} → {formatDate(s.periodEnd)}</span> },
+      { id: 'period', header: 'Kỳ', accessorFn: (s) => s.periodStart, cell: ({ row: { original: s } }) => <span className="whitespace-nowrap font-semibold text-navy">{formatDate(s.periodStart)} – {formatDate(s.periodEnd)}</span> },
       ...(scope.kind === 'admin' ? [{ id: 'partner', header: 'Đối tác', accessorFn: (s: Settlement) => data?.partners.get(s.partnerId)?.businessName ?? '', cell: ({ row }: { row: { original: Settlement } }) => data?.partners.get(row.original.partnerId)?.businessName ?? '—' } as ColumnDef<Settlement, unknown>] : []),
       { id: 'n', header: 'Số đơn', accessorFn: (s) => s.bookingIds.length },
       { id: 'gross', header: 'Doanh thu', accessorFn: (s) => s.grossAmount, cell: ({ row }) => <span className="tabular">{formatVND(row.original.grossAmount)}</span> },
       { id: 'cm', header: 'Hoa hồng', accessorFn: (s) => s.commissionAmount, cell: ({ row }) => <span className="tabular text-muted">−{formatVND(row.original.commissionAmount)}</span> },
       { id: 'rf', header: 'Hoàn tiền', accessorFn: (s) => s.refundAmount, cell: ({ row }) => <span className="tabular text-muted">{row.original.refundAmount ? `−${formatVND(row.original.refundAmount)}` : '0 ₫'}</span> },
-      { id: 'net', header: 'Thực nhận', accessorFn: (s) => s.netPayable, cell: ({ row }) => <span className="font-semibold tabular text-navy">{formatVND(row.original.netPayable)}</span> },
+      { id: 'net', header: 'Thực nhận', accessorFn: (s) => s.netPayable, cell: ({ row }) => <span className="whitespace-nowrap font-bold tabular text-navy">{formatVND(row.original.netPayable)}</span> },
       {
         id: 'st',
         header: 'Trạng thái',
@@ -259,12 +289,56 @@ export function SettlementsPage({ scope }: { scope: Scope }) {
           ) : undefined
         }
       />
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={Star} label="Đơn hoàn thành chưa đối soát" value={formatVND(unsettledGross)} hint={`${accrued.length} khoản hoa hồng tạm tính`} />
-        <StatCard icon={Bell} tone="info" label="Chờ chi trả" value={formatVND(waiting)} />
-        <StatCard icon={CheckCheck} tone="gold" label="Đã chi trả" value={formatVND(paidOut)} />
-      </div>
-      <DataTable data={data.settlements} columns={columns} empty="Chưa có kỳ đối soát" searchText={scope.kind === 'admin' ? (s) => data.partners.get(s.partnerId)?.businessName ?? '' : undefined} searchPlaceholder="Tên đối tác…" />
+      <Figures
+        className="mb-6"
+        items={[
+          { label: 'Đơn hoàn thành chưa đối soát', value: formatVND(unsettledGross), hint: `${accrued.length} khoản hoa hồng tạm tính` },
+          { label: 'Chờ chi trả', value: formatVND(waiting), hint: 'Các kỳ đã tạo, chưa chuyển tiền' },
+          { label: 'Đã chi trả', value: formatVND(paidOut), hint: 'Tổng các kỳ đã chuyển tiền' },
+        ]}
+      />
+      <DataTable
+        data={data.settlements}
+        columns={columns}
+        empty={scope.kind === 'admin' ? 'Chưa có kỳ đối soát. Tạo kỳ đầu tiên để chốt số liệu với đối tác.' : 'Chưa có kỳ đối soát. Booking Hạ Long tạo kỳ sau mỗi tháng.'}
+        card={(s) => (
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[16px] font-bold text-navy">
+                  {formatDate(s.periodStart)} – {formatDate(s.periodEnd)}
+                </p>
+                <p className="text-[14.5px] text-muted">
+                  {scope.kind === 'admin' ? `${data.partners.get(s.partnerId)?.businessName ?? '—'}, ` : ''}
+                  {s.bookingIds.length} đơn
+                </p>
+              </div>
+              <Badge tone={ST_LABEL[s.status].tone}>{ST_LABEL[s.status].label}</Badge>
+            </div>
+            <dl className="mt-3 space-y-1 text-[14.5px]">
+              {[
+                ['Doanh thu', formatVND(s.grossAmount)],
+                ['Hoa hồng', `−${formatVND(s.commissionAmount)}`],
+                ['Hoàn tiền', s.refundAmount ? `−${formatVND(s.refundAmount)}` : '0 ₫'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between text-muted">
+                  <dt>{k}</dt>
+                  <dd className="tabular">{v}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between pt-1 text-[16px] font-bold text-navy">
+                <dt>Thực nhận</dt>
+                <dd className="tabular">{formatVND(s.netPayable)}</dd>
+              </div>
+            </dl>
+            {scope.kind === 'admin' && s.status !== 'paid' && (
+              <Button variant="secondary" block className="mt-3" onClick={() => setAdvancing(s)}>
+                {s.status === 'draft' ? 'Chốt kỳ' : 'Đã chi trả'}
+              </Button>
+            )}
+          </div>
+        )}
+        searchText={scope.kind === 'admin' ? (s) => data.partners.get(s.partnerId)?.businessName ?? '' : undefined} searchPlaceholder="Tên đối tác…" />
       {scope.kind === 'admin' && <CreateSettlementDialog open={creating} onOpenChange={setCreating} partners={[...data.partners.values()].filter((p) => p.status === 'approved')} onSubmit={(pid2, from, to) => attempt(() => createSettlement(pid2, from, to, actor), 'Đã tạo kỳ đối soát')} />}
       {advancing && (
         <ConfirmDialog
@@ -334,6 +408,8 @@ export function NotificationsPage({ audience }: { audience: 'admin' | 'partner' 
   const [filter, setFilter] = useState<'all' | 'unread'>('unread');
   const list = notes.filter((n) => filter === 'all' || !n.read);
   const unread = notes.filter((n) => !n.read);
+  const today = todayISO();
+  const days = [...new Set(list.map((n) => isoDateTimeToLocalDate(n.createdAt)))];
   return (
     <>
       <PageHeader
@@ -347,50 +423,62 @@ export function NotificationsPage({ audience }: { audience: 'admin' | 'partner' 
           ) : undefined
         }
       />
-      <div className="mb-4">
-        <FilterSelect
-          label="Lọc"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'unread', label: 'Chưa đọc' },
-            { value: 'all', label: 'Tất cả' },
-          ]}
-        />
-      </div>
-      <Panel padded={false}>
-        {list.length === 0 ? (
-          <p className="p-8 text-center text-[14.5px] text-muted">Không có thông báo{filter === 'unread' ? ' chưa đọc' : ''}.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {list.map((n) => {
-              const body = (
-                <>
-                  <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-promo')} aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className={cn('block text-[14.5px]', n.read ? 'text-ink' : 'font-semibold text-navy')}>{n.title}</span>
-                    <span className="block text-[14px] text-muted">{n.message}</span>
-                  </span>
-                  <span className="shrink-0 text-[13.5px] text-muted">{formatDateTime(n.createdAt)}</span>
-                </>
-              );
-              return (
-                <li key={n.id}>
-                  {n.link ? (
-                    <Link to={n.link} onClick={() => !n.read && markNotificationsRead([n.id])} className="flex gap-3 px-4 py-3 hover:bg-admin/60 sm:px-5">
-                      {body}
-                    </Link>
-                  ) : (
-                    <button type="button" onClick={() => !n.read && markNotificationsRead([n.id])} className="flex w-full gap-3 px-4 py-3 text-left hover:bg-admin/60 sm:px-5">
-                      {body}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
+      <Tabs
+        className="mb-5"
+        ariaLabel="Lọc thông báo"
+        value={filter}
+        onChange={setFilter}
+        items={[
+          { value: 'unread', label: 'Chưa đọc', count: unread.length },
+          { value: 'all', label: 'Tất cả', count: notes.length },
+        ]}
+      />
+      {list.length === 0 ? (
+        <p className="office-panel px-6 py-14 text-center text-[15px] text-muted">{filter === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Chưa có thông báo. Đơn mới, thanh toán và đánh giá sẽ được báo ở đây.'}</p>
+      ) : (
+        <div className="max-w-[920px] space-y-6">
+          {days.map((day) => (
+            <section key={day} aria-labelledby={`tb-${day}`}>
+              <h2 id={`tb-${day}`} className="office-h2 mb-3">
+                {day === today ? 'Hôm nay' : day === addDays(today, -1) ? 'Hôm qua' : formatDate(day)}
+              </h2>
+              <ul className="office-panel divide-y divide-line overflow-hidden">
+                {list
+                  .filter((n) => isoDateTimeToLocalDate(n.createdAt) === day)
+                  .map((n) => {
+                    const cls = 'flex min-h-16 w-full items-start gap-4 px-4 py-4 text-left transition-colors hover:bg-mist/60 sm:px-6';
+                    const body = (
+                      <>
+                        <span className={cn('mt-2 size-2.5 shrink-0 rounded-full', n.read ? 'bg-line-strong' : 'bg-sail')} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block text-[16px]', n.read ? 'text-ink' : 'font-bold text-navy')}>
+                            {n.title}
+                            {!n.read && <span className="sr-only"> (chưa đọc)</span>}
+                          </span>
+                          <span className="block text-[15px] text-muted">{n.message}</span>
+                        </span>
+                        <span className="shrink-0 pt-0.5 text-[14px] text-muted tabular">{formatDateTime(n.createdAt).slice(0, 5)}</span>
+                      </>
+                    );
+                    return (
+                      <li key={n.id}>
+                        {n.link ? (
+                          <Link to={n.link} onClick={() => !n.read && markNotificationsRead([n.id])} className={cls}>
+                            {body}
+                          </Link>
+                        ) : (
+                          <button type="button" onClick={() => !n.read && markNotificationsRead([n.id])} className={cls}>
+                            {body}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
 import { db } from '@/database/db';
@@ -13,7 +13,7 @@ import { PAYMENT_METHOD_LABEL } from '@/constants/labels';
 import type { Booking, Payment, Refund } from '@/types/models';
 import { formatDateTime } from '@/utils/date';
 import { formatVND } from '@/utils/format';
-import { ConfirmDialog, DataTable, PageHeader } from '@/backoffice/ui';
+import { ConfirmDialog, DataTable, PageHeader, Thumb } from '@/backoffice/ui';
 
 type Tab = 'doi-soat' | 'hoan-tien' | 'giao-dich';
 const PAY_STATUS: Record<Payment['status'], { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
@@ -39,51 +39,77 @@ export default function PaymentsPage() {
 
   const bookingCell = (b: Booking | undefined) =>
     b ? (
-      <div>
-        <Link to={`/quan-tri/don-hang/${b.code}`} className="font-semibold text-teal hover:underline">
-          {b.code}
-        </Link>
-        <p className="max-w-[240px] truncate text-[13.5px] text-muted">
-          {b.guest.fullName} · {b.serviceSnapshot.name}
-        </p>
+      <div className="flex items-center gap-4">
+        <Thumb src={b.serviceSnapshot.image} />
+        <div className="min-w-0">
+          <Link to={`/quan-tri/don-hang/${b.code}`} className="font-bold text-teal hover:underline">
+            {b.code}
+          </Link>
+          <p className="truncate font-semibold text-navy">{b.guest.fullName}</p>
+          <p className="max-w-[230px] truncate text-[14px] text-muted">{b.serviceSnapshot.name}</p>
+        </div>
       </div>
     ) : (
       '—'
     );
+  const payActions = (p: Payment) =>
+    (p.status === 'awaiting_verification' || p.status === 'pending') && (
+      <div className="flex justify-end gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
+        <Button size="sm" loading={pending} onClick={() => run(() => verifyPayment(p.id, true, actor), 'Đã xác nhận nhận tiền')}>
+          Đã nhận tiền
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setRejecting(p)}>
+          Không khớp
+        </Button>
+      </div>
+    );
+  const refundActions = (r: Refund) => (
+    <div className="flex gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
+      <Button size="sm" onClick={() => setRefundAct({ r, approve: true })}>
+        Đã hoàn tiền
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => setRefundAct({ r, approve: false })}>
+        Từ chối
+      </Button>
+    </div>
+  );
+  const refundBadge = (r: Refund) => <Badge tone={r.status === 'completed' ? 'success' : r.status === 'pending' ? 'warning' : 'danger'}>{{ completed: 'Đã hoàn', pending: 'Chờ hoàn', rejected: 'Từ chối' }[r.status]}</Badge>;
+  /** Thẻ trên điện thoại, dùng chung cho giao dịch và hoàn tiền */
+  const moneyCard = (b: Booking | undefined, amount: number, badge: ReactNode, lines: ReactNode, actions: ReactNode) => (
+    <div>
+      {bookingCell(b)}
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <strong className="text-[18px] text-navy tabular">{formatVND(amount)}</strong>
+        {badge}
+      </div>
+      <div className="mt-1 text-[14.5px] text-muted">{lines}</div>
+      {actions && <div className="mt-3 flex">{actions}</div>}
+    </div>
+  );
 
   const payCols = useMemo<ColumnDef<Payment, unknown>[]>(
     () => [
-      { id: 'time', header: 'Thời gian', accessorFn: (p) => p.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
       { id: 'booking', header: 'Đơn', enableSorting: false, cell: ({ row }) => bookingCell(data?.bookings.get(row.original.bookingId)) },
+      { id: 'time', header: 'Thời gian', accessorFn: (p) => p.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
       {
         id: 'method',
         header: 'Hình thức',
         enableSorting: false,
         cell: ({ row: { original: p } }) => (
-          <div>
+          <div className="min-w-[190px]">
             {PAYMENT_METHOD_LABEL[p.method]}
             {p.isSimulated && <Badge className="ml-1.5">mô phỏng</Badge>}
-            <p className="text-[13.5px] text-muted">Mã GD {p.reference}</p>
+            <p className="whitespace-nowrap text-[14px] text-muted">Mã {p.reference}</p>
           </div>
         ),
       },
-      { id: 'amount', header: 'Số tiền', accessorFn: (p) => p.amount, cell: ({ row }) => <span className="font-semibold tabular">{formatVND(row.original.amount)}</span> },
+      { id: 'amount', header: 'Số tiền', accessorFn: (p) => p.amount, cell: ({ row }) => <span className="whitespace-nowrap text-[16px] font-bold text-navy tabular">{formatVND(row.original.amount)}</span> },
       { id: 'status', header: 'Trạng thái', accessorFn: (p) => p.status, cell: ({ row }) => <Badge tone={PAY_STATUS[row.original.status].tone}>{PAY_STATUS[row.original.status].label}</Badge> },
       {
         id: 'act',
         header: '',
         enableSorting: false,
-        cell: ({ row: { original: p } }) =>
-          p.status === 'awaiting_verification' || p.status === 'pending' ? (
-            <div className="flex justify-end gap-2">
-              <Button size="sm" loading={pending} onClick={() => run(() => verifyPayment(p.id, true, actor), 'Đã xác nhận nhận tiền')}>
-                Đã nhận tiền
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setRejecting(p)}>
-                Không khớp
-              </Button>
-            </div>
-          ) : null,
+        cell: ({ row }) => payActions(row.original),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,30 +118,17 @@ export default function PaymentsPage() {
 
   const refundCols = useMemo<ColumnDef<Refund, unknown>[]>(
     () => [
-      { id: 'time', header: 'Thời gian', accessorFn: (r) => r.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
       { id: 'booking', header: 'Đơn', enableSorting: false, cell: ({ row }) => bookingCell(data?.bookings.get(row.original.bookingId)) },
+      { id: 'time', header: 'Thời gian', accessorFn: (r) => r.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
       { id: 'reason', header: 'Lý do', enableSorting: false, cell: ({ row }) => <span className="block max-w-[280px] text-[14px]">{row.original.reason}</span> },
-      { id: 'amount', header: 'Số tiền hoàn', accessorFn: (r) => r.amount, cell: ({ row }) => <span className="font-semibold tabular">{formatVND(row.original.amount)}</span> },
+      { id: 'amount', header: 'Số tiền hoàn', accessorFn: (r) => r.amount, cell: ({ row }) => <span className="whitespace-nowrap text-[16px] font-bold text-navy tabular">{formatVND(row.original.amount)}</span> },
       {
         id: 'status',
         header: 'Trạng thái',
         accessorFn: (r) => r.status,
-        cell: ({ row: { original: r } }) =>
-          r.status === 'pending' ? (
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => setRefundAct({ r, approve: true })}>
-                Đã hoàn tiền
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setRefundAct({ r, approve: false })}>
-                Từ chối
-              </Button>
-            </div>
-          ) : (
-            <Badge tone={r.status === 'completed' ? 'success' : 'danger'}>{r.status === 'completed' ? 'Đã hoàn' : 'Từ chối'}</Badge>
-          ),
+        cell: ({ row: { original: r } }) => (r.status === 'pending' ? refundActions(r) : refundBadge(r)),
       },
     ],
-     
     [data],
   );
 
@@ -129,20 +142,20 @@ export default function PaymentsPage() {
     <>
       <PageHeader title="Thanh toán & hoàn tiền" description="Đối chiếu chuyển khoản với sao kê ngân hàng trước khi xác nhận. Hoàn tiền thực hiện ngoài hệ thống rồi ghi nhận tại đây." />
       <Tabs
-        className="mb-4"
+        className="mb-5"
         ariaLabel="Loại"
         value={tab}
         onChange={(v) => setParams({ tab: v }, { replace: true })}
         items={[
-          { value: 'doi-soat', label: `Chờ đối soát${queue.length ? ` · ${queue.length}` : ''}` },
-          { value: 'hoan-tien', label: 'Hoàn tiền' },
-          { value: 'giao-dich', label: 'Tất cả giao dịch' },
+          { value: 'doi-soat', label: 'Chờ đối soát', count: queue.length },
+          { value: 'hoan-tien', label: 'Hoàn tiền', count: data.refunds.length },
+          { value: 'giao-dich', label: 'Tất cả giao dịch', count: data.payments.length },
         ]}
       />
       {tab === 'hoan-tien' ? (
-        <DataTable data={data.refunds} columns={refundCols} searchText={(r) => search(r.bookingId)} searchPlaceholder="Mã đơn, tên khách…" empty="Chưa có yêu cầu hoàn tiền" />
+        <DataTable data={data.refunds} columns={refundCols} card={(r) => moneyCard(data.bookings.get(r.bookingId), r.amount, refundBadge(r), `${r.reason}. ${formatDateTime(r.createdAt)}`, r.status === 'pending' && refundActions(r))} searchText={(r) => search(r.bookingId)} searchPlaceholder="Mã đơn, tên khách…" empty="Chưa có yêu cầu hoàn tiền" />
       ) : (
-        <DataTable data={tab === 'doi-soat' ? queue : data.payments} columns={payCols} searchText={(p) => `${p.reference} ${search(p.bookingId)}`} searchPlaceholder="Mã giao dịch, mã đơn, tên khách…" empty={tab === 'doi-soat' ? 'Không có giao dịch chờ đối soát' : 'Chưa có giao dịch'} />
+        <DataTable data={tab === 'doi-soat' ? queue : data.payments} columns={payCols} card={(p) => moneyCard(data.bookings.get(p.bookingId), p.amount, <Badge tone={PAY_STATUS[p.status].tone}>{PAY_STATUS[p.status].label}</Badge>, `${PAYMENT_METHOD_LABEL[p.method]}${p.isSimulated ? ' (mô phỏng)' : ''}, mã ${p.reference}. ${formatDateTime(p.createdAt)}`, payActions(p))} searchText={(p) => `${p.reference} ${search(p.bookingId)}`} searchPlaceholder="Mã giao dịch, mã đơn, tên khách…" empty={tab === 'doi-soat' ? 'Không có giao dịch chờ đối soát' : 'Chưa có giao dịch'} />
       )}
       {rejecting && (
         <ConfirmDialog

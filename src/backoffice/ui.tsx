@@ -182,6 +182,23 @@ export function StatCard({ label, value, hint, icon: Icon, to, tone = 'teal' }: 
   );
 }
 
+/** Dãy số liệu trong một khối trắng: số lớn, tên gọi và một dòng giải thích */
+export function Figures({ items, className }: { items: { label: string; value: ReactNode; hint?: ReactNode }[]; className?: string }) {
+  return (
+    <dl className={cn('office-panel office-figures', className)}>
+      {items.map((f) => (
+        <div key={f.label} className="office-dock-item">
+          <dt className="text-[14.5px] text-muted">{f.label}</dt>
+          <dd>
+            <span className="office-num mt-0.5 block">{f.value}</span>
+            {f.hint && <span className="mt-0.5 block text-[14px] text-muted">{f.hint}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Ảnh nhỏ của sản phẩm trong bảng và danh sách */
 export function Thumb({ src, className }: { src?: string; className?: string }) {
   return (
