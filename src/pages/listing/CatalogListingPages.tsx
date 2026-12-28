@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
 import { CardSkeleton } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,7 @@ function useFiltered<T extends { featured: boolean; ratingAvg: number; ratingCou
 
 /** Lưới hai cột ảnh lớn; số kết quả lẻ thì thẻ đầu trải hết chiều rộng để hàng cuối không bị hở. */
 function Grid({ cat, items, onClear }: { cat: CatalogIndex; items: CardItem[]; onClear: () => void }) {
+  const { search } = useLocation();
   if (!cat.ready)
     return (
       <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2">
@@ -70,7 +72,7 @@ function Grid({ cat, items, onClear }: { cat: CatalogIndex; items: CardItem[]; o
         const lead = odd && i === 0;
         return (
           <li key={it.item.id} className={cn(lead && 'sm:col-span-2')}>
-            <ProductCard data={it} cat={cat} className={lead ? 'sm:[&_h3]:font-serif sm:[&_h3]:text-[30px] sm:[&_h3]:font-medium' : undefined} ratio={lead ? 'aspect-[3/2] sm:aspect-[2/1] xl:aspect-[2.4/1]' : undefined} sizes={lead ? '(min-width: 1024px) 85vw, 110vw' : '(min-width: 640px) 45vw, 110vw'} />
+            <ProductCard data={it} cat={cat} search={search} className={lead ? 'sm:[&_h3]:font-serif sm:[&_h3]:text-[30px] sm:[&_h3]:font-medium' : undefined} ratio={lead ? 'aspect-[3/2] sm:aspect-[2/1] xl:aspect-[2.4/1]' : undefined} sizes={lead ? '(min-width: 1024px) 85vw, 110vw' : '(min-width: 640px) 45vw, 110vw'} />
           </li>
         );
       })}

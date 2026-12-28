@@ -122,8 +122,8 @@ export function FavoriteButton({ kind, id, name, className }: { kind: ServiceKin
   );
 }
 
-/** Thẻ sản phẩm dọc dùng chung cho mọi ngành hàng: ảnh nghiêng theo chuột, giá luôn ở cuối thẻ để các thẻ cùng hàng thẳng nhau. */
-export function ProductCard({ data, cat, className, sizes = '(min-width: 1280px) 25vw, (min-width: 768px) 45vw, 85vw', ratio = 'aspect-[3/2]' }: { data: CardItem; cat: Pick<CatalogIndex, 'units' | 'packages' | 'areas'>; className?: string; sizes?: string; ratio?: string }) {
+/** Thẻ sản phẩm dọc dùng chung cho mọi ngành hàng: ảnh nghiêng theo chuột, giá luôn ở cuối thẻ để các thẻ cùng hàng thẳng nhau. `search`: phần ?… mang theo ngày và số khách đã chọn. */
+export function ProductCard({ data, cat, className, sizes = '(min-width: 1280px) 25vw, (min-width: 768px) 45vw, 85vw', ratio = 'aspect-[3/2]', search = '' }: { data: CardItem; cat: Pick<CatalogIndex, 'units' | 'packages' | 'areas'>; className?: string; sizes?: string; ratio?: string; search?: string }) {
   const v = cardView(data, cat);
   const tilt = useTilt();
   return (
@@ -134,7 +134,7 @@ export function ProductCard({ data, cat, className, sizes = '(min-width: 1280px)
       </div>
       <div className="flex flex-1 flex-col pt-4">
         <h3 className="text-[18px] font-bold leading-snug text-navy">
-          <Link to={v.href} className="underline-offset-4 after:absolute after:inset-0 after:content-[''] group-hover:underline">
+          <Link to={`${v.href}${search}`} className="underline-offset-4 after:absolute after:inset-0 after:content-[''] group-hover:underline">
             {v.title}
           </Link>
         </h3>
