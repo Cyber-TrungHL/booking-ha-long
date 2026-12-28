@@ -1,0 +1,49 @@
+/* Trang chi tiết du thuyền, tour, vé: bản đồ tuyến, dòng thời gian, ảnh cabin. */
+@layer components {
+  /* ============================== Bản đồ tuyến ============================== */
+  .trip-map { position: relative; height: 400px; overflow: hidden; background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  .trip-map .home-map-controls { bottom: 14px; }
+  /* Đảo Ti Tốp nằm sát hang Sửng Sốt: đẩy nhãn hang sang phải để không che chân ghim của đảo */
+  .trip-map .home-pin[data-at='ss'] { margin-left: 46px; }
+  .trip-map .home-pin[data-at='ss']::before { left: calc(50% - 47px); }
+  .trip-map .home-pin[data-at='ss']::after { left: calc(50% - 51px); }
+  .trip-map :focus-visible { outline: 3px solid var(--color-sail); outline-offset: -3px; }
+  @media (max-width: 639px) { .trip-map { margin-inline: -16px; } }
+  @media (min-width: 640px) { .trip-map { height: 460px; border-radius: 22px; } }
+  @media (min-width: 901px) { .trip-map .home-map-controls { right: 20px; bottom: auto; } }
+
+  /* ============================== Dòng thời gian ============================== */
+  .trip-day { display: grid; gap: 24px; }
+  .trip-photo { order: -1; }
+  .trip-stop { --t: 62px; --gap: 32px; position: relative; display: grid; grid-template-columns: var(--t) minmax(0, 1fr); column-gap: var(--gap); padding-bottom: 28px; }
+  .trip-stop:last-child { padding-bottom: 0; }
+  .trip-stop::before { content: ''; position: absolute; left: calc(var(--t) + var(--gap) / 2 - 1px); top: 14px; bottom: -14px; width: 2px; background: var(--color-line-strong); }
+  .trip-stop:last-child::before { display: none; }
+  .trip-stop::after { content: ''; position: absolute; left: calc(var(--t) + var(--gap) / 2 - 6px); top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--color-teal); }
+  .trip-stop[data-place='true']::after { background: var(--color-teal); }
+  .trip-time { font-size: 19px; font-weight: 700; line-height: 28px; color: var(--color-navy); font-variant-numeric: tabular-nums; }
+  @media (min-width: 640px) {
+    .trip-stop { --t: 78px; --gap: 44px; padding-bottom: 32px; }
+    .trip-time { font-size: 24px; }
+  }
+  @media (min-width: 768px) {
+    .trip-day[data-photo='true'] { grid-template-columns: minmax(0, 1fr) clamp(210px, 38%, 344px); gap: clamp(28px, 4vw, 52px); }
+    .trip-photo { order: 0; position: sticky; top: 164px; align-self: start; }
+    .trip-photo .home-tilt { aspect-ratio: 4/5; }
+  }
+  /* Hai ảnh xếp chồng lệch nhau khi lịch trình không có ảnh theo ngày */
+  @media (min-width: 768px) {
+    .trip-photo[data-stack='true'] .home-tilt { width: 84%; }
+    .trip-photo[data-stack='true'] .home-tilt + .home-tilt { width: 72%; aspect-ratio: 1; margin: -34% 0 0 28%; border: 5px solid #fff; }
+  }
+  @media (max-width: 767px) {
+    .trip-photo[data-stack='true'] { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .trip-photo[data-stack='true'] .home-tilt { aspect-ratio: 4/5; }
+  }
+
+  /* ============================== Cabin ============================== */
+  .trip-cabin { display: grid; gap: 20px; }
+  .trip-cabin .home-tilt { aspect-ratio: 4/3; }
+  @media (min-width: 640px) { .trip-cabin { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: clamp(24px, 3vw, 40px); } }
+  .trip-cabin[data-out='true'] .home-tilt-img { filter: grayscale(1); opacity: 0.55; }
+}

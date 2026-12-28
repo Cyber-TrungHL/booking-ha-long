@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Info, MapPin, Minus, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -99,6 +99,7 @@ export function DetailHeading({
 /* ---------------- Thanh mục lục dính ---------------- */
 export function SectionNav({ items }: { items: { id: string; label: string }[] }) {
   const [active, setActive] = useState(items[0]?.id);
+  const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const els = items.map((i) => document.getElementById(i.id)).filter((e): e is HTMLElement => !!e);
     const seen = new Map<string, boolean>();
@@ -113,9 +114,15 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
   }, [items]);
+  // Màn hẹp: kéo thanh ngang theo mục đang đọc
+  useEffect(() => {
+    const ul = list.current;
+    const on = ul?.querySelector<HTMLElement>('[aria-current]');
+    if (ul && on) ul.scrollTo({ left: on.offsetLeft - ul.offsetLeft - (ul.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [active]);
   return (
     <nav aria-label="Mục lục trang" className="sticky top-[68px] z-30 -mx-4 border-b border-line bg-white/95 px-4 backdrop-blur lg:top-20 sm:mx-0 sm:px-0">
-      <ul className="no-scrollbar flex gap-6 overflow-x-auto">
+      <ul ref={list} className="no-scrollbar flex gap-6 overflow-x-auto">
         {items.map((i) => (
           <li key={i.id} className="shrink-0">
             <a
@@ -134,7 +141,7 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
 
 export function Section({ id, title, children, className, action }: { id?: string; title: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section id={id} className={cn('scroll-mt-[140px] border-b border-line py-10 last:border-b-0 lg:py-14', className)} aria-labelledby={id ? `${id}-title` : undefined}>
+    <section id={id} className={cn('scroll-mt-7 border-b border-line py-10 last:border-b-0 lg:py-14', className)} aria-labelledby={id ? `${id}-title` : undefined}>
       <div className="mb-6 flex items-end justify-between gap-4">
         <h2 id={id ? `${id}-title` : undefined} className="font-serif text-[27px] font-medium leading-[1.15] lg:text-[34px]">
           {title}
@@ -238,7 +245,7 @@ export function PriceLines({ breakdown, compact }: { breakdown: PriceBreakdown; 
         <dt className="font-semibold text-navy">Tổng cộng</dt>
         <dd className="text-[20px] font-bold text-navy tabular-nums">{formatVND(breakdown.total)}</dd>
       </div>
-      <p className="text-right text-[12.5px] text-subtle">Đã gồm thuế VAT và phí dịch vụ</p>
+      <p className="text-right text-[14px] text-muted">Đã gồm thuế VAT và phí dịch vụ</p>
     </dl>
   );
 }
@@ -246,11 +253,11 @@ export function PriceLines({ breakdown, compact }: { breakdown: PriceBreakdown; 
 /** Thanh đặt chỗ dính đáy màn hình trên mobile. */
 export function MobileBookingBar({ price, sub, cta, onClick, disabled }: { price: ReactNode; sub: ReactNode; cta: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 py-3 shadow-[0_-6px_20px_rgb(17_45_56/0.06)] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_20px_rgb(17_45_56/0.06)] lg:hidden">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="text-[18px] font-bold text-navy tabular-nums">{price}</div>
-          <div className="truncate text-[12.5px] text-muted">{sub}</div>
+          <div className="truncate text-[14px] text-muted">{sub}</div>
         </div>
         <button type="button" onClick={onClick} disabled={disabled} className="inline-flex h-12 shrink-0 items-center rounded-button bg-sail px-6 text-[15px] font-semibold text-white hover:bg-sail-hover disabled:opacity-50">
           {cta}

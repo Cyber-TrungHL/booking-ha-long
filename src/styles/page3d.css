@@ -39,6 +39,8 @@
 
   /* ============================== Thẻ nghiêng ============================== */
   .card3d { position: relative; perspective: 1100px; }
+  .card3d .home-tilt { z-index: 1; pointer-events: none; }
+  .card3d .home-tilt a { pointer-events: auto; }
   .card3d:hover .home-tilt { box-shadow: 0 40px 46px -30px rgb(17 45 56 / 0.75); }
 
   .home-pin.home-pin-own { background: var(--color-sail); color: #fff; }

@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState, type ComponentType } from 'react';
+import { lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -115,11 +115,20 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 function ScrollManager() {
   const { pathname, hash } = useLocation();
   const nav = useNavigationType();
+  const last = useRef<string | null>(null);
+  const stop = useRef(() => {});
   useEffect(() => {
+    // Bộ lọc và ngày chọn ghi vào phần ?… của địa chỉ, làm `nav` đổi mà vẫn ở trang cũ: không được cuộn lại
+    if (last.current === pathname + hash) return;
+    last.current = pathname + hash;
+    stop.current();
     if (nav === 'POP') return;
     if (hash) {
-      const t = window.setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 150);
-      return () => window.clearTimeout(t);
+      // Nội dung phía trên còn đang tải sẽ đẩy mục cần tới đi chỗ khác: canh lại vài lần, thôi ngay khi khách tự cuộn
+      const timers = [150, 700, 1500].map((ms) => window.setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), ms));
+      stop.current = () => timers.forEach((t) => window.clearTimeout(t));
+      for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(e, stop.current, { once: true, passive: true });
+      return;
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname, hash, nav]);

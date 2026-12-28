@@ -83,7 +83,7 @@ export function CriteriaBar({ mode, roomsLabel, className, dateLabel = 'Ngày s�
   return (
     <div className={cn('flex flex-col', dock ? 'dock gap-1 p-2 sm:flex-row sm:items-center' : 'gap-2', !stacked && !dock && 'sm:flex-row', className)}>
       {mode === 'range' ? (
-        <Slot dock={dock} align={stacked ? 'end' : 'start'} icon={CalendarDays} label="Nhận phòng – Trả phòng" grow title="Chọn ngày" value={c.checkIn ? `${formatDate(c.checkIn)} – ${c.checkOut ? formatDate(c.checkOut) : '…'}${nights ? ` · ${nights} đêm` : ''}` : 'Chọn ngày để xem giá chính xác'}>
+        <Slot dock={dock} align={stacked ? 'end' : 'start'} icon={CalendarDays} label="Nhận phòng – Trả phòng" grow title="Chọn ngày" value={c.checkIn ? `${formatDate(c.checkIn)} – ${c.checkOut ? formatDate(c.checkOut) : '…'}${nights ? `, ${nights} đêm` : ''}` : 'Chọn ngày để xem giá chính xác'}>
           {(close) => (
             <div className="md:w-[680px]">
               <RangeCalendar

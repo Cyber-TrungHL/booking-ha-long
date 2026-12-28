@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { ChevronDown, MapPin, UtensilsCrossed } from 'lucide-react';
 import { Img } from '@/components/media/Img';
-import type { ItineraryDay } from '@/types/models';
+import { useTilt } from '@/features/scene/useTilt';
+import type { ImageRef, ItineraryDay } from '@/types/models';
 import { cn } from '@/utils/format';
+import { splitDayTitle } from './tripText';
+import '@/styles/cruise.css';
 
 const MEAL: Record<string, string> = { breakfast: 'Bữa sáng', brunch: 'Brunch', lunch: 'Bữa trưa', dinner: 'Bữa tối', snack: 'Ăn nhẹ' };
 
-/** Lịch trình theo ngày dạng dòng thời gian; ngày đầu mở sẵn, các ngày sau gập lại trên mobile. */
-export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
+/**
+ * Lịch trình theo ngày dạng dòng thời gian, mỗi ngày gập lại được.
+ * `photos`: ảnh dùng cho ngày không có ảnh riêng (tối đa 2, xếp chồng).
+ */
+export function ItineraryTimeline({ days, photos }: { days: ItineraryDay[]; photos?: ImageRef[] }) {
   const [open, setOpen] = useState<Set<number>>(() => new Set(days.map((_, i) => i)));
   const toggle = (i: number) =>
     setOpen((s) => {
@@ -17,61 +23,88 @@ export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
       return n;
     });
   return (
-    <ol className="space-y-4">
+    <ol className="space-y-12 lg:space-y-16">
       {days.map((d, i) => {
         const isOpen = open.has(i);
+        const [label, title] = splitDayTitle(d.title);
+        const pics = d.image ? [d.image] : days.length === 1 ? (photos ?? []).slice(0, 2) : [];
         return (
-          <li key={d.title} className="overflow-hidden rounded-card border border-line bg-white">
+          <li key={d.title}>
             <h3>
-              <button type="button" onClick={() => toggle(i)} aria-expanded={isOpen} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-ivory sm:px-5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-[14px] font-semibold text-white">{days.length > 1 ? i + 1 : <MapPin className="size-4" aria-hidden />}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold text-navy">{d.title}</span>
+              <button type="button" onClick={() => toggle(i)} aria-expanded={isOpen} className="group flex w-full items-start justify-between gap-5 text-left">
+                <span className="min-w-0">
+                  {label && <span className="block text-[16px] font-bold text-teal">{label}</span>}
+                  <span className="mt-0.5 block font-serif text-[23px] font-medium leading-[1.25] text-navy lg:text-[28px]">{title}</span>
                   {d.meals.length > 0 && (
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
-                      <UtensilsCrossed className="size-3.5" aria-hidden />
-                      {d.meals.join(' · ')}
+                    <span className="mt-2 flex items-center gap-2 text-[15px] font-normal tracking-normal text-muted">
+                      <UtensilsCrossed className="size-4 shrink-0" aria-hidden />
+                      {d.meals.join(', ')}
                     </span>
                   )}
                 </span>
-                <ChevronDown className={cn('size-5 shrink-0 text-muted transition-transform', isOpen && 'rotate-180')} aria-hidden />
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mist text-teal transition-colors group-hover:bg-teal group-hover:text-white">
+                  <ChevronDown className={cn('size-5 transition-transform', isOpen && 'rotate-180')} aria-hidden />
+                </span>
               </button>
             </h3>
             {isOpen && (
-              <div className={cn('grid gap-6 border-t border-line px-4 py-5 sm:px-5', d.image && 'md:grid-cols-[1fr_220px]')}>
-                <ol className="relative">
-                  {d.stops.map((s, k) => (
-                    <li key={s.time + s.title} className="relative grid grid-cols-[52px_1fr] gap-3 pb-5 last:pb-0">
-                      <span className="pt-0.5 text-[13.5px] font-semibold tabular-nums text-teal">{s.time}</span>
-                      <div className="relative border-l border-line pl-5">
-                        <span className={cn('absolute -left-[5px] top-[7px] size-[9px] rounded-full', k === 0 ? 'bg-teal' : 'border-2 border-teal bg-white')} aria-hidden />
-                        <p className="text-[15px] font-medium text-navy">{s.title}</p>
-                        {s.description && <p className="mt-0.5 text-[14px] leading-relaxed text-muted">{s.description}</p>}
-                        <p className="mt-1 flex flex-wrap gap-x-3 text-[12.5px] text-subtle">
-                          {s.place && (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="size-3.5" aria-hidden />
-                              {s.place}
-                            </span>
-                          )}
-                          {s.meal && <span className="font-medium text-gold-700">{MEAL[s.meal]}</span>}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                {d.image && (
-                  <figure className="hidden md:block">
-                    <Img src={d.image.src} alt={d.image.alt} sizes="220px" className="aspect-[4/5] w-full rounded-[12px]" />
-                    {d.image.caption && <figcaption className="mt-1.5 text-[12px] text-subtle">{d.image.caption}</figcaption>}
-                  </figure>
-                )}
-                {d.note && <p className="text-[13.5px] text-muted md:col-span-2">{d.note}</p>}
+              <div className="trip-day mt-7 lg:mt-9" data-photo={pics.length > 0}>
+                <div>
+                  <ol>
+                    {d.stops.map((s) => {
+                      // Tên hoạt động đã nói rõ bữa ăn thì không lặp lại nhãn
+                      const meal = s.meal && !s.title.toLowerCase().includes(MEAL[s.meal].toLowerCase()) ? MEAL[s.meal] : null;
+                      return (
+                        <li key={s.time + s.title} className="trip-stop" data-place={!!s.place}>
+                          <span className="trip-time">{s.time}</span>
+                          <div>
+                            <p className="text-[17px] font-bold leading-[28px] text-navy">{s.title}</p>
+                            {s.description && <p className="mt-1 text-[16px] leading-relaxed text-ink">{s.description}</p>}
+                            {(s.place || meal) && (
+                              <p className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-muted">
+                                {s.place && (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <MapPin className="size-4 shrink-0" aria-hidden />
+                                    {s.place}
+                                  </span>
+                                )}
+                                {meal && (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <UtensilsCrossed className="size-4 shrink-0" aria-hidden />
+                                    {meal}
+                                  </span>
+                                )}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {d.note && <p className="mt-6 text-[15px] text-muted">{d.note}</p>}
+                </div>
+                {pics.length > 0 && <DayPhotos pics={pics} />}
               </div>
             )}
           </li>
         );
       })}
     </ol>
+  );
+}
+
+function DayPhotos({ pics }: { pics: ImageRef[] }) {
+  const tilt = useTilt();
+  const caption = pics.length === 1 ? pics[0].caption : undefined;
+  return (
+    <figure className="trip-photo card3d" data-stack={pics.length > 1} {...tilt}>
+      {pics.map((p) => (
+        // Khung dọc cắt từ ảnh ngang nên cần bản ảnh rộng gấp đôi khung
+        <div key={p.src} className="home-tilt">
+          <Img src={p.src} alt={p.alt} sizes={pics.length > 1 ? '(min-width: 768px) 560px, 80vw' : '(min-width: 768px) 700px, 110vw'} className="home-tilt-img" />
+        </div>
+      ))}
+      {caption && <figcaption className="mt-3 text-[14px] text-muted">{caption}</figcaption>}
+    </figure>
   );
 }

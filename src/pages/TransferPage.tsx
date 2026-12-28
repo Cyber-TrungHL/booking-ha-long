@@ -1,24 +1,32 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Briefcase, CalendarDays, Check, Clock, MapPin, Plane, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Briefcase, CalendarDays, Check, Plane, Search, ShieldCheck, Users } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive } from '@/hooks/useData';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
-import { Breadcrumb, Badge, EmptyState, FaqAccordion } from '@/components/ui/primitives';
+import { EmptyState, FaqAccordion } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/overlay';
 import { Counter } from '@/components/ui/form';
 import { DateCalendar } from '@/components/search/DatePicker';
 import { checkoutHref } from '@/features/detail/parts';
+import { isIllustrative } from '@/features/detail/Gallery';
+import { Heading, Segment } from '@/features/home/parts';
+import { BAY_SOURCE, BayCanvas } from '@/features/scene/BayCanvas';
+import { bayPoint } from '@/features/scene/bayGeo';
+import { PageHero } from '@/features/scene/PageHero';
+import { ReliefPhoto } from '@/features/scene/ReliefPhoto';
+import { useTilt } from '@/features/scene/useTilt';
 import { quoteRequest } from '@/services/bookingService';
 import { vehicleAvailability } from '@/services/inventoryService';
 import { TRANSFER_PLACES } from '@/data/defaults';
 import { CANCELLATION_LABEL } from '@/constants/labels';
-import type { BookingRequest } from '@/types/booking';
+import type { BookingRequest, Quote } from '@/types/booking';
 import type { TransferRoute, Vehicle } from '@/types/models';
 import { addDays, formatDate, nowHHmm, todayISO } from '@/utils/date';
 import { cn, formatVND } from '@/utils/format';
+import '@/styles/book.css';
 
 const TIMES = Array.from({ length: 40 }, (_, i) => {
   const m = 4 * 60 + i * 30;
@@ -100,27 +108,27 @@ export function TransferPage() {
 
   const match = data ? findRoute(data.routes, applied.from, applied.to) : null;
 
+  const map = useDropPoint(applied);
+
   return (
     <>
       <Seo title="Xe đưa đón Hà Nội, Nội Bài, Vân Đồn – Hạ Long" description="Đặt xe riêng 4–16 chỗ đưa đón sân bay, Hà Nội, Hải Phòng đi Bãi Cháy, Tuần Châu. Giá trọn gói theo chặng, tài xế đón tận nơi." jsonLd={breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: 'Xe đưa đón', path: '/xe-dua-don' }])} />
-      <section className="relative isolate overflow-hidden bg-navy">
-        <Img src="bai-chay-bridge" alt="" priority sizes="100vw" className="absolute inset-0 -z-10 size-full opacity-40" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy/70 via-navy/60 to-navy" />
-        <div className="container-page pb-10 pt-6 sm:pb-14 sm:pt-10">
-          <Breadcrumb light items={[{ label: 'Trang chủ', to: '/' }, { label: 'Xe đưa đón' }]} />
-          <h1 className="mt-4 max-w-2xl font-serif font-medium text-[34px] leading-tight text-white sm:text-[46px]">Xe riêng đưa đón tới Hạ Long</h1>
-          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-white/80">Giá trọn gói theo chặng đã gồm cầu đường, xăng xe và tài xế. Đón tận nơi tại sân bay, khách sạn hoặc bến tàu.</p>
-          <TransferForm draft={draft} setDraft={setDraft} places={places} destinations={destinations} onSubmit={submit} error={error} />
-        </div>
-      </section>
-
-      <div className="container-page pb-20 pt-10" id="ket-qua" style={{ scrollMarginTop: 96 }}>
-        {!data ? (
-          <div className="space-y-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="skeleton h-40 rounded-card" />
-            ))}
+      <PageHero
+        className="book-hero"
+        scene={
+          <div className="ride-photo">
+            <ReliefPhoto src="bai-chay-bridge-3" priority />
           </div>
+        }
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Xe đưa đón' }]}
+        title="Xe riêng đưa đón tới Hạ Long"
+        intro="Giá trọn gói theo chặng đã gồm cầu đường, xăng xe và tài xế. Đón tận nơi tại sân bay, khách sạn hoặc bến tàu."
+        dock={<TransferForm draft={draft} setDraft={setDraft} places={places} destinations={destinations} onSubmit={submit} error={error} />}
+      />
+
+      <div className="container-wide pb-20 pt-24 lg:pb-28" id="ket-qua" style={{ scrollMarginTop: 32 }}>
+        {!data ? (
+          <RowSkeleton />
         ) : !match ? (
           <EmptyState title="Chưa có tuyến cố định cho hai điểm này" description="Gửi yêu cầu, tư vấn viên sẽ báo giá xe riêng trong giờ làm việc." action={<Button asChild><Link to="/lien-he?chu-de=xe-dua-don">Gửi yêu cầu báo giá</Link></Button>} />
         ) : (
@@ -128,52 +136,59 @@ export function TransferPage() {
         )}
 
         {data && (
-          <section className="mt-16" aria-labelledby="routes-title">
-            <h2 id="routes-title" className="text-h3">
-              Tuyến phổ biến
-            </h2>
-            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {data.routes.map((r) => {
-                const min = Math.min(...Object.values(r.prices));
-                return (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = { ...draft, from: r.from, to: r.to };
-                        setDraft(next);
-                        setParams(toParams({ ...applied, from: r.from, to: r.to }), { replace: true });
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="flex w-full items-center justify-between gap-4 rounded-card border border-line bg-white p-4 text-left transition hover:border-line-strong hover:shadow-soft"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-semibold text-navy">
-                          {placeName(r.from)} → {placeName(r.to)}
+          <section className="mt-20 lg:mt-28" aria-labelledby="routes-title">
+            <Heading id="routes-title" title="Tuyến phổ biến" subtitle="Chọn một tuyến để xem giá từng loại xe. Giá tính theo xe, chưa gồm thuế và phí dịch vụ." />
+            <div className={cn('mt-8 grid items-start gap-x-14 gap-y-8 lg:mt-10', map && 'lg:grid-cols-2')}>
+              {map && (
+                <figure className="min-w-0 lg:sticky lg:top-[104px]">
+                  <div className="ride-map">
+                    <BayCanvas key={map.name} route={null} at={map.at} pin={map} />
+                  </div>
+                  <figcaption className="mt-3 text-[13px] leading-normal text-muted">{BAY_SOURCE}</figcaption>
+                </figure>
+              )}
+              <ul className="min-w-0 divide-y divide-line border-y border-line">
+                {data.routes.map((r) => {
+                  const min = Math.min(...Object.values(r.prices));
+                  const current = r.id === match?.route.id;
+                  return (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        aria-current={current || undefined}
+                        onClick={() => {
+                          const next = { ...draft, from: r.from, to: r.to };
+                          setDraft(next);
+                          setParams(toParams({ ...applied, from: r.from, to: r.to }), { replace: true });
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={cn('group flex w-full items-center justify-between gap-5 rounded-[12px] px-2 py-4 text-left transition-colors hover:bg-mist sm:px-4', current && 'bg-mist')}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-[17px] font-bold leading-snug text-navy">
+                            {placeName(r.from)} đến {placeName(r.to)}
+                          </span>
+                          <span className="mt-1 block text-[15px] text-muted">
+                            {r.distanceKm} km, {r.durationLabel.toLowerCase()}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block text-[13px] text-muted">
-                          {r.distanceKm} km · {r.durationLabel.replace('Khoảng ', '~')}
+                        <span className="flex shrink-0 items-center gap-3">
+                          <span className="tabular whitespace-nowrap text-[17px] font-bold text-navy">
+                            <span className="text-[15px] font-normal text-muted">từ</span> {formatVND(min)}
+                          </span>
+                          <ArrowRight className="size-[18px] text-teal transition-transform group-hover:translate-x-1 max-sm:hidden" aria-hidden />
                         </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-[12px] text-muted">từ</span>
-                        <span className="tabular text-[15px] font-semibold text-navy">{formatVND(min)}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </section>
         )}
 
-        <section className="mt-16 grid gap-10 lg:grid-cols-[1fr_1.2fr]" aria-labelledby="faq-title">
-          <div>
-            <h2 id="faq-title" className="text-h3">
-              Câu hỏi thường gặp
-            </h2>
-            <p className="mt-2 text-[15px] text-muted">Giá hiển thị là giá theo xe, không tính theo đầu người.</p>
-          </div>
+        <section className="mt-20 grid gap-x-14 gap-y-8 lg:mt-28 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="faq-title">
+          <Heading id="faq-title" title="Câu hỏi thường gặp" subtitle="Giá hiển thị là giá theo xe, không tính theo đầu người." className="content-start" />
           <FaqAccordion
             items={[
               { q: 'Giá đã gồm những gì?', a: 'Giá theo chặng đã gồm xăng xe, phí cầu đường, bến bãi và tài xế. Thuế VAT và phí dịch vụ hiển thị riêng ở bước thanh toán.' },
@@ -185,6 +200,32 @@ export function TransferPage() {
         </section>
       </div>
     </>
+  );
+}
+
+/** Đầu Hạ Long của tuyến đang chọn, để ghim lên bản đồ vịnh. Khu vực trùng mã với điểm đón trả. */
+function useDropPoint(c: Criteria) {
+  const areas = useLive(() => db.areas.toArray(), []);
+  return useMemo(() => {
+    for (const id of [c.to, c.from]) {
+      const area = areas?.find((a) => a.slug === id);
+      const at = area && bayPoint(area.location);
+      if (at) return { name: placeName(id), at };
+    }
+    return null;
+  }, [areas, c.to, c.from]);
+}
+
+function RowSkeleton() {
+  return (
+    <div className="space-y-10" aria-busy="true" aria-label="Đang tải">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="grid gap-6 lg:grid-cols-[400px_1fr] lg:gap-10">
+          <div className="skeleton aspect-[8/5] rounded-[18px]" />
+          <div className="skeleton h-36 rounded-[18px]" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -206,91 +247,87 @@ function TransferForm({
   const [open, setOpen] = useState<'' | 'date' | 'rdate' | 'pax'>('');
   const set = (patch: Partial<Criteria>) => setDraft({ ...draft, ...patch });
   const minTime = draft.date === todayISO() ? nowHHmm() : '';
-  const cell = 'flex min-h-[64px] w-full flex-col justify-center rounded-input border border-line bg-white px-4 text-left';
   return (
     <form
-      className="mt-8 rounded-banner bg-white p-4 shadow-float sm:p-5"
+      className="dock p-2 sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
       }}
     >
-      <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Loại chuyến">
-        {(
-          [
-            ['one_way', 'Một chiều'],
-            ['round_trip', 'Khứ hồi'],
-          ] as const
-        ).map(([v, l]) => (
-          <button key={v} type="button" role="radio" aria-checked={draft.trip === v} onClick={() => set({ trip: v })} className={cn('h-10 rounded-full px-4 text-[14px] font-medium', draft.trip === v ? 'bg-navy text-white' : 'bg-ivory text-navy hover:bg-sand')}>
-            {l}
-          </button>
-        ))}
+      <div className="mb-1.5 sm:w-fit">
+        <Segment label="Loại chuyến" value={draft.trip} onChange={(trip) => set({ trip })} items={[{ value: 'one_way', label: 'Một chiều' }, { value: 'round_trip', label: 'Khứ hồi' }]} />
       </div>
-      <div className="grid gap-3 lg:grid-cols-[1fr_auto_1fr_1.3fr_1fr_auto]">
-        <label className={cell}>
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Điểm đón</span>
-          <select
-            value={draft.from}
-            onChange={(e) => {
-              const from = e.target.value;
-              set({ from, to: from === draft.to ? draft.from : draft.to });
-            }}
-            className="-ml-1 mt-0.5 w-full bg-transparent text-[15.5px] font-semibold text-navy focus:outline-none"
-          >
-            {places.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => set({ from: draft.to, to: draft.from })} aria-label="Đổi chiều điểm đón và điểm đến" className="mx-auto grid size-11 place-items-center self-center rounded-full border border-line bg-white text-navy hover:bg-mist">
-          <ArrowLeftRight className="size-[18px] max-lg:rotate-90" aria-hidden />
-        </button>
-        <label className={cell}>
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Điểm đến</span>
-          <select value={draft.to} onChange={(e) => set({ to: e.target.value })} className="-ml-1 mt-0.5 w-full bg-transparent text-[15.5px] font-semibold text-navy focus:outline-none">
-            {!destinations.some((d) => d.id === draft.to) && <option value={draft.to}>{placeName(draft.to)} (chưa có tuyến)</option>}
-            {destinations.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className={cn('grid gap-3', draft.trip === 'round_trip' ? 'grid-cols-2' : 'grid-cols-1')}>
-          <DateTimeCell label="Ngày giờ đón" date={draft.date} time={draft.time} minTime={minTime} open={open === 'date'} onOpen={(v) => setOpen(v ? 'date' : '')} onDate={(d) => set({ date: d, rdate: draft.rdate < d ? addDays(d, 1) : draft.rdate })} onTime={(t) => set({ time: t })} />
-          {draft.trip === 'round_trip' && <DateTimeCell label="Chiều về" date={draft.rdate} time={draft.rtime} min={draft.date} open={open === 'rdate'} onOpen={(v) => setOpen(v ? 'rdate' : '')} onDate={(d) => set({ rdate: d })} onTime={(t) => set({ rtime: t })} />}
+      <div className="flex flex-col gap-x-2 xl:flex-row xl:items-center">
+        <div className="relative flex min-w-0 max-sm:flex-col sm:items-center xl:flex-[2]">
+          <label className={cn(CELL, LINE)}>
+            <span className={LABEL}>Điểm đón</span>
+            <select
+              value={draft.from}
+              onChange={(e) => {
+                const from = e.target.value;
+                set({ from, to: from === draft.to ? draft.from : draft.to });
+              }}
+              className={SELECT}
+            >
+              {places.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => set({ from: draft.to, to: draft.from })} aria-label="Đổi chiều điểm đón và điểm đến" className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-white text-navy hover:bg-mist max-sm:absolute max-sm:right-3 max-sm:top-1/2 max-sm:z-10 max-sm:-translate-y-1/2">
+            <ArrowLeftRight className="size-[18px] max-sm:rotate-90" aria-hidden />
+          </button>
+          <label className={cn(CELL, LINE)}>
+            <span className={LABEL}>Điểm đến</span>
+            <select value={draft.to} onChange={(e) => set({ to: e.target.value })} className={SELECT}>
+              {!destinations.some((d) => d.id === draft.to) && <option value={draft.to}>{placeName(draft.to)} (chưa có tuyến)</option>}
+              {destinations.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-        <Popover
-          open={open === 'pax'}
-          onOpenChange={(v) => setOpen(v ? 'pax' : '')}
-          align="end"
-          className="w-[300px]"
-          trigger={
-            <button type="button" className={cell}>
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Khách & hành lý</span>
-              <span className="mt-0.5 text-[15.5px] font-semibold text-navy">
-                {draft.pax} khách · {draft.bags} vali
-              </span>
-            </button>
-          }
-        >
-          <div className="space-y-4">
-            <Counter label="Hành khách" description="Gồm cả trẻ em" value={draft.pax} min={1} max={45} onChange={(v) => set({ pax: v })} />
-            <Counter label="Vali cỡ lớn" value={draft.bags} min={0} max={45} onChange={(v) => set({ bags: v })} />
-            <Button size="sm" block onClick={() => setOpen('')}>
-              Xong
-            </Button>
-          </div>
-        </Popover>
-        <Button type="submit" size="lg" className="h-16 lg:px-8">
+        <span className="hidden h-10 w-px shrink-0 bg-line xl:block" aria-hidden />
+        <div className={cn('flex min-w-0 max-sm:flex-col sm:items-center', draft.trip === 'round_trip' ? 'xl:flex-[3.1]' : 'xl:flex-[1.9]')}>
+          <DateTimeCell label="Ngày đón" date={draft.date} time={draft.time} minTime={minTime} open={open === 'date'} onOpen={(v) => setOpen(v ? 'date' : '')} onDate={(d) => set({ date: d, rdate: draft.rdate < d ? addDays(d, 1) : draft.rdate })} onTime={(t) => set({ time: t })} />
+          {draft.trip === 'round_trip' && DIVIDER}
+          {draft.trip === 'round_trip' && <DateTimeCell label="Ngày về" date={draft.rdate} time={draft.rtime} min={draft.date} open={open === 'rdate'} onOpen={(v) => setOpen(v ? 'rdate' : '')} onDate={(d) => set({ rdate: d })} onTime={(t) => set({ rtime: t })} />}
+          {DIVIDER}
+          <Popover
+            open={open === 'pax'}
+            onOpenChange={(v) => setOpen(v ? 'pax' : '')}
+            align="end"
+            className="w-[320px]"
+            trigger={
+              <button type="button" className={cn(CELL, 'sm:flex-[0.8]')}>
+                <span className={LABEL}>Khách và hành lý</span>
+                <span className="whitespace-nowrap text-[16px] font-bold text-navy">
+                  {draft.pax} khách, {draft.bags} vali
+                </span>
+              </button>
+            }
+          >
+            <div className="space-y-4">
+              <Counter label="Hành khách" description="Gồm cả trẻ em" value={draft.pax} min={1} max={45} onChange={(v) => set({ pax: v })} />
+              <Counter label="Vali cỡ lớn" value={draft.bags} min={0} max={45} onChange={(v) => set({ bags: v })} />
+              <Button block onClick={() => setOpen('')}>
+                Xong
+              </Button>
+            </div>
+          </Popover>
+        </div>
+        <Button type="submit" variant="cta" size="lg" className="mt-2 h-[58px] text-[16px] xl:mt-0 xl:px-7">
+          <Search aria-hidden />
           Tìm xe
         </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-3 text-[14px] text-danger">
+        <p role="alert" className="px-3 pb-2 pt-3 text-[15px] font-semibold text-danger">
           {error}
         </p>
       )}
@@ -298,17 +335,23 @@ function TransferForm({
   );
 }
 
+const CELL = 'flex min-h-[62px] min-w-0 flex-1 flex-col justify-center rounded-[12px] px-3.5 text-left transition-colors hover:bg-mist has-[select:focus-visible]:bg-mist has-[select:focus-visible]:ring-2 has-[select:focus-visible]:ring-sail';
+const LINE = 'max-sm:border-b max-sm:border-line max-sm:rounded-b-none';
+const DIVIDER = <span className="mx-1 hidden h-10 w-px shrink-0 bg-line sm:block" aria-hidden />;
+const LABEL = 'block text-[14px] font-medium text-muted';
+const SELECT = '-ml-1 w-full cursor-pointer truncate bg-transparent text-[16px] font-bold text-navy focus:outline-none max-sm:w-[calc(100%-56px)]';
+
 function DateTimeCell({ label, date, time, min, minTime, open, onOpen, onDate, onTime }: { label: string; date: string; time: string; min?: string; minTime?: string; open: boolean; onOpen: (v: boolean) => void; onDate: (d: string) => void; onTime: (t: string) => void }) {
   return (
-    <div className="flex min-h-[64px] items-stretch rounded-input border border-line bg-white">
+    <div className={cn('flex min-w-0 flex-1 items-stretch', LINE)}>
       <Popover
         open={open}
         onOpenChange={onOpen}
         trigger={
-          <button type="button" className="flex min-w-0 flex-1 flex-col justify-center px-4 text-left">
-            <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">{label}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[15.5px] font-semibold text-navy">
-              <CalendarDays className="size-4 shrink-0 text-teal" aria-hidden />
+          <button type="button" className={cn(CELL, 'sm:flex-none')}>
+            <span className={LABEL}>{label}</span>
+            <span className="tabular flex items-center gap-2 text-[16px] font-bold text-navy">
+              <CalendarDays className="size-[17px] shrink-0 text-teal" aria-hidden />
               {formatDate(date)}
             </span>
           </button>
@@ -324,9 +367,11 @@ function DateTimeCell({ label, date, time, min, minTime, open, onOpen, onDate, o
           }}
         />
       </Popover>
-      <label className="flex items-center border-l border-line px-2">
-        <span className="sr-only">Giờ – {label}</span>
-        <select value={time} onChange={(e) => onTime(e.target.value)} className="h-full bg-transparent px-1 text-[15px] font-semibold text-navy tabular focus:outline-none">
+      <label className={cn(CELL, 'flex-none px-2')}>
+        <span className={LABEL}>
+          Giờ<span className="sr-only"> {label.toLowerCase()}</span>
+        </span>
+        <select value={time} onChange={(e) => onTime(e.target.value)} className="tabular -ml-1 cursor-pointer bg-transparent text-[16px] font-bold text-navy focus:outline-none">
           {TIMES.map((t) => (
             <option key={t} value={t} disabled={!!minTime && t <= minTime}>
               {t}
@@ -358,86 +403,97 @@ function Results({ c, route, reverse, vehicles }: { c: Criteria; route: Transfer
   const to = placeName(reverse ? route.from : route.to);
   return (
     <section aria-labelledby="res-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="res-title" className="text-h3">
-            {from} → {to}
-          </h2>
-          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[14.5px] text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4" aria-hidden />
-              {route.distanceKm} km · {route.durationLabel}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-4" aria-hidden />
-              Đón {formatDate(c.date)} lúc {c.time}
-              {c.trip === 'round_trip' && ` · về ${formatDate(c.rdate)} lúc ${c.rtime}`}
-            </span>
-          </p>
+      <Heading
+        id="res-title"
+        title={`${from} đến ${to}`}
+        subtitle={`${route.distanceKm} km, ${route.durationLabel.toLowerCase()}. Đón ${formatDate(c.date)} lúc ${c.time}${c.trip === 'round_trip' ? `, về ${formatDate(c.rdate)} lúc ${c.rtime}. Giá đã tính cả hai chiều.` : '. Giá một chiều.'}`}
+      />
+      {rows === undefined ? (
+        <div className="mt-10">
+          <RowSkeleton />
         </div>
-        <Badge tone="info">{c.trip === 'round_trip' ? 'Khứ hồi · giá 2 chiều' : 'Một chiều'}</Badge>
-      </div>
-      <ul className="mt-6 space-y-4">
-        {(rows ?? []).map(({ v, req, avail, quote }) => {
-          const tooSmall = c.pax > v.seats || c.bags > v.luggage;
-          const soldOut = avail < (c.trip === 'round_trip' && c.rdate === c.date ? 2 : 1);
-          const disabled = tooSmall || soldOut || !quote;
-          return (
-            <li key={v.id} className={cn('grid gap-4 rounded-card border bg-white p-4 sm:grid-cols-[220px_1fr_auto] sm:gap-6 sm:p-5', disabled ? 'border-line opacity-80' : 'border-line hover:shadow-soft')}>
-              <div className="relative aspect-[16/10] overflow-hidden rounded-[12px] bg-mist">
-                <Img src={v.images[0]?.src} alt={v.images[0]?.alt ?? v.name} sizes="220px" className="absolute inset-0 size-full" />
-                <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-medium text-muted">Ảnh minh hoạ</span>
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-[18px] font-semibold text-navy">{v.name}</h3>
-                <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="size-4" aria-hidden />
-                    Tối đa {v.seats} khách
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Briefcase className="size-4" aria-hidden />
-                    {v.luggage} vali
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="size-4" aria-hidden />
-                    {CANCELLATION_LABEL[v.cancellationPolicy]}
-                  </span>
-                </p>
-                <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px] text-ink">
-                  {v.amenities.map((a) => (
-                    <li key={a} className="inline-flex items-center gap-1.5">
-                      <Check className="size-3.5 text-success" aria-hidden />
-                      {a}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-[13px] text-muted">{v.policies.join(' · ')}</p>
-              </div>
-              <div className="flex flex-row items-end justify-between gap-3 border-t border-line pt-4 sm:min-w-[190px] sm:flex-col sm:items-end sm:border-0 sm:pt-0">
-                <div className="sm:text-right">
-                  <p className="tabular text-[22px] font-semibold text-navy">{formatVND(route.prices[v.id] * (c.trip === 'round_trip' ? 2 : 1))}</p>
-                  <p className="text-[12.5px] text-muted">{quote ? `Tổng ${formatVND(quote.breakdown.total)} gồm thuế phí` : 'Giá theo xe'}</p>
-                  {!tooSmall && !soldOut && avail <= 2 && <p className="mt-1 text-[12.5px] font-medium text-promo">Chỉ còn {avail} xe</p>}
-                </div>
-                {tooSmall ? (
-                  <p className="max-w-[180px] text-right text-[13px] text-muted">Không đủ chỗ cho {c.pax} khách, {c.bags} vali</p>
-                ) : soldOut ? (
-                  <p className="text-[13px] font-medium text-danger">Đã kín lịch</p>
-                ) : (
-                  <Button disabled={disabled} onClick={() => quote && navigate(checkoutHref({ request: req, addons: [], seenTotal: quote.breakdown.total }))}>
-                    Chọn xe
-                  </Button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-4 flex items-center gap-2 text-[13.5px] text-muted">
-        <Plane className="size-4" aria-hidden />
+      ) : (
+        <ul className="mt-4 divide-y divide-line lg:mt-6">
+          {rows.map((r) => (
+            <VehicleRow key={r.v.id} c={c} {...r} price={route.prices[r.v.id] * (c.trip === 'round_trip' ? 2 : 1)} onPick={() => r.quote && navigate(checkoutHref({ request: r.req, addons: [], seenTotal: r.quote.breakdown.total }))} />
+          ))}
+        </ul>
+      )}
+      <p className="flex items-start gap-2.5 border-t border-line pt-6 text-[16px] text-muted">
+        <Plane className="mt-1 size-[18px] shrink-0 text-teal" aria-hidden />
         Đón sân bay: nhập số hiệu chuyến bay ở bước tiếp theo để tài xế theo dõi giờ hạ cánh.
       </p>
     </section>
+  );
+}
+
+function VehicleRow({ c, v, avail, quote, price, onPick }: { c: Criteria; v: Vehicle; avail: number; quote: Quote | null; price: number; onPick: () => void }) {
+  const tilt = useTilt();
+  const tooSmall = c.pax > v.seats || c.bags > v.luggage;
+  const soldOut = avail < (c.trip === 'round_trip' && c.rdate === c.date ? 2 : 1);
+  const off = tooSmall || soldOut;
+  return (
+    <li className="grid gap-x-10 gap-y-5 py-8 md:grid-cols-[minmax(0,340px)_1fr] lg:grid-cols-[minmax(0,400px)_1fr_230px] lg:py-10">
+      <div className={cn('card3d min-w-0 md:max-lg:row-span-2', off && 'opacity-60 grayscale')} {...tilt}>
+        <div className="home-tilt" style={{ aspectRatio: '8/5' }}>
+          <Img src={v.images[0]?.src} alt={v.images[0]?.alt ?? v.name} sizes="(min-width: 768px) 440px, 100vw" className="home-tilt-img" />
+          {v.images[0] && isIllustrative(v.images[0].src) && <span className="absolute bottom-3 left-3 rounded-[8px] bg-navy/75 px-2.5 py-1 text-[13px] text-white">Ảnh minh hoạ</span>}
+        </div>
+      </div>
+      <div className="min-w-0 lg:pt-1">
+        <h3 className="text-[22px] font-bold leading-tight lg:text-[25px]">{v.name}</h3>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[16px] font-semibold text-navy">
+          <li className="inline-flex items-center gap-2">
+            <Users className="size-5 text-teal" strokeWidth={1.7} aria-hidden />
+            Tối đa {v.seats} khách
+          </li>
+          <li className="inline-flex items-center gap-2">
+            <Briefcase className="size-5 text-teal" strokeWidth={1.7} aria-hidden />
+            {v.luggage} vali
+          </li>
+          <li className="inline-flex items-center gap-2">
+            <ShieldCheck className="size-5 text-teal" strokeWidth={1.7} aria-hidden />
+            {CANCELLATION_LABEL[v.cancellationPolicy]}
+          </li>
+        </ul>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-[16px]" aria-label="Có sẵn trên xe">
+          {v.amenities.map((a) => (
+            <li key={a} className="inline-flex items-center gap-2">
+              <Check className="size-4 text-success" aria-hidden />
+              {a}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 max-w-[38em] text-[15px] leading-relaxed text-muted">{v.policies.join('. ')}.</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 md:max-lg:col-start-2 lg:items-end lg:pt-1 lg:text-right">
+        <div>
+          <p className="tabular text-[28px] font-bold leading-tight text-navy">{formatVND(quote ? quote.breakdown.total : price)}</p>
+          <p className="mt-1 text-[15px] leading-normal text-muted">
+            {quote ? (
+              <>
+                Đã gồm thuế, phí
+                <br />
+                Giá xe {formatVND(price)}
+              </>
+            ) : (
+              'Giá theo xe'
+            )}
+          </p>
+          {!off && avail <= 2 && <p className="mt-1.5 text-[15px] font-semibold text-danger">Chỉ còn {avail} xe</p>}
+        </div>
+        {tooSmall ? (
+          <p className="text-[16px] font-semibold text-navy">
+            Không đủ chỗ cho {c.pax} khách, {c.bags} vali
+          </p>
+        ) : soldOut ? (
+          <p className="text-[16px] font-semibold text-danger">Đã kín lịch</p>
+        ) : (
+          <Button variant="cta" size="lg" disabled={!quote} onClick={onPick} aria-label={`Chọn xe: ${v.name}`} className="w-full text-[16px] sm:max-md:w-auto lg:w-[190px]">
+            Chọn xe
+          </Button>
+        )}
+      </div>
+    </li>
   );
 }

@@ -29,7 +29,7 @@ export function MobileMenu({ open, onOpenChange, items }: { open: boolean; onOpe
                 </Link>
                 {it.columns.map((c) => (
                   <div key={c.title} className="mt-3">
-                    <p className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-subtle">{c.title}</p>
+                    <p className="mb-1 text-[14px] font-semibold text-muted">{c.title}</p>
                     <div className="flex flex-wrap gap-2">
                       {c.links.map((l) => (
                         <Link key={l.to} to={l.to} className="rounded-full border border-line px-3.5 py-2 text-[14px] text-ink">

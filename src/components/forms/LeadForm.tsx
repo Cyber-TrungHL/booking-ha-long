@@ -28,6 +28,9 @@ type Values = z.infer<typeof schema>;
 
 export const LEAD_TOPICS = ['Lên lịch trình trọn gói', 'Du thuyền', 'Khách sạn / villa', 'Tour & vé', 'Xe đưa đón', 'Đoàn công ty / sự kiện', 'Hỗ trợ đơn hàng', 'Hợp tác', 'Khác'];
 
+// Gửi xong form biến mất, đưa tiêu điểm tới lời xác nhận
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 /** Form yêu cầu tư vấn – lưu vào mục Liên hệ của quản trị, có trạng thái xử lý. */
 export function LeadForm({ source, refKind, refId, defaultTopic, tone = 'light', compact }: { source: 'contact' | 'consult' | 'product'; refKind?: ServiceKind; refId?: string; defaultTopic?: string; tone?: 'light' | 'dark'; compact?: boolean }) {
   const actor = useActor();
@@ -56,19 +59,18 @@ export function LeadForm({ source, refKind, refId, defaultTopic, tone = 'light',
   const dark = tone === 'dark';
   if (done)
     return (
-      <div className={cn('rounded-card p-6', dark ? 'bg-white/8 text-white' : 'bg-mist')} role="status">
-        <CheckCircle2 className={cn('size-8', dark ? 'text-gold' : 'text-success')} aria-hidden />
-        <p className={cn('mt-3 text-[18px] font-semibold', dark ? 'text-white' : 'text-navy')}>Đã nhận yêu cầu của bạn</p>
-        <p className={cn('mt-1 text-[14.5px]', dark ? 'text-white/75' : 'text-muted')}>Chuyên viên sẽ liên hệ trong giờ làm việc. Bạn có thể gửi thêm yêu cầu khác nếu cần.</p>
-        <Button variant={dark ? 'light' : 'outline'} className="mt-4" onClick={() => setDone(false)}>
+      <div ref={focusOnMount} tabIndex={-1} className="py-6 outline-none" role="status">
+        <CheckCircle2 className={cn('size-12', dark ? 'text-gold' : 'text-success')} strokeWidth={1.6} aria-hidden />
+        <p className={cn('mt-4 font-serif text-[26px] font-medium leading-tight', dark ? 'text-white' : 'text-navy')}>Đã nhận yêu cầu của bạn</p>
+        <p className={cn('mt-3 max-w-[30em] text-[16px] leading-relaxed', dark ? 'text-white/80' : 'text-muted')}>Chuyên viên sẽ liên hệ trong giờ làm việc. Bạn có thể gửi thêm yêu cầu khác nếu cần.</p>
+        <Button variant={dark ? 'light' : 'outline'} className="mt-6" onClick={() => setDone(false)}>
           Gửi yêu cầu khác
         </Button>
       </div>
     );
 
-  const labelCls = dark ? '[&_label]:text-white/85' : '';
   return (
-    <form onSubmit={onSubmit} noValidate className={cn('grid gap-4 sm:grid-cols-2', labelCls)}>
+    <form onSubmit={onSubmit} noValidate className={cn('grid gap-x-4 gap-y-5 sm:grid-cols-2 [&_input]:h-[52px] [&_input]:text-[16px] [&_label]:text-[15px] [&_select]:h-[52px] [&_select]:text-[16px] [&_textarea]:text-[16px]', dark && '[&_label]:text-white/85')}>
       <Field label="Họ và tên" required error={errors.fullName?.message}>
         {(a) => <Input {...a} autoComplete="name" {...register('fullName')} />}
       </Field>
@@ -99,8 +101,8 @@ export function LeadForm({ source, refKind, refId, defaultTopic, tone = 'light',
         {(a) => <Textarea {...a} rows={compact ? 3 : 4} placeholder="VD: Gia đình 4 người, 2 bé 6 và 9 tuổi, muốn ngủ 1 đêm trên du thuyền và 1 đêm resort gần biển…" {...register('message')} />}
       </Field>
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className={cn('text-[13px]', dark ? 'text-white/65' : 'text-muted')}>Thông tin chỉ dùng để tư vấn chuyến đi của bạn.</p>
-        <Button type="submit" variant={dark ? 'light' : source === 'consult' ? 'cta' : 'primary'} loading={pending} size="lg">
+        <p className={cn('text-[14px]', dark ? 'text-white/75' : 'text-muted')}>Thông tin chỉ dùng để tư vấn chuyến đi của bạn.</p>
+        <Button type="submit" variant={dark ? 'light' : 'cta'} loading={pending} size="lg" className="text-[16px]">
           Gửi yêu cầu tư vấn
         </Button>
       </div>

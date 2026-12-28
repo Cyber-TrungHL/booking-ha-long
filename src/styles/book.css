@@ -1,0 +1,46 @@
+/* Xe đưa đón, đặt dịch vụ, thanh toán */
+@layer components {
+  /* ============================== Đầu trang ============================== */
+  .ride-photo { position: absolute; inset: 0; }
+  @media (max-width: 1023px) {
+    /* Ô chọn chuyến cao nên ảnh chỉ chiếm phần trên, nhìn thấy cầu phía sau tiêu đề */
+    .ride-photo { bottom: auto; height: 440px; }
+    .ride-photo::after { content: ''; position: absolute; inset: 60% 0 0; background: linear-gradient(to bottom, transparent, var(--color-navy)); }
+    /* Chữ nằm giữa ảnh thay vì sát đáy nên lớp tối dồn vào vùng chữ */
+    .page-hero.book-hero .page-hero-veil { background: linear-gradient(to bottom, rgb(5 18 24 / 0.6), rgb(5 18 24 / 0.42) 80px, rgb(5 18 24 / 0.64) 240px); }
+    .page-hero.paid-hero .page-hero-veil { background: linear-gradient(to bottom, rgb(5 18 24 / 0.6), rgb(5 18 24 / 0.1) 110px, rgb(5 18 24 / 0.7) 280px); }
+    .page-hero.paid-hero .page-hero-body { padding-top: 190px; }
+  }
+  @media (min-width: 1024px) {
+    /* Khối trắng của các trang này cao, nút dừng chuyển động đưa lên góc trên để không bị che */
+    .page-hero.book-hero .page-hero-motion { top: 104px; bottom: auto; }
+  }
+
+  /* ============================== Bản đồ điểm trả khách ============================== */
+  .ride-map { position: relative; height: min(92vw, 420px); overflow: hidden; border-radius: 22px; background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  @media (min-width: 1024px) {
+    .ride-map { height: min(640px, calc(100svh - 180px)); }
+    .ride-map .home-map-controls { top: auto; right: 16px; bottom: 16px; display: flex; transform: none; }
+  }
+
+  /* ============================== Thẻ tóm tắt ============================== */
+  .book-card { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 14px 28px -20px rgb(17 45 56 / 0.4), 0 0 0 1px rgb(17 45 56 / 0.07); }
+  .book-card-photo { position: relative; height: clamp(150px, 27svh, 250px); background: var(--color-mist); }
+  @media (min-width: 1024px) {
+    .book-aside { position: sticky; top: 104px; }
+    .book-card { box-shadow: 0 34px 70px -34px rgb(17 45 56 / 0.42), 0 0 0 1px rgb(17 45 56 / 0.06); }
+  }
+
+  /* Thanh nút chính: máy tính nằm dưới biểu mẫu, điện thoại dính đáy màn hình cho tới hết trang */
+  @media (max-width: 1023px) {
+    .book-bar {
+      position: sticky; bottom: 0; z-index: 30; margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: #fff; box-shadow: 0 -1px 0 var(--color-line), 0 -10px 24px -12px rgb(17 45 56 / 0.18);
+    }
+    /* Ô đang nhập không bị thanh dính đáy che khi chuyển bằng bàn phím */
+    .book-form :is(input, textarea, button, a) { scroll-margin-bottom: 110px; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .book-bar { margin-inline: -24px; padding-inline: 24px; }
+  }
+}

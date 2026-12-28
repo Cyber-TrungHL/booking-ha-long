@@ -1,0 +1,77 @@
+/* Trang khu vực, giới thiệu, cẩm nang */
+@layer components {
+  /* ============================== Khu vực: bản đồ vịnh làm đầu trang ============================== */
+  /* Nền trùng màu sương của bản đồ để mép địa hình tan vào chân trời */
+  .place-hero { background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  /* Ảnh khu vực hiện trong lúc bản đồ tải, và ở lại nếu máy không chạy được 3D */
+  .place-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .place-hero:has(.home-canvas[data-live='true']) .place-cover { opacity: 0; transition: opacity 0.4s 0.6s; }
+  .place-hero .home-map-controls { z-index: 1; }
+  .place-hero:not(:has(.home-canvas[data-live='true'])) :is(.home-pin, .home-map-controls), .place-hero:not(:has(.home-canvas[data-live='true'])) + .place-source { visibility: hidden; }
+  .place-hero > div:has(> .home-pin) { mask-image: linear-gradient(transparent 62px, #000 100px); }
+  .place-hero .page-hero-veil {
+    background: linear-gradient(to bottom, rgb(5 18 24 / 0.8), rgb(5 18 24 / 0.6) 68px, transparent 140px), linear-gradient(to top, rgb(6 22 29 / 0.94), rgb(6 22 29 / 0.72) 30%, transparent 58%);
+  }
+  /* Chữ nằm trên bản đồ nhưng không chặn thao tác kéo, chỉ nút và liên kết nhận bấm */
+  .place-hero .page-hero-body { pointer-events: none; }
+  .place-hero .page-hero-body a, .place-hero .page-hero-body button { pointer-events: auto; }
+  .place-chip {
+    display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 11px;
+    background: rgb(9 29 37 / 0.72); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .place-chip:hover { background: #fff; color: var(--color-navy); }
+  .place-source { position: relative; padding: 10px 16px 0; font-size: 13px; line-height: 1.45; color: var(--color-muted); }
+  @media (min-width: 640px) { .place-source { padding-inline: 24px; } }
+  @media (max-width: 900px) {
+    .place-hero .home-map-controls { right: 16px; top: 132px; bottom: auto; display: grid; }
+  }
+  @media (min-width: 901px) {
+    .place-hero .page-hero-veil {
+      background: linear-gradient(to bottom, rgb(5 18 24 / 0.8), rgb(5 18 24 / 0.6) 76px, transparent 136px), linear-gradient(to right, rgb(6 22 29 / 0.88), rgb(6 22 29 / 0.62) 30%, transparent 58%);
+    }
+    .place-hero .page-hero-text { max-width: min(46%, 620px); }
+    .place-hero .place-nav { width: max-content; max-width: min(860px, 88vw); }
+    .place-source { position: absolute; z-index: 6; right: 96px; bottom: 14px; padding: 5px 11px; border-radius: 8px; color: #fff; background: rgb(9 29 37 / 0.72); }
+  }
+
+  /* ============================== Ảnh lớn tràn mép + chữ ============================== */
+  .place-split { position: relative; }
+  .place-split-photo { position: relative; aspect-ratio: 5/4; overflow: hidden; background: var(--color-mist); }
+  .place-split-text { padding-top: 26px; }
+  @media (min-width: 640px) and (max-width: 1023px) { .place-split-photo { aspect-ratio: 16/9; } }
+  @media (min-width: 1024px) {
+    .place-split { display: grid; align-items: center; min-height: clamp(520px, 76svh, 760px); }
+    .place-split-photo { position: absolute; inset-block: 0; right: 0; width: 57%; aspect-ratio: auto; border-radius: 28px 0 0 28px; }
+    .place-split[data-side='left'] .place-split-photo { right: auto; left: 0; border-radius: 0 28px 28px 0; }
+    .place-split-text { width: 36%; padding-block: 40px; }
+    .place-split[data-side='left'] .place-split-text { margin-left: auto; }
+  }
+
+  /* ============================== Cẩm nang ============================== */
+  .journal-cover[data-size='page'] { min-height: clamp(500px, 68svh, 700px); }
+  .journal-lead .page-hero-title { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.3; letter-spacing: 0; }
+  .journal-cover-title { color: #fff; font-family: var(--font-serif); font-weight: 500; font-size: clamp(31px, 4vw, 58px); line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
+  .journal-cover .page-hero-body { padding-bottom: clamp(64px, 6vw, 84px); }
+  .article-hero .page-hero-title { font-size: clamp(31px, 4vw, 58px); line-height: 1.12; }
+  .article-hero .page-hero-text { max-width: 880px; }
+
+  /* Cột đọc khoảng 68 ký tự */
+  .article-body { max-width: 640px; font-size: 18px; line-height: 1.75; color: var(--color-ink); }
+  .article-body > * { margin: 0 0 1.15em; }
+  .article-body > p:first-child { font-size: 1.17em; line-height: 1.6; color: var(--color-navy); }
+  .article-body h2, .article-body h3 { scroll-margin-top: 16px; color: var(--color-navy); }
+  .article-body h2 { margin: 1.9em 0 0.6em; font-family: var(--font-serif); font-size: clamp(26px, 2.2vw, 32px); font-weight: 500; line-height: 1.22; }
+  .article-body h3 { margin: 1.6em 0 0.5em; font-size: 21px; font-weight: 700; }
+  .article-body strong { color: var(--color-navy); font-weight: 700; }
+  .article-body ul, .article-body ol { padding-left: 1.25em; }
+  .article-body ul { list-style: disc; }
+  .article-body ol { list-style: decimal; }
+  .article-body li { margin: 0.45em 0; padding-left: 0.2em; }
+  .article-body li::marker { color: var(--color-teal); }
+  .article-body blockquote { margin: 1.7em 0; font-family: var(--font-serif); font-size: clamp(21px, 1.8vw, 25px); font-style: italic; line-height: 1.5; color: var(--color-teal); }
+  .article-body a { color: var(--color-teal); text-decoration: underline; text-underline-offset: 3px; }
+  .article-body figure { margin: 2em 0; }
+  .article-body figcaption { margin-top: 0.7em; font-size: 14px; line-height: 1.5; color: var(--color-muted); }
+  @media (min-width: 1280px) { .article-body figure { margin-right: -180px; } }
+}

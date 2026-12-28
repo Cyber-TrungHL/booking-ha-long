@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import '@/styles/info.css';
 import { Seo } from '@/components/seo/Seo';
-import { Img } from '@/components/media/Img';
 import { Button } from '@/components/ui/button';
+import { PageHero } from '@/features/scene/PageHero';
 
 const SUGGEST = [
   { to: '/du-thuyen', label: 'Du thuyền trên vịnh' },
@@ -13,30 +14,27 @@ const SUGGEST = [
 
 export default function NotFoundPage() {
   return (
-    <section className="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-24">
+    <>
       <Seo title="Không tìm thấy trang" noindex />
-      <div>
-        <p className="eyebrow">Lỗi 404</p>
-        <h1 className="text-h1 mt-3">Trang bạn tìm đã trôi ra giữa vịnh</h1>
-        <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-muted">Đường dẫn có thể đã thay đổi hoặc dịch vụ không còn mở bán. Bạn có thể quay lại trang chủ hoặc chọn một gợi ý bên dưới.</p>
-        <div className="mt-7">
-          <Button asChild size="lg">
-            <Link to="/">Về trang chủ</Link>
-          </Button>
-        </div>
-        <ul className="mt-8 grid gap-2 sm:grid-cols-2">
+      <PageHero
+        className="lost-hero"
+        photo="cruise-mist"
+        title="Trang bạn tìm đã trôi ra giữa vịnh"
+        intro="Lỗi 404: đường dẫn có thể đã thay đổi hoặc dịch vụ không còn mở bán. Bạn có thể quay lại trang chủ hoặc chọn một gợi ý bên dưới."
+      >
+        <Button asChild size="lg" variant="light" className="mt-7">
+          <Link to="/">Về trang chủ</Link>
+        </Button>
+        <ul className="mt-8 grid gap-x-8 border-t border-white/25 pt-3 sm:grid-cols-2">
           {SUGGEST.map((s) => (
             <li key={s.to}>
-              <Link to={s.to} className="flex items-center justify-between rounded-button border border-line bg-white px-4 py-3 text-[15px] font-medium text-navy hover:border-teal hover:text-teal">
-                {s.label} <ArrowRight className="size-4" />
+              <Link to={s.to} className="group flex min-h-12 items-center justify-between text-[17px] font-semibold text-white hover:underline">
+                {s.label} <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
-      </div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-banner">
-        <Img src="cruise-mist" alt="Thuyền buồm trong sương trên vịnh Hạ Long" sizes="(min-width:1024px) 45vw, 100vw" className="absolute inset-0 size-full" />
-      </div>
-    </section>
+      </PageHero>
+    </>
   );
 }

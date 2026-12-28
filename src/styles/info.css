@@ -1,0 +1,90 @@
+/* Ưu đãi, liên hệ, hỗ trợ, trang 404. Phần khung chung (page-hero, dock, home-tilt) nằm ở page3d.css và home3d.css. */
+@layer components {
+  /* ============================== Ưu đãi ============================== */
+  .offer-grid { display: grid; gap: clamp(20px, 2.2vw, 32px); }
+  .offer-card { display: flex; min-width: 0; }
+  .offer-card.card3d > .home-tilt { pointer-events: auto; display: flex; flex: 1; min-width: 0; aspect-ratio: auto; min-height: 420px; border-radius: var(--radius-banner); background: var(--color-navy); color: #fff; }
+  .offer-veil { position: absolute; inset: 0; background: linear-gradient(to top, rgb(6 22 29 / 0.94), rgb(6 22 29 / 0.76) 48%, rgb(6 22 29 / 0.66) 76%, rgb(6 22 29 / 0.06)); }
+  .offer-body { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 22px; width: 100%; padding: clamp(22px, 2.6vw, 40px); }
+  .offer-lead, .offer-deal { display: block; }
+  .offer-lead { font-family: var(--font-sans); font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: 0; }
+  .offer-deal { margin-top: 6px; font-family: var(--font-serif); font-weight: 500; font-size: clamp(36px, 3.3vw, 48px); line-height: 1.08; letter-spacing: -0.015em; }
+  .offer-dong { font-family: var(--font-sans); font-size: 0.74em; font-weight: 600; }
+  .offer-card[data-size='wide'] .offer-deal, .offer-card[data-size='featured'] .offer-deal { font-size: clamp(42px, 5vw, 72px); }
+  .offer-card:has(a:focus-visible) .home-tilt { box-shadow: 0 0 0 3px var(--color-sail); }
+  .offer-card a:focus-visible { outline: none; }
+  .offer-card button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @media (min-width: 1024px) {
+    .offer-card { grid-column: span 6; }
+    .offer-card[data-size='wide'] { grid-column: 1 / -1; }
+    .offer-card[data-size='wide'] > .home-tilt { min-height: 520px; }
+    .offer-card[data-size='wide'] .offer-body { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 48px; }
+    /* Trang chủ: một ưu đãi lớn bên trái, các ưu đãi còn lại xếp chồng bên phải */
+    .offer-card[data-size='featured'] { grid-column: span 7; grid-row: span 2; }
+    .offer-card[data-size='featured'] ~ .offer-card { grid-column: span 5; }
+    .offer-card[data-size='featured'] ~ .offer-card > .home-tilt { min-height: 300px; }
+    .offer-card[data-size='featured'] ~ .offer-card .offer-veil { background: linear-gradient(to top, rgb(6 22 29 / 0.94), rgb(6 22 29 / 0.72) 55%, rgb(6 22 29 / 0.6) 84%, rgb(6 22 29 / 0.42)); }
+    .offer-card[data-size='wide'] .offer-veil, .offer-card[data-size='featured'] .offer-veil { background: linear-gradient(to top, rgb(6 22 29 / 0.94), rgb(6 22 29 / 0.62) 42%, rgb(6 22 29 / 0.06) 88%); }
+    .offer-card[data-size='featured'] ~ .offer-card:last-child:nth-child(2) { grid-row: span 2; }
+    .offer-card[data-size='featured']:only-child { grid-column: 1 / -1; min-height: 520px; }
+    .offer-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  }
+
+  .offer-dock { display: grid; gap: 18px; padding: 20px; }
+  .offer-dock dt { font-size: 14px; color: var(--color-muted); }
+  .offer-dock dd { margin-top: 4px; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--color-navy); }
+  @media (min-width: 768px) {
+    .offer-dock { display: inline-flex; align-items: center; gap: 40px; padding: 20px 22px 20px 28px; }
+  }
+
+  /* Ảnh trời sáng: phủ tối thêm phía chữ để chữ trắng đủ tương phản */
+  .offer-hero .page-hero-veil, .lost-hero .page-hero-veil {
+    background: linear-gradient(to bottom, rgb(5 18 24 / 0.6), transparent 170px), linear-gradient(to top, rgb(6 22 29 / 0.88), rgb(6 22 29 / 0.5) 38%, transparent 82%), linear-gradient(to right, rgb(6 22 29 / 0.78), rgb(6 22 29 / 0.6) 36%, transparent 74%);
+  }
+  @media (max-width: 767px) {
+    .offer-hero .page-hero-veil, .lost-hero .page-hero-veil { background: linear-gradient(to bottom, rgb(5 18 24 / 0.6), transparent 150px), linear-gradient(to top, rgb(6 22 29 / 0.9), rgb(6 22 29 / 0.74) 50%, rgb(6 22 29 / 0.6) 68%, transparent 92%); }
+  }
+  .offer-hero .offer-lead { font-size: max(0.42em, 18px); line-height: 1.3; }
+  .offer-hero .offer-deal { font-size: 1.18em; }
+
+  /* ============================== Liên hệ ============================== */
+  .contact-way { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 22px 12px 14px; border-radius: 16px; color: #fff; transition: background-color 0.2s; }
+  .contact-way[data-main='true'] { background: var(--color-teal); }
+  .contact-way[data-main='true']:hover { background: var(--color-teal-hover); }
+  .contact-way[data-main='false'] { background: rgb(9 29 37 / 0.72); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34); }
+  .contact-way[data-main='false']:hover { background: rgb(9 29 37 / 0.92); }
+  .contact-open { position: relative; }
+  /* Chữ nằm cao trên ảnh sáng nên cần nền tối đều hơn các trang khác */
+  .contact-hero .page-hero-veil { background: linear-gradient(to bottom, rgb(5 18 24 / 0.66), rgb(6 22 29 / 0.5) 170px, rgb(6 22 29 / 0.82)); }
+  .contact-hero .page-hero-body { padding-bottom: 58px; }
+  .contact-form { position: relative; z-index: 6; align-self: start; margin-top: -28px; padding: 26px 18px; }
+  @media (min-width: 640px) { .contact-form { padding: 32px; } }
+  @media (min-width: 1024px) {
+    .contact-open { --h: clamp(560px, 78svh, 700px); --form: clamp(470px, 40vw, 560px); }
+    .contact-open .contact-hero { min-height: var(--h); }
+    .contact-hero .page-hero-veil { background: linear-gradient(to bottom, rgb(5 18 24 / 0.6), transparent 170px), linear-gradient(to top, rgb(6 22 29 / 0.9), rgb(6 22 29 / 0.62) 46%, transparent 86%), linear-gradient(to right, rgb(6 22 29 / 0.5), transparent 62%); }
+    .contact-open .page-hero-text { max-width: calc(100% - var(--form) - 48px); }
+    .contact-open .page-hero-motion { bottom: auto; top: 104px; right: calc(max(24px, (100% - 1376px) / 2) + var(--form) + 28px); }
+    .contact-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--form); gap: 0 56px; }
+    .contact-form { grid-area: 1 / 2; margin-top: calc(132px - var(--h)); }
+    .contact-info { grid-area: 1 / 1; }
+  }
+  .contact-map.home-map, .contact-map .home-map-view { min-height: 0; height: auto; max-height: none; }
+  .contact-map .home-map-view { height: clamp(400px, 58svh, 520px); }
+  @media (min-width: 901px) { .contact-map .home-map-view { height: clamp(480px, 74svh, 720px); } }
+
+  /* ============================== Hỗ trợ ============================== */
+  .help-search { position: relative; max-width: 760px; }
+  .help-search input { width: 100%; height: 76px; padding: 0 60px 0 62px; border-radius: 18px; background: transparent; font-size: 18px; color: var(--color-ink); }
+  .help-search input::placeholder { color: var(--color-muted); }
+  .help-search input:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 0; border-radius: 18px; }
+  @media (max-width: 639px) {
+    .help-search input { height: 66px; padding: 0 52px; font-size: 16px; }
+  }
+
+  /* ============================== Trang 404 ============================== */
+  .lost-hero.page-hero { min-height: 100svh; }
+  @media (max-width: 1023px) {
+    .lost-hero.page-hero { min-height: calc(100svh - 58px - env(safe-area-inset-bottom)); }
+  }
+}

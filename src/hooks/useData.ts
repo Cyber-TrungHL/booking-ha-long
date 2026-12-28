@@ -92,13 +92,13 @@ export function useMediaQuery(query: string): boolean {
   return match;
 }
 
-/** Đã cuộn qua phần mở đầu (phần tử gắn data-hero). Trang không có phần mở đầu thì tính theo ngưỡng px. */
-export function usePastHero(threshold: number): boolean {
+/** Đã cuộn qua phần mở đầu (phần tử gắn data-hero). Trang không có phần mở đầu, hoặc `early`, thì tính theo ngưỡng px. */
+export function usePastHero(threshold: number, early = false): boolean {
   const [s, setS] = useState(false);
   useEffect(() => {
     const on = () => {
       const hero = document.querySelector<HTMLElement>('[data-hero]');
-      setS(window.scrollY > (hero ? hero.offsetHeight - 90 : threshold));
+      setS(window.scrollY > (hero && !early ? hero.offsetHeight - 90 : threshold));
     };
     on();
     window.addEventListener('scroll', on, { passive: true });
@@ -107,8 +107,26 @@ export function usePastHero(threshold: number): boolean {
       window.removeEventListener('scroll', on);
       window.removeEventListener('resize', on);
     };
-  }, [threshold]);
+  }, [threshold, early]);
   return s;
+}
+
+/** Đang đọc xuống: true khi khách cuộn xuống, về false khi cuộn ngược lên hoặc tới cuối trang. */
+export function useReadingDown(): boolean {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let y = window.scrollY;
+    const on = () => {
+      const now = window.scrollY;
+      const end = now + window.innerHeight > document.documentElement.scrollHeight - 120;
+      if (end) setDown(false);
+      else if (Math.abs(now - y) > 6) setDown(now > y);
+      y = now;
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return down;
 }
 
 /** Hành động async có trạng thái loading + toast lỗi nghiệp vụ. */

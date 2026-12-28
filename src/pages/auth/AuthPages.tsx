@@ -1,15 +1,15 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Eye, EyeOff, KeyRound, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Seo } from '@/components/seo/Seo';
-import { Img } from '@/components/media/Img';
-import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/form';
+import { AuthShell, FormError } from '@/features/account/AuthShell';
+import { PasswordInput } from '@/features/account/PasswordInput';
 import { login, passwordIssues, registerCustomer, registerPartner, requestPasswordReset, resetPassword, verifyResetCode, type SessionUser } from '@/services/authService';
 import { syncLocalFavorites } from '@/services/favoriteService';
 import { useAuthStore } from '@/stores/authStore';
@@ -17,53 +17,7 @@ import { useLocalFavorites } from '@/stores/favoriteStore';
 import { useSettings } from '@/hooks/useData';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, VERTICAL_LABEL } from '@/constants/labels';
 import type { Vertical } from '@/types/models';
-
-/* ---------------- Khung trang xác thực ---------------- */
-function AuthShell({ title, subtitle, children, image = 'bay-golden', wide }: { title: string; subtitle?: ReactNode; children: ReactNode; image?: string; wide?: boolean }) {
-  return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="relative hidden overflow-hidden bg-navy lg:block">
-        <Img src={image} alt="" priority sizes="50vw" className="absolute inset-0 size-full opacity-80" />
-        <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/30 to-transparent" />
-        <div className="absolute inset-x-12 bottom-12 text-white">
-          <p className="font-serif font-medium text-[34px] leading-tight">Khám phá kỳ quan,
-            <br />
-            tận hưởng từng khoảnh khắc</p>
-          <p className="mt-3 max-w-md text-white/75">Du thuyền, khách sạn, villa và trải nghiệm trên vịnh Hạ Long – giá minh bạch, hỗ trợ bởi người địa phương.</p>
-        </div>
-      </div>
-      <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
-        <div className="flex items-center justify-between">
-          <Link to="/" aria-label="Booking Hạ Long – trang chủ">
-            <Logo />
-          </Link>
-          <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-muted hover:text-navy">
-            <ArrowLeft className="size-4" aria-hidden />
-            Trang chủ
-          </Link>
-        </div>
-        <main id="main" className={`mx-auto flex w-full flex-1 flex-col justify-center py-10 ${wide ? 'max-w-[560px]' : 'max-w-[420px]'}`}>
-          <h1 className="text-h2">{title}</h1>
-          {subtitle && <p className="mt-2 text-[15px] text-muted">{subtitle}</p>}
-          <div className="mt-8">{children}</div>
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function PasswordInput(props: InputHTMLAttributes<HTMLInputElement> & { inputRef?: Ref<HTMLInputElement> }) {
-  const [show, setShow] = useState(false);
-  const { inputRef, ...rest } = props;
-  return (
-    <div className="relative">
-      <Input {...rest} ref={inputRef} type={show ? 'text' : 'password'} className="pr-12" />
-      <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-navy" aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
-        {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-      </button>
-    </div>
-  );
-}
+import { cn } from '@/utils/format';
 
 /** Đường dẫn sau đăng nhập: theo tham số ?tiep (chỉ đường dẫn nội bộ) hoặc theo vai trò. */
 function useAfterLogin() {
@@ -106,33 +60,29 @@ export function LoginPage() {
   return (
     <AuthShell title="Đăng nhập" subtitle={<>Chưa có tài khoản? <Link to="/dang-ky" className="font-semibold text-teal hover:underline">Đăng ký miễn phí</Link></>}>
       <Seo title="Đăng nhập" noindex />
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Email hoặc số điện thoại" error={formState.errors.identifier?.message}>
           {(p) => <Input {...p} {...register('identifier')} autoComplete="username" />}
         </Field>
         <Field label="Mật khẩu" error={formState.errors.password?.message}>
           {(p) => <PasswordInput {...p} name={pwd.name} onChange={pwd.onChange} onBlur={pwd.onBlur} inputRef={pwd.ref} autoComplete="current-password" />}
         </Field>
-        <div className="flex items-center justify-between">
-          <Checkbox checked={watch('remember')} onChange={(v) => setValue('remember', v)} label="Ghi nhớ đăng nhập" />
-          <Link to="/quen-mat-khau" className="text-[14px] font-medium text-teal hover:underline">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Checkbox checked={watch('remember')} onChange={(v) => setValue('remember', v)} label="Ghi nhớ đăng nhập" className="py-2.5" />
+          <Link to="/quen-mat-khau" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-teal hover:underline">
             Quên mật khẩu?
           </Link>
         </div>
-        {error && (
-          <p role="alert" className="rounded-[10px] bg-danger-50 px-3.5 py-2.5 text-[14px] text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" variant="cta" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
           Đăng nhập
         </Button>
       </form>
       {settings.demoMode && (
-        <div className="mt-8 rounded-card border border-dashed border-line-strong bg-ivory p-4 text-[13.5px]">
+        <div className="mt-8 rounded-[18px] bg-ivory p-5 text-[15px]">
           <p className="font-semibold text-navy">Tài khoản trình diễn (dữ liệu mẫu)</p>
           <p className="mt-0.5 text-muted">Mật khẩu chung: {DEMO_PASSWORD}. Bấm để điền nhanh.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3.5 flex flex-wrap gap-2">
             {DEMO_ACCOUNTS.map((a) => (
               <button
                 key={a.email}
@@ -141,7 +91,7 @@ export function LoginPage() {
                   setValue('identifier', a.email);
                   setValue('password', DEMO_PASSWORD);
                 }}
-                className="h-9 rounded-full border border-line bg-white px-3 text-[13px] font-medium text-navy hover:border-teal"
+                className="h-11 rounded-full border border-line-strong bg-white px-4 text-[15px] font-semibold text-navy hover:border-teal hover:text-teal"
               >
                 {a.label}
               </button>
@@ -188,13 +138,13 @@ export function RegisterPage() {
     }
   });
   return (
-    <AuthShell title="Tạo tài khoản" subtitle={<>Đã có tài khoản? <Link to="/dang-nhap" className="font-semibold text-teal hover:underline">Đăng nhập</Link></>} image="lan-ha-boats">
+    <AuthShell title="Tạo tài khoản" subtitle={<>Đã có tài khoản? <Link to="/dang-nhap" className="font-semibold text-teal hover:underline">Đăng nhập</Link></>} photo="cruise-mist" position="70% 60%">
       <Seo title="Đăng ký tài khoản" noindex />
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Họ và tên" required error={formState.errors.fullName?.message}>
           {(p) => <Input {...p} {...register('fullName')} autoComplete="name" />}
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Email" required error={formState.errors.email?.message}>
             {(p) => <Input {...p} {...register('email')} type="email" autoComplete="email" />}
           </Field>
@@ -226,22 +176,18 @@ export function RegisterPage() {
             }
           />
           {formState.errors.agree && (
-            <p role="alert" className="text-[13px] text-danger">
+            <p role="alert" className="text-[14px] text-danger">
               {formState.errors.agree.message}
             </p>
           )}
         </div>
-        {error && (
-          <p role="alert" className="rounded-[10px] bg-danger-50 px-3.5 py-2.5 text-[14px] text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" variant="cta" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
           Tạo tài khoản
         </Button>
-        <p className="text-center text-[13px] text-muted">
+        <p className="text-center text-[15px] text-muted">
           Bạn là khách sạn, du thuyền hay đơn vị tour?{' '}
-          <Link to="/dang-ky-doi-tac" className="font-medium text-teal hover:underline">
+          <Link to="/dang-ky-doi-tac" className="inline-flex min-h-11 items-center font-semibold text-teal hover:underline">
             Đăng ký đối tác
           </Link>
         </p>
@@ -287,20 +233,20 @@ export function PartnerSignupPage() {
   });
   const e = formState.errors;
   return (
-    <AuthShell wide title="Trở thành đối tác" subtitle="Đưa khách sạn, du thuyền, tour hay xe của bạn tới khách du lịch Hạ Long. Hồ sơ được duyệt trước khi mở bán." image="bay-golden">
+    <AuthShell wide title="Trở thành đối tác" subtitle="Đưa khách sạn, du thuyền, tour hay xe của bạn tới khách du lịch Hạ Long. Hồ sơ được duyệt trước khi mở bán." photo="ti-top-view" position="62% 60%" headline="Cùng đón khách tới Hạ Long" line="Bán phòng, du thuyền, tour và xe đưa đón trên Booking Hạ Long.">
       <Seo title="Đăng ký đối tác" description="Đăng ký bán phòng, du thuyền, tour và xe đưa đón trên Booking Hạ Long." />
       {user && (
-        <p className="mb-6 rounded-[10px] bg-warning-50 px-3.5 py-2.5 text-[14px] text-ink">
+        <p className="mb-6 rounded-[12px] bg-warning-50 px-4 py-3 text-[15px] text-ink">
           Bạn đang đăng nhập bằng tài khoản khách hàng. Hồ sơ đối tác cần một email riêng cho doanh nghiệp.
         </p>
       )}
-      <form onSubmit={submit} noValidate className="space-y-6">
-        <fieldset className="space-y-4">
-          <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Cơ sở kinh doanh</legend>
+      <form onSubmit={submit} noValidate className="space-y-8">
+        <fieldset className="space-y-5">
+          <legend className="mb-4 text-[20px] font-bold text-navy">Cơ sở kinh doanh</legend>
           <Field label="Tên cơ sở / doanh nghiệp" required error={e.businessName?.message}>
             {(p) => <Input {...p} {...register('businessName')} autoComplete="organization" />}
           </Field>
-          <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-5 sm:grid-cols-[1.6fr_1fr]">
             <Field label="Địa chỉ" required error={e.address?.message}>
               {(p) => <Input {...p} {...register('address')} autoComplete="street-address" />}
             </Field>
@@ -309,21 +255,21 @@ export function PartnerSignupPage() {
             </Field>
           </div>
           <div>
-            <p className="mb-2 text-[14px] font-medium text-navy">
+            <p className="mb-2 text-[15px] font-medium text-navy">
               Nhóm dịch vụ <span className="text-danger">*</span>
             </p>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm dịch vụ">
               {PARTNER_VERTICALS.map((v) => {
                 const on = verticals.includes(v);
                 return (
-                  <button key={v} type="button" aria-pressed={on} onClick={() => setValue('verticals', on ? verticals.filter((x) => x !== v) : [...verticals, v], { shouldValidate: true })} className={`h-10 rounded-full border px-4 text-[14px] font-medium ${on ? 'border-teal bg-mist text-teal' : 'border-line bg-white text-navy hover:border-line-strong'}`}>
+                  <button key={v} type="button" aria-pressed={on} onClick={() => setValue('verticals', on ? verticals.filter((x) => x !== v) : [...verticals, v], { shouldValidate: true })} className={cn('h-11 rounded-full border px-4 text-[15px] font-semibold', on ? 'border-teal bg-teal text-white' : 'border-line-strong bg-white text-navy hover:border-teal')}>
                     {VERTICAL_LABEL[v]}
                   </button>
                 );
               })}
             </div>
             {e.verticals && (
-              <p role="alert" className="mt-1.5 text-[13px] text-danger">
+              <p role="alert" className="mt-1.5 text-[14px] text-danger">
                 {e.verticals.message}
               </p>
             )}
@@ -332,12 +278,12 @@ export function PartnerSignupPage() {
             {(p) => <Textarea {...p} {...register('description')} rows={3} />}
           </Field>
         </fieldset>
-        <fieldset className="space-y-4">
-          <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Người liên hệ & đăng nhập</legend>
+        <fieldset className="space-y-5">
+          <legend className="mb-4 text-[20px] font-bold text-navy">Người liên hệ & đăng nhập</legend>
           <Field label="Họ và tên" required error={e.fullName?.message}>
             {(p) => <Input {...p} {...register('fullName')} autoComplete="name" />}
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Email" required error={e.email?.message}>
               {(p) => <Input {...p} {...register('email')} type="email" autoComplete="email" />}
             </Field>
@@ -345,7 +291,7 @@ export function PartnerSignupPage() {
               {(p) => <Input {...p} {...register('phone')} type="tel" autoComplete="tel" />}
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Mật khẩu" required hint="Tối thiểu 8 ký tự, gồm chữ và số" error={e.password?.message}>
               {(p) => <PasswordInput {...p} name={pwd.name} onChange={pwd.onChange} onBlur={pwd.onBlur} inputRef={pwd.ref} autoComplete="new-password" />}
             </Field>
@@ -368,22 +314,18 @@ export function PartnerSignupPage() {
             }
           />
           {e.agree && (
-            <p role="alert" className="text-[13px] text-danger">
+            <p role="alert" className="text-[14px] text-danger">
               {e.agree.message}
             </p>
           )}
         </div>
-        {error && (
-          <p role="alert" className="rounded-[10px] bg-danger-50 px-3.5 py-2.5 text-[14px] text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" variant="cta" size="lg" block loading={formState.isSubmitting} disabled={formState.isSubmitting}>
           Gửi hồ sơ đối tác
         </Button>
-        <p className="text-center text-[13px] text-muted">
+        <p className="text-center text-[15px] text-muted">
           Đã có tài khoản đối tác?{' '}
-          <Link to="/dang-nhap?tiep=/doi-tac" className="font-medium text-teal hover:underline">
+          <Link to="/dang-nhap?tiep=/doi-tac" className="inline-flex min-h-11 items-center font-semibold text-teal hover:underline">
             Đăng nhập
           </Link>
         </p>
@@ -423,18 +365,17 @@ export function ForgotPasswordPage() {
     navigate('/xac-minh');
   };
   return (
-    <AuthShell title="Quên mật khẩu" subtitle="Nhập email hoặc số điện thoại đã đăng ký. Chúng tôi sẽ gửi mã xác minh 6 số để đặt lại mật khẩu.">
+    <AuthShell photo="bai-tu-long" position="80% 50%" title="Quên mật khẩu" subtitle="Nhập email hoặc số điện thoại đã đăng ký. Chúng tôi sẽ gửi mã xác minh 6 số để đặt lại mật khẩu.">
       <Seo title="Quên mật khẩu" noindex />
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Email hoặc số điện thoại" error={error ?? undefined}>
           {(p) => <Input {...p} value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" />}
         </Field>
-        <Button type="submit" size="lg" block loading={busy} disabled={busy}>
-          <KeyRound aria-hidden />
+        <Button type="submit" variant="cta" size="lg" block loading={busy} disabled={busy}>
           Gửi mã xác minh
         </Button>
-        <p className="text-center text-[14px]">
-          <Link to="/dang-nhap" className="font-medium text-teal hover:underline">
+        <p className="text-center text-[15px]">
+          <Link to="/dang-nhap" className="inline-flex min-h-11 items-center font-semibold text-teal hover:underline">
             Quay lại đăng nhập
           </Link>
         </p>
@@ -468,26 +409,26 @@ export function VerifyCodePage() {
     }
   };
   return (
-    <AuthShell title="Nhập mã xác minh" subtitle={`Nếu ${state.identifier} khớp với một tài khoản, mã 6 số đã được gửi tới đó. Mã có hiệu lực 15 phút.`}>
+    <AuthShell photo="bai-tu-long" position="80% 50%" title="Nhập mã xác minh" subtitle={`Nếu ${state.identifier} khớp với một tài khoản, mã 6 số đã được gửi tới đó. Mã có hiệu lực 15 phút.`}>
       <Seo title="Xác minh" noindex />
       {settings.demoMode && state.demoCode && (
-        <p className="mb-5 flex gap-2.5 rounded-[12px] bg-info-50 px-4 py-3 text-[14px] text-info">
+        <p className="mb-5 flex gap-2.5 rounded-[12px] bg-info-50 px-4 py-3 text-[15px] text-info">
           <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             Bản trình diễn chưa kết nối dịch vụ gửi email/SMS. Mã của bạn: <strong className="tabular tracking-widest">{state.demoCode}</strong>
           </span>
         </p>
       )}
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Mã xác minh" error={error ?? undefined}>
-          {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className="text-center tabular text-[22px] tracking-[0.5em]" placeholder="••••••" />}
+          {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className="text-center tabular !text-[24px] tracking-[0.5em]" placeholder="••••••" />}
         </Field>
-        <Button type="submit" size="lg" block loading={busy} disabled={busy}>
+        <Button type="submit" variant="cta" size="lg" block loading={busy} disabled={busy}>
           Xác minh
         </Button>
-        <p className="text-center text-[14px] text-muted">
+        <p className="text-center text-[15px] text-muted">
           Không nhận được mã?{' '}
-          <Link to="/quen-mat-khau" className="font-medium text-teal hover:underline">
+          <Link to="/quen-mat-khau" className="inline-flex min-h-11 items-center font-semibold text-teal hover:underline">
             Gửi lại
           </Link>
         </p>
@@ -498,7 +439,8 @@ export function VerifyCodePage() {
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
-  const state = readReset();
+  // Giữ giá trị lúc mở trang: lưu xong mã bị xoá, đọc lại sẽ bị đẩy về trang quên mật khẩu
+  const [state] = useState(readReset);
   const [pw, setPw] = useState('');
   const [cf, setCf] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -523,14 +465,14 @@ export function ResetPasswordPage() {
     }
   };
   return (
-    <AuthShell title="Đặt mật khẩu mới" subtitle="Mật khẩu tối thiểu 8 ký tự, gồm cả chữ và số.">
+    <AuthShell photo="bai-tu-long" position="80% 50%" title="Đặt mật khẩu mới" subtitle="Mật khẩu tối thiểu 8 ký tự, gồm cả chữ và số.">
       <Seo title="Đặt lại mật khẩu" noindex />
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Mật khẩu mới">{(p) => <PasswordInput {...p} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />}</Field>
         <Field label="Nhập lại mật khẩu mới" error={error ?? undefined}>
           {(p) => <PasswordInput {...p} value={cf} onChange={(e) => setCf(e.target.value)} autoComplete="new-password" />}
         </Field>
-        <Button type="submit" size="lg" block loading={busy} disabled={busy}>
+        <Button type="submit" variant="cta" size="lg" block loading={busy} disabled={busy}>
           Lưu mật khẩu
         </Button>
       </form>

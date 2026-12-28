@@ -1,21 +1,23 @@
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Clock, Copy, Landmark, Mail, Smartphone } from 'lucide-react';
+import { ArrowRight, ChevronDown, CreditCard, FileCheck2, Hotel, Landmark, Lock, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/hooks/useData';
 import { Seo } from '@/components/seo/Seo';
 import { Button } from '@/components/ui/button';
-import { RadioCard } from '@/components/ui/form';
-import { Tabs } from '@/components/ui/primitives';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { BookingSummaryCard, StatusTrio, SuccessMark, useBookingView, useCanView, useCountdown } from '@/features/booking/shared';
-import { claimBankTransfer, payOnline } from '@/services/bookingService';
+import { PAYMENT_STATE, SUPPLIER_STATE, SuccessMark, useBookingView, useCanView, useCountdown } from '@/features/booking/shared';
+import { isIllustrative } from '@/features/detail/Gallery';
+import { PageHero } from '@/features/scene/PageHero';
+import { claimBankTransfer, guestSummary, payOnline } from '@/services/bookingService';
 import type { BookingView } from '@/services/bookingResultService';
 import { useActor } from '@/stores/authStore';
-import { VERTICAL_PATH } from '@/constants/labels';
+import { PAYMENT_METHOD_LABEL, VERTICAL_PATH, type BadgeTone } from '@/constants/labels';
 import type { OnlineScenario } from '@/types/booking';
-import { formatDate } from '@/utils/date';
-import { formatVND } from '@/utils/format';
+import { formatDate, formatDateTime } from '@/utils/date';
+import { cn, formatVND } from '@/utils/format';
+import { Choice, CopyButton, Part, PriceTable, SummaryHead, SummaryPhoto } from './parts';
+import { tidy } from './text';
 
 export default function PaymentPage() {
   const { code = '' } = useParams();
@@ -42,104 +44,243 @@ function Payment({ view }: { view: BookingView }) {
   const b = view.booking;
   const cd = useCountdown(view.canPay && b.paidAmount === 0 ? b.holdExpiresAt : null);
   const head = b.status === 'Cancelled' && view.payment !== 'expired' && view.payment !== 'refund' ? { tone: 'danger' as const, title: 'Đơn đã huỷ', text: () => b.cancelReason ?? '' } : b.status === 'Rejected' ? { tone: 'danger' as const, title: 'Nhà cung cấp không nhận đơn', text: () => b.cancelReason ?? 'Nếu bạn đã thanh toán, tiền sẽ được hoàn đầy đủ.' } : HEAD[view.payment];
-  const productPath = `${VERTICAL_PATH[b.serviceSnapshot.vertical]}/${b.serviceSnapshot.slug}`;
+  const done = head.tone === 'success';
+  const ride = b.kind === 'transfer';
+  const detail = b.userId ? `/tai-khoan/don-hang/${b.id}` : `/tra-cuu-don-hang/${b.code}`;
+  // Đơn đã ổn hoặc đang chờ ngân hàng: ô thanh toán thu gọn để khách không trả nhầm lần hai
+  const payNow = view.payment === 'unpaid' || view.payment === 'failed';
+
+  const follow = (
+    <Part id="track-title" title="Theo dõi đơn của bạn">
+      <p className="max-w-[42em] text-[16px] leading-relaxed text-muted">
+        Lưu lại mã <strong className="text-navy">{b.code}</strong>. Bạn có thể tra cứu bất cứ lúc nào bằng mã đơn và email {b.guest.email} hoặc số điện thoại đã đặt.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        {!done && (
+          <Button asChild variant="secondary" size="lg">
+            <Link to={detail}>Xem chi tiết đơn</Link>
+          </Button>
+        )}
+        <Button asChild variant={done ? 'secondary' : 'ghost'} size="lg">
+          <Link to="/">Tiếp tục khám phá</Link>
+        </Button>
+      </div>
+    </Part>
+  );
 
   return (
     <>
       <Seo title={`Thanh toán đơn ${b.code}`} noindex />
-      <div className="container-page pb-20 pt-6 sm:pt-10">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px] xl:gap-12">
-          <div className="min-w-0 space-y-6">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <SuccessMark tone={head.tone} />
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-medium text-muted">
-                  Đơn <span className="font-semibold tabular-nums text-navy">{b.code}</span>
-                </p>
-                <h1 className="text-h2 mt-1" aria-live="polite">
-                  {head.title}
-                </h1>
-                <p className="mt-2 max-w-2xl text-[15px] text-muted">{head.text(view)}</p>
+      <p role="status" className="sr-only">
+        {head.title}
+      </p>
+
+      {done && (
+        <PageHero
+          className="book-hero paid-hero"
+          photo={ride ? 'bai-chay-bridge-3' : b.serviceSnapshot.image}
+          title={head.title}
+          intro={head.text(view)}
+          dock={
+            <div className="dock flex flex-col gap-x-10 gap-y-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:py-5">
+              <Fact label="Mã đơn">
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className="text-[26px] tracking-wide lg:text-[28px]">{b.code}</span>
+                  <CopyButton value={b.code} label="Mã đơn" />
+                </span>
+              </Fact>
+              <div className="flex gap-x-10 gap-y-4 max-sm:flex-wrap lg:flex-1">
+                <Fact label={b.paidAmount ? (view.due ? 'Đã đặt cọc' : 'Đã thanh toán') : 'Trả khi sử dụng'}>{formatVND(b.paidAmount || b.price.total)}</Fact>
+                <Fact label={b.kind === 'stay' ? 'Nhận phòng' : b.kind === 'transfer' ? 'Ngày đón' : 'Ngày sử dụng'}>
+                  {formatDate(b.startDate)}
+                  {b.time ? `, ${b.time}` : ''}
+                </Fact>
               </div>
-            </header>
-
-            {cd && (
-              <div className={`flex items-center gap-3 rounded-card px-4 py-3 ${cd.left < 5 * 60_000 ? 'bg-danger-50 text-danger' : 'bg-warning-50 text-[#6d3e04]'}`} role="timer" aria-live="off">
-                <Clock className="size-5 shrink-0" aria-hidden />
-                <p className="text-[14.5px]">
-                  Thời gian giữ chỗ còn <span className="font-bold tabular-nums">{cd.label}</span>. Sau thời gian này đơn sẽ tự huỷ nếu chưa thanh toán.
-                </p>
-              </div>
-            )}
-
-            <StatusTrio view={view} />
-
-            {view.canPay && <PayBox view={view} />}
-
-            {view.payment === 'expired' && (
-              <Button asChild size="lg">
-                <Link to={productPath}>Đặt lại {b.serviceSnapshot.name}</Link>
+              <Button asChild size="lg" className="text-[16px]">
+                <Link to={detail}>
+                  Xem chi tiết đơn <ArrowRight aria-hidden />
+                </Link>
               </Button>
+            </div>
+          }
+        >
+          {!ride && isIllustrative(b.serviceSnapshot.image) && <p className="mt-3 text-[13px] text-white/85">Ảnh minh hoạ</p>}
+        </PageHero>
+      )}
+
+      <div className={cn('container-wide pb-20 lg:pb-28', done ? 'pt-24 lg:pt-28' : 'pt-8 lg:pt-10')}>
+        <div className="grid items-start gap-x-14 gap-y-14 lg:grid-cols-[minmax(0,1fr)_410px] xl:grid-cols-[minmax(0,1fr)_450px] xl:gap-x-24">
+          <div className="min-w-0 space-y-14 lg:space-y-16">
+            {!done && (
+              <div>
+                {!payNow || view.payment === 'failed' ? (
+                  <div className="mb-5">
+                    <SuccessMark tone={head.tone} />
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[16px] text-muted">
+                  <span>
+                    Mã đơn <span className="font-bold tabular-nums tracking-wide text-navy">{b.code}</span>
+                  </span>
+                  <CopyButton value={b.code} label="Mã đơn" />
+                </div>
+                <h1 className="text-h1 mt-3">{head.title}</h1>
+                <p className="mt-3 max-w-[42em] text-[17px] leading-relaxed text-muted">{head.text(view)}</p>
+                {cd && !payNow && (
+                  <p className="mt-3 max-w-[42em] text-[17px] leading-relaxed text-navy" role="timer" aria-live="off">
+                    Giữ chỗ còn <strong className="tabular-nums text-teal">{cd.label}</strong>. Sau thời gian này đơn sẽ tự huỷ nếu chưa thanh toán.
+                  </p>
+                )}
+                {view.payment === 'expired' && (
+                  <Button asChild variant="cta" size="lg" className="mt-7 h-auto min-h-[56px] whitespace-normal py-3 text-[16px]">
+                    <Link to={`${VERTICAL_PATH[b.serviceSnapshot.vertical]}/${b.serviceSnapshot.slug}`}>Đặt lại {b.serviceSnapshot.name}</Link>
+                  </Button>
+                )}
+                {view.canPay && payNow && (
+                  <div className="mt-9">
+                    <PayBox view={view} cd={cd} />
+                  </div>
+                )}
+              </div>
             )}
 
-            <div className="rounded-card border border-line bg-ivory p-5 text-[14.5px]">
-              <p className="flex items-center gap-2 font-semibold text-navy">
-                <Mail className="size-4" aria-hidden />
-                Theo dõi đơn của bạn
-              </p>
-              <p className="mt-1 text-muted">
-                Lưu lại mã <strong className="text-navy">{b.code}</strong>. Bạn có thể tra cứu bất cứ lúc nào bằng mã đơn và email {b.guest.email} hoặc số điện thoại đã đặt.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <Button asChild variant="outline" size="sm">
-                  <Link to={b.userId ? `/tai-khoan/don-hang/${b.id}` : `/tra-cuu-don-hang/${b.code}`}>Xem chi tiết đơn</Link>
-                </Button>
-                <Button asChild variant="ghost" size="sm">
-                  <Link to="/">Tiếp tục khám phá</Link>
-                </Button>
-              </div>
-            </div>
+
+            {done && follow}
+            <OrderState view={view} />
+            {!done && follow}
+
+            {view.canPay && !payNow && (
+              <Later label={view.payment === 'pending' ? 'Thanh toán bằng cách khác' : b.paidAmount > 0 ? `Trả nốt phần còn lại ${formatVND(view.nextAmount)}` : `Thanh toán trước ${formatVND(view.nextAmount)}`}>
+                <PayBox view={view} cd={cd} />
+              </Later>
+            )}
           </div>
-          <BookingSummaryCard view={view} />
+          <OrderCard view={view} photo={!done || ride} />
         </div>
       </div>
     </>
   );
 }
 
-function CopyRow({ label, value, display }: { label: string; value: string; display?: string }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
-      <div className="min-w-0">
-        <p className="text-[12.5px] text-muted">{label}</p>
-        <p className="truncate font-semibold tabular-nums text-navy">{display ?? value}</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => navigator.clipboard.writeText(value).then(() => toast.success(`Đã sao chép ${label.toLowerCase()}`), () => toast.error('Không sao chép được'))}
-        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-button border border-line px-3 text-[13.5px] font-medium text-navy hover:border-teal hover:text-teal"
-        aria-label={`Sao chép ${label}`}
-      >
-        <Copy className="size-4" aria-hidden />
-        Sao chép
-      </button>
+    <div className="min-w-0">
+      <p className="text-[15px] font-medium text-muted">{label}</p>
+      <div className="mt-0.5 text-[19px] font-bold leading-tight tabular-nums text-navy lg:text-[21px]">{children}</div>
     </div>
   );
 }
 
-function PayBox({ view }: { view: BookingView }) {
+function Later({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="flex min-h-[60px] w-full items-center justify-between gap-4 border-y border-line py-4 text-left text-[17px] font-bold text-navy hover:text-teal">
+        {label}
+        <ChevronDown className={cn('size-5 shrink-0 text-teal transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      <div id={id} hidden={!open} className="pt-8">
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
+const TONE: Record<BadgeTone, string> = { neutral: 'text-navy', teal: 'text-teal', navy: 'text-navy', success: 'text-success', warning: 'text-warning', danger: 'text-danger', gold: 'text-gold-700', info: 'text-info' };
+
+/** Ba lớp trạng thái tách bạch: thanh toán, xác nhận nhà cung cấp, voucher. */
+function OrderState({ view }: { view: BookingView }) {
+  const b = view.booking;
+  const pay = PAYMENT_STATE[view.payment];
+  const sup = SUPPLIER_STATE[view.supplier];
+  const off = view.supplier === 'cancelled' || view.supplier === 'rejected';
+  const rows: { icon: typeof Hotel; title: string; value: string; tone: BadgeTone; sub: string }[] = [
+    { icon: CreditCard, title: 'Thanh toán', value: pay.label, tone: pay.tone, sub: b.paidAmount ? `Đã trả ${formatVND(b.paidAmount)} trên tổng ${formatVND(b.price.total)}` : view.payment === 'pay_later' ? 'Trả trực tiếp khi sử dụng dịch vụ' : PAYMENT_METHOD_LABEL[b.paymentMethod] },
+    { icon: Hotel, title: 'Nhà cung cấp', value: sup.label, tone: sup.tone, sub: b.serviceSnapshot.name },
+    { icon: FileCheck2, title: 'Voucher', value: view.voucherReady ? 'Đã phát hành' : off ? 'Không phát hành' : 'Chưa phát hành', tone: view.voucherReady ? 'success' : 'neutral', sub: view.voucherReady ? `Phát hành ${formatDateTime(b.voucherIssuedAt)}` : off ? 'Đơn không còn hiệu lực' : 'Phát hành khi đơn được xác nhận và thanh toán' },
+  ];
+  return (
+    <Part id="state-title" title="Tình trạng đơn">
+      <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-3">
+        {rows.map((r) => (
+          <li key={r.title} className="flex gap-4 sm:block">
+            <r.icon className="size-7 shrink-0 text-teal max-sm:mt-0.5" strokeWidth={1.6} aria-hidden />
+            <div className="min-w-0 sm:mt-3">
+              <p className="text-[15px] text-muted">{r.title}</p>
+              <p className={cn('mt-0.5 text-[17px] font-bold leading-snug', TONE[r.tone])}>{r.value}</p>
+              <p className="mt-1 text-[15px] leading-normal text-muted">{r.sub}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Part>
+  );
+}
+
+function OrderCard({ view, photo }: { view: BookingView; photo: boolean }) {
+  const b = view.booking;
+  const row = 'flex justify-between gap-5';
+  return (
+    <aside aria-label="Tóm tắt đơn" className="book-aside book-card min-w-0">
+      {photo && <SummaryPhoto src={b.serviceSnapshot.image} alt={b.serviceSnapshot.name} />}
+      <div className="p-5 sm:p-7">
+        <SummaryHead title={b.serviceSnapshot.name} option={b.serviceSnapshot.option} address={b.serviceSnapshot.address} />
+        <dl className="mt-5 space-y-2.5 text-[15px] [&_dd]:text-right [&_dd]:font-semibold [&_dd]:text-navy [&_dt]:shrink-0 [&_dt]:text-muted">
+          <div className={row}>
+            <dt>{b.kind === 'stay' ? 'Nhận và trả phòng' : 'Ngày sử dụng'}</dt>
+            <dd>
+              {formatDate(b.startDate)}
+              {b.time ? `, ${b.time}` : ''}
+              {b.endDate !== b.startDate ? ` – ${formatDate(b.endDate)}` : ''}
+            </dd>
+          </div>
+          <div className={row}>
+            <dt>Khách</dt>
+            <dd>{b.kind === 'transfer' ? `${b.adults} hành khách` : tidy(guestSummary({ adults: b.adults, childAges: b.childAges, seniors: b.seniors }))}</dd>
+          </div>
+          <div className={row}>
+            <dt>Người đặt</dt>
+            <dd className="min-w-0 break-words">
+              {b.guest.fullName}, {b.guest.phone}
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-5 border-t border-line pt-5">
+          <PriceTable breakdown={b.price} />
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function CopyRow({ label, value, display }: { label: string; value: string; display?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-line py-3.5">
+      <div className="min-w-0">
+        <p className="text-[15px] text-muted">{label}</p>
+        <p className="break-words text-[17px] font-bold tabular-nums text-navy">{display ?? value}</p>
+      </div>
+      <CopyButton value={value} label={label} />
+    </div>
+  );
+}
+
+function PayBox({ view, cd }: { view: BookingView; cd: ReturnType<typeof useCountdown> }) {
   const settings = useSettings();
   const actor = useActor();
   const b = view.booking;
   const bank = settings.bank;
   const bankReady = settings.paymentMethods.bank_transfer && !!(bank.accountNumber && bank.accountName && bank.bankName);
-  const onlineReady = settings.paymentMethods.online;
-  const tabs = [...(onlineReady ? [{ value: 'online' as const, label: 'Trực tuyến' }] : []), ...(bankReady ? [{ value: 'bank' as const, label: 'Chuyển khoản' }] : [])];
-  const [tab, setTab] = useState<'online' | 'bank'>(b.paymentMethod === 'bank_transfer' && bankReady ? 'bank' : tabs[0]?.value ?? 'online');
+  const methods = [...(settings.paymentMethods.online ? ['online' as const] : []), ...(bankReady ? ['bank' as const] : [])];
+  // Cấu hình ngân hàng nạp sau lần vẽ đầu nên suy ra lựa chọn mặc định thay vì chốt ngay
+  const [picked, setTab] = useState<'online' | 'bank' | null>(null);
+  const tab = picked && methods.includes(picked) ? picked : b.paymentMethod === 'bank_transfer' && bankReady ? 'bank' : (methods[0] ?? 'online');
   const [scenario, setScenario] = useState<OnlineScenario>('success');
   const [busy, setBusy] = useState(false);
   const amount = view.nextAmount;
   const content = b.code.replace('-', '');
+  const urgent = !!cd && cd.left < 5 * 60_000;
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -153,85 +294,105 @@ function PayBox({ view }: { view: BookingView }) {
     }
   };
 
-  if (!tabs.length)
+  if (!methods.length)
     return (
-      <div className="rounded-card border border-line bg-white p-5 text-[14.5px] text-muted">
+      <p className="max-w-[42em] text-[17px] leading-relaxed text-ink">
         Hiện chưa có phương thức thanh toán trực tuyến khả dụng. Vui lòng{' '}
-        <Link to="/lien-he" className="font-semibold text-teal underline">
+        <Link to="/lien-he" className="font-semibold text-teal underline underline-offset-[3px]">
           liên hệ
         </Link>{' '}
         để được hướng dẫn thanh toán đơn {b.code}.
-      </div>
+      </p>
     );
 
   return (
-    <section className="rounded-card border border-line bg-white p-5 sm:p-6" aria-labelledby="pay-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section aria-labelledby="pay-title">
+      <div className="flex flex-wrap items-end gap-x-14 gap-y-5">
         <div>
-          <h2 id="pay-title" className="text-[18px] font-semibold text-navy">
-            Thanh toán {b.paidAmount === 0 && b.paymentPlan === 'deposit' ? 'đặt cọc' : b.paidAmount > 0 ? 'phần còn lại' : ''}
+          <h2 id="pay-title" className="text-[17px] font-semibold text-muted">
+            Thanh toán {b.paidAmount === 0 && b.paymentPlan === 'deposit' ? 'đặt cọc' : b.paidAmount > 0 ? 'phần còn lại' : 'đơn này'}
           </h2>
-          <p className="text-[26px] font-bold tabular-nums text-teal">{formatVND(amount)}</p>
+          <p className="mt-1 text-[42px] font-bold leading-none tabular-nums text-navy lg:text-[60px]">{formatVND(amount)}</p>
         </div>
-        {tabs.length > 1 && <Tabs ariaLabel="Phương thức thanh toán" variant="pill" items={tabs} value={tab} onChange={setTab} />}
+        {cd && (
+          <div role="timer" aria-live="off">
+            <p className="text-[17px] font-semibold text-muted">Giữ chỗ còn</p>
+            <p className={cn('mt-1 text-[28px] font-bold leading-none tabular-nums lg:text-[36px]', urgent ? 'text-danger' : 'text-teal')}>{cd.label}</p>
+          </div>
+        )}
       </div>
+      {cd && <p className={cn('mt-4 text-[16px]', urgent ? 'font-semibold text-danger' : 'text-muted')}>Sau thời gian này đơn sẽ tự huỷ nếu chưa thanh toán.</p>}
+
+      {methods.length > 1 && (
+        <fieldset className="mt-10 grid gap-3 sm:grid-cols-2">
+          <legend className="mb-4 font-serif text-[25px] font-medium text-navy lg:text-[30px]">Bạn muốn trả bằng cách nào?</legend>
+          <Choice name="pay-method" checked={tab === 'online'} onChange={() => setTab('online')} icon={<Smartphone strokeWidth={1.7} />} title="Trực tuyến" description="Thẻ hoặc ví điện tử" />
+          <Choice name="pay-method" checked={tab === 'bank'} onChange={() => setTab('bank')} icon={<Landmark strokeWidth={1.7} />} title="Chuyển khoản" description={bank.bankName} />
+        </fieldset>
+      )}
 
       {tab === 'online' ? (
-        <div className="mt-5">
+        <div className="mt-8">
           {settings.demoMode && (
-            <p className="mb-4 rounded-[12px] bg-info-50 px-4 py-3 text-[13.5px] text-info">
-              <strong>Cổng thanh toán mô phỏng.</strong> Bản trình diễn không kết nối cổng thật và không trừ tiền. Chọn kết quả giao dịch để kiểm thử từng trạng thái của đơn.
-            </p>
+            <>
+              <p className="max-w-[46em] rounded-[16px] bg-info-50 px-5 py-4 text-[15px] leading-relaxed text-info">
+                <strong>Cổng thanh toán mô phỏng.</strong> Bản trình diễn không kết nối cổng thật và không trừ tiền. Chọn kết quả giao dịch để kiểm thử từng trạng thái của đơn.
+              </p>
+              <fieldset className="mt-6">
+                <legend className="mb-3 text-[16px] font-bold text-navy">Kết quả giao dịch mô phỏng</legend>
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+                  {(
+                    [
+                      ['success', 'Thành công'],
+                      ['failed', 'Thất bại'],
+                      ['pending', 'Chờ ngân hàng xử lý'],
+                      ['expired', 'Hết hạn phiên'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <Choice key={v} name="scenario" checked={scenario === v} onChange={() => setScenario(v)} title={l} className="gap-3 p-4 sm:p-4 [&_.font-bold]:text-[16px]" />
+                  ))}
+                </div>
+              </fieldset>
+            </>
           )}
-          {settings.demoMode ? (
-            <fieldset>
-              <legend className="mb-2 text-[14px] font-medium text-navy">Kết quả giao dịch mô phỏng</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ['success', 'Thành công'],
-                    ['failed', 'Thất bại'],
-                    ['pending', 'Chờ ngân hàng xử lý'],
-                    ['expired', 'Hết hạn phiên'],
-                  ] as const
-                ).map(([v, l]) => (
-                  <RadioCard key={v} name="scenario" checked={scenario === v} onChange={() => setScenario(v)} title={l} className="py-3" />
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-          <Button size="lg" block className="mt-5" loading={busy} disabled={busy} onClick={() => run(() => payOnline(b.id, settings.demoMode ? scenario : 'success', actor))}>
-            <Smartphone aria-hidden />
-            Thanh toán {formatVND(amount)}
-          </Button>
+          <div className="book-bar mt-8">
+            <Button variant="cta" size="lg" loading={busy} disabled={busy} onClick={() => run(() => payOnline(b.id, settings.demoMode ? scenario : 'success', actor))} className="h-[58px] w-full text-[17px] lg:w-auto lg:min-w-[360px] lg:px-8">
+              {!busy && <Lock aria-hidden />}
+              Thanh toán {formatVND(amount)}
+            </Button>
+          </div>
         </div>
       ) : (
-        <div className="mt-5 grid gap-6 md:grid-cols-[220px_1fr]">
-          <div className="text-center">
-            {bank.bankBin ? (
-              <img
-                src={`https://img.vietqr.io/image/${bank.bankBin}-${bank.accountNumber}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(content)}&accountName=${encodeURIComponent(bank.accountName)}`}
-                alt={`Mã VietQR chuyển ${formatVND(amount)} tới ${bank.accountName}`}
-                width={220}
-                height={260}
-                className="mx-auto rounded-[12px] border border-line"
-              />
-            ) : (
-              <div className="grid aspect-square place-items-center rounded-[12px] border border-dashed border-line-strong bg-ivory p-4 text-[13px] text-muted">
-                <Landmark className="mx-auto size-8 text-teal" aria-hidden />
-                Chưa cấu hình mã BIN ngân hàng nên không tạo mã QR. Vui lòng chuyển khoản theo thông tin bên cạnh.
-              </div>
-            )}
-            <p className="mt-2 text-[12.5px] text-muted">Quét bằng ứng dụng ngân hàng</p>
+        <div className="mt-8">
+          <div className="grid gap-x-10 gap-y-6 md:grid-cols-[240px_1fr]">
+            <div className="text-center">
+              {bank.bankBin ? (
+                <img
+                  src={`https://img.vietqr.io/image/${bank.bankBin}-${bank.accountNumber}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(content)}&accountName=${encodeURIComponent(bank.accountName)}`}
+                  alt={`Mã VietQR chuyển ${formatVND(amount)} tới ${bank.accountName}`}
+                  width={240}
+                  height={284}
+                  className="mx-auto rounded-[16px] shadow-[0_0_0_1px_var(--color-line)]"
+                />
+              ) : (
+                <div className="grid place-content-center gap-3 rounded-[16px] bg-ivory p-6 text-[15px] leading-relaxed text-muted md:aspect-square">
+                  <Landmark className="mx-auto size-9 text-teal" strokeWidth={1.6} aria-hidden />
+                  Chưa cấu hình mã BIN ngân hàng nên không tạo mã QR. Vui lòng nhập tay theo thông tin chuyển khoản.
+                </div>
+              )}
+              {bank.bankBin && <p className="mt-3 text-[15px] text-muted">Quét bằng ứng dụng ngân hàng</p>}
+            </div>
+            <div className="min-w-0 border-t border-line">
+              <CopyRow label="Ngân hàng" value={bank.bankName} display={`${bank.bankName}${bank.branch ? ` – ${bank.branch}` : ''}`} />
+              <CopyRow label="Số tài khoản" value={bank.accountNumber} />
+              <CopyRow label="Chủ tài khoản" value={bank.accountName} />
+              <CopyRow label="Số tiền" value={String(amount)} display={formatVND(amount)} />
+              <CopyRow label="Nội dung chuyển khoản" value={content} />
+              <p className="mt-4 text-[15px] leading-relaxed text-muted">Ghi đúng nội dung để hệ thống đối soát nhanh. Sau khi chuyển, bấm nút bên dưới để thông báo cho chúng tôi.</p>
+            </div>
           </div>
-          <div>
-            <CopyRow label="Ngân hàng" value={bank.bankName} display={`${bank.bankName}${bank.branch ? ` – ${bank.branch}` : ''}`} />
-            <CopyRow label="Số tài khoản" value={bank.accountNumber} />
-            <CopyRow label="Chủ tài khoản" value={bank.accountName} />
-            <CopyRow label="Số tiền" value={String(amount)} display={formatVND(amount)} />
-            <CopyRow label="Nội dung chuyển khoản" value={content} />
-            <p className="mt-3 text-[13px] text-muted">Ghi đúng nội dung để hệ thống đối soát nhanh. Sau khi chuyển, bấm nút bên dưới để thông báo cho chúng tôi.</p>
-            <Button size="lg" block className="mt-4" loading={busy} disabled={busy} onClick={() => run(async () => (await claimBankTransfer(b.id, actor), toast.success('Đã ghi nhận, chúng tôi sẽ đối soát và xác nhận sớm')))}>
+          <div className="book-bar mt-8 lg:flex lg:justify-end">
+            <Button variant="cta" size="lg" loading={busy} disabled={busy} onClick={() => run(async () => (await claimBankTransfer(b.id, actor), toast.success('Đã ghi nhận, chúng tôi sẽ đối soát và xác nhận sớm')))} className="h-[58px] w-full text-[17px] lg:w-auto lg:min-w-[320px]">
               Tôi đã chuyển khoản
             </Button>
           </div>

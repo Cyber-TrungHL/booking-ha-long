@@ -1,0 +1,45 @@
+/* Trang danh sách, tìm kiếm, yêu thích. */
+@layer components {
+  /* ============================== Mở đầu trang du thuyền: bản đồ vịnh ============================== */
+  .list-map { position: relative; z-index: 5; background: #fff; }
+  .list-map-view { position: relative; height: clamp(340px, 47.5svh, 420px); overflow: hidden; background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  /* Ảnh chờ vẽ sẵn tuyến Hạ Long: làm mờ để không lẫn với tuyến đang chọn khi bản đồ 3D hiện lên */
+  .list-map-view[data-soft='true'] > img { filter: blur(16px); scale: 1.08; }
+  /* Nền trời của bản đồ rất sáng: phủ tối phía trên để thanh đầu trang chữ trắng luôn đọc được */
+  .list-map-veil { position: absolute; inset: 0 0 auto; height: 136px; pointer-events: none; background: linear-gradient(to bottom, rgb(5 18 24 / 0.8), rgb(5 18 24 / 0.6) 54%, transparent); }
+  .list-map-motion { position: absolute; z-index: 1; left: 12px; bottom: 44px; }
+  /* Cọc ghim ngắn lại để nhãn không chui dưới thanh đầu trang */
+  @media (max-width: 900px) { .list-map .home-pin:not([data-tall='true']) { --stem: 12px; } }
+  .list-map-panel { position: relative; z-index: 1; margin-top: -28px; padding: 24px 16px 0; border-radius: 24px 24px 0 0; background: #fff; }
+  .list-map-dock { position: relative; z-index: 2; margin: 18px 16px 0; }
+  .list-map-source { padding: 16px 16px 0; font-size: 13px; line-height: 1.4; color: var(--color-muted); }
+  @media (min-width: 640px) and (max-width: 900px) {
+    .list-map-panel, .list-map-source { padding-inline: 24px; }
+    .list-map-dock { margin-inline: 24px; }
+  }
+  @media (min-width: 901px) {
+    .list-map { --left: max(24px, calc((100% - 1376px) / 2)); }
+    .list-map-view { height: clamp(560px, 70svh, 720px); }
+    .list-map-motion { left: auto; right: 34px; bottom: auto; top: 104px; }
+    .list-map-panel { position: absolute; left: var(--left); bottom: -38px; width: 392px; margin: 0; padding: 26px 24px 20px; border-radius: 22px; box-shadow: 0 30px 70px -20px rgb(20 35 40 / 0.5); }
+    .list-map-dock { position: absolute; left: calc(var(--left) + 416px); bottom: -38px; width: min(560px, calc(100% - var(--left) - 440px)); margin: 0; }
+    .list-map-source { position: absolute; right: var(--left); top: 100%; width: calc(100% - var(--left) * 2 - 416px - 584px); padding: 12px 0 0; text-align: right; }
+  }
+  @media (min-width: 901px) and (max-width: 1279px) {
+    .list-map-source { top: auto; bottom: 48px; right: 24px; width: auto; max-width: calc(100% - 480px); padding: 5px 11px; border-radius: 8px; text-align: left; color: #fff; background: rgb(9 29 37 / 0.72); }
+  }
+
+  /* ============================== Kết quả ============================== */
+  .list-photo { position: relative; aspect-ratio: 3/2; border-radius: 18px; overflow: hidden; background: var(--color-mist); }
+  .list-stay-name { color: var(--color-navy); font-weight: 700; font-size: 21px; line-height: 1.3; }
+  @media (min-width: 1024px) { .list-stay-name { font-size: 24px; } }
+  .list-stay-name[data-lead='true'] { font-family: var(--font-serif); font-size: clamp(25px, 2.5vw, 34px); font-weight: 500; line-height: 1.18; }
+
+  /* ============================== Cột lọc ============================== */
+  .list-filters { mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  .list-range { --v: 100%; width: 100%; height: 44px; appearance: none; background: transparent; cursor: pointer; }
+  .list-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color-teal) var(--v), var(--color-line-strong) var(--v)); }
+  .list-range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color-teal) var(--v), var(--color-line-strong) var(--v)); }
+  .list-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -10px; border: 2px solid var(--color-teal); border-radius: 50%; background: #fff; box-shadow: 0 3px 8px -3px rgb(17 45 56 / 0.5); }
+  .list-range::-moz-range-thumb { width: 20px; height: 20px; border: 2px solid var(--color-teal); border-radius: 50%; background: #fff; box-shadow: 0 3px 8px -3px rgb(17 45 56 / 0.5); }
+}

@@ -51,8 +51,8 @@ export function Footer() {
       <div className="container-wide grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-12 lg:gap-8 lg:py-20">
         <div className="lg:col-span-4">
           <Logo tone="light" />
-          <p className="mt-5 max-w-sm text-[14.5px] leading-relaxed">{about}</p>
-          <ul className="mt-6 space-y-3 text-[14.5px]">
+          <p className="mt-5 max-w-sm text-[15px] leading-relaxed">{about}</p>
+          <ul className="mt-6 space-y-3 text-[15px]">
             <li>
               <a href={`tel:${contact.hotline}`} className="inline-flex items-center gap-3 hover:text-white">
                 <Phone className="size-4 text-gold" aria-hidden /> <span className="tabular">{contact.hotlineDisplay}</span>
@@ -68,15 +68,15 @@ export function Footer() {
             </li>
             <li>
               <a href={`https://zalo.me/${contact.zalo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-3 hover:text-white">
-                <MessageCircle className="size-4 text-gold" aria-hidden /> Zalo hỗ trợ · {contact.workingHours}
+                <MessageCircle className="size-4 text-gold" aria-hidden /> Zalo hỗ trợ, {contact.workingHours}
               </a>
             </li>
           </ul>
         </div>
         {COLS.map((c) => (
           <nav key={c.title} aria-label={c.title} className="lg:col-span-2">
-            <p className="text-[12.5px] font-semibold uppercase tracking-[0.16em] text-white">{c.title}</p>
-            <ul className="mt-4 space-y-2.5 text-[14.5px]">
+            <p className="text-[16px] font-bold text-white">{c.title}</p>
+            <ul className="mt-4 space-y-3 text-[15px]">
               {c.links.map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="transition-colors hover:text-white">
@@ -88,14 +88,14 @@ export function Footer() {
           </nav>
         ))}
         <div className="lg:col-span-2">
-          <p className="text-[12.5px] font-semibold uppercase tracking-[0.16em] text-white">Thanh toán</p>
-          <ul className="mt-4 space-y-2.5 text-[14.5px]">
-            <li>Chuyển khoản ngân hàng{bank.accountNumber ? ` · ${bank.bankName}` : ''}</li>
+          <p className="text-[16px] font-bold text-white">Thanh toán</p>
+          <ul className="mt-4 space-y-3 text-[15px]">
+            <li>Chuyển khoản ngân hàng{bank.accountNumber ? `, ${bank.bankName}` : ''}</li>
             {settings.paymentMethods.online && <li>Cổng thanh toán trực tuyến</li>}
             {settings.paymentMethods.pay_later && <li>Thanh toán tại cơ sở (dịch vụ hỗ trợ)</li>}
           </ul>
-          <p className="mt-6 text-[12.5px] font-semibold uppercase tracking-[0.16em] text-white">Bảo mật</p>
-          <ul className="mt-4 space-y-2.5 text-[14.5px]">
+          <p className="mt-6 text-[16px] font-bold text-white">Bảo mật</p>
+          <ul className="mt-4 space-y-3 text-[15px]">
             <li>
               <Link to="/chinh-sach/bao-mat" className="hover:text-white">
                 Chính sách bảo mật
@@ -113,7 +113,7 @@ export function Footer() {
         <div className="container-wide flex flex-col gap-2 py-6 text-[13px] text-white/60 md:flex-row md:items-center md:justify-between">
           <p>
             © {new Date().getFullYear()} {company.legalName}
-            {company.taxCode ? ` · MST ${company.taxCode}` : ''}
+            {company.taxCode ? `, MST ${company.taxCode}` : ''}
           </p>
           <p>Ảnh: Wikimedia Commons, theo giấy phép ghi tại trang Bản quyền hình ảnh.</p>
         </div>

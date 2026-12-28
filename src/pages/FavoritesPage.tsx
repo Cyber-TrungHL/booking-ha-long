@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
 import { Seo } from '@/components/seo/Seo';
-import { Breadcrumb, EmptyState, Tabs } from '@/components/ui/primitives';
+import { Breadcrumb, CardSkeleton, Tabs } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { ProductCard, type CardItem } from '@/components/product/ProductCard';
+import { PhotoEmpty } from '@/features/listing/PhotoEmpty';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useFavorites } from '@/hooks/useData';
 import { useAuthStore } from '@/stores/authStore';
@@ -46,39 +46,46 @@ export default function FavoritesPage() {
   return (
     <>
       <Seo title="Yêu thích" noindex />
-      <div className="container-page pb-20 pt-6 sm:pt-10">
+      <div className="container-wide pb-24 pt-6 sm:pt-10">
         <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Yêu thích' }]} />
         <h1 className="text-h1 mt-3">Danh sách yêu thích</h1>
-        <p className="mt-2 text-muted">
+        <p className="mt-3 text-[16px] leading-relaxed text-muted">
           {user ? 'Được lưu trong tài khoản của bạn, xem được trên mọi thiết bị.' : (
             <>
               Đang lưu trên trình duyệt này.{' '}
-              <Link to="/dang-nhap?tiep=/yeu-thich" className="font-semibold text-teal hover:underline">
+              <Link to="/dang-nhap?tiep=/yeu-thich" className="font-semibold text-teal underline underline-offset-4 hover:no-underline">
                 Đăng nhập
               </Link>{' '}
               để giữ danh sách trên mọi thiết bị.
             </>
           )}
         </p>
-        {!cat.ready ? null : items.length === 0 ? (
-          <EmptyState
-            className="mt-8"
-            icon={<Heart className="size-8 text-promo" aria-hidden />}
+        {!cat.ready ? (
+          <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <CardSkeleton key={i} ratio="aspect-[3/2]" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <PhotoEmpty
+            as="h2"
+            className="mt-10"
+            photo="bay-golden"
             title="Chưa có mục yêu thích"
             description="Bấm biểu tượng trái tim trên du thuyền, khách sạn hay tour để lưu lại và so sánh sau."
             action={
-              <Button asChild>
+              <Button asChild size="lg">
                 <Link to="/du-thuyen">Khám phá du thuyền</Link>
               </Button>
             }
           />
         ) : (
           <>
-            {kinds.length > 2 && <Tabs ariaLabel="Lọc yêu thích" className="mt-6" items={kinds.map((k) => ({ value: k, label: LABEL[k]! }))} value={tab} onChange={setTab} />}
-            <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {kinds.length > 2 && <Tabs ariaLabel="Lọc yêu thích" className="mt-8" items={kinds.map((k) => ({ value: k, label: LABEL[k]! }))} value={tab} onChange={setTab} />}
+            <ul className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((it) => (
                 <li key={it.item.id}>
-                  <ProductCard data={it} cat={cat} />
+                  <ProductCard data={it} cat={cat} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 110vw" />
                 </li>
               ))}
             </ul>

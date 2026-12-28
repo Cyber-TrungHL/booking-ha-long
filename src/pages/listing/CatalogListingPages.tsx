@@ -1,14 +1,17 @@
-import type { ReactNode } from 'react';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
-import { Breadcrumb, CardSkeleton, EmptyState } from '@/components/ui/primitives';
+import { CardSkeleton } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { ProductCard, type CardItem } from '@/components/product/ProductCard';
 import { ListingShell, countBy, useUrlFilters, type FilterDef, type SortOption } from '@/features/listing/filters';
 import { CriteriaBar, useCriteria } from '@/features/listing/CriteriaBar';
+import { CruiseMapHero } from '@/features/listing/CruiseMapHero';
+import { PhotoEmpty } from '@/features/listing/PhotoEmpty';
+import { PageHero } from '@/features/scene/PageHero';
 import { fromPriceOf, useCatalog, type CatalogIndex } from '@/hooks/useCatalog';
 import { operatesOn } from '@/services/inventoryService';
 import { ACTIVITY_CATEGORY_LABEL, COMBO_AUDIENCE_LABEL, CRUISE_ACTIVITY_LABEL, CRUISE_ROUTE_LABEL } from '@/constants/labels';
 import type { Activity, ActivityCategory, Combo, ComboAudience, Cruise, CruiseActivity, CruiseRoute } from '@/types/models';
+import { cn } from '@/utils/format';
 
 const SORTS: SortOption[] = [
   { value: 'goi-y', label: 'Gợi ý cho bạn' },
@@ -37,46 +40,41 @@ function useFiltered<T extends { featured: boolean; ratingAvg: number; ratingCou
   return { f, results, others, clear: () => f.clear(Object.keys(preds)) };
 }
 
+/** Lưới hai cột ảnh lớn; số kết quả lẻ thì thẻ đầu trải hết chiều rộng để hàng cuối không bị hở. */
 function Grid({ cat, items, onClear }: { cat: CatalogIndex; items: CardItem[]; onClear: () => void }) {
   if (!cat.ready)
     return (
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <CardSkeleton key={i} />
+      <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((i) => (
+          <CardSkeleton key={i} ratio="aspect-[3/2]" />
         ))}
       </div>
     );
   if (!items.length)
     return (
-      <EmptyState
+      <PhotoEmpty
+        photo="cruise-mist"
         title="Không có kết quả phù hợp"
         description="Thử bỏ bớt bộ lọc hoặc chọn ngày khác để xem thêm lựa chọn."
         action={
-          <Button variant="outline" onClick={onClear}>
+          <Button variant="secondary" size="lg" onClick={onClear}>
             Xoá bộ lọc
           </Button>
         }
       />
     );
+  const odd = items.length % 2 === 1;
   return (
-    <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((it) => (
-        <li key={it.item.id}>
-          <ProductCard data={it} cat={cat} sizes="(min-width:1280px) 28vw, (min-width:640px) 45vw, 100vw" />
-        </li>
-      ))}
+    <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:gap-y-14">
+      {items.map((it, i) => {
+        const lead = odd && i === 0;
+        return (
+          <li key={it.item.id} className={cn(lead && 'sm:col-span-2')}>
+            <ProductCard data={it} cat={cat} className={lead ? 'sm:[&_h3]:font-serif sm:[&_h3]:text-[30px] sm:[&_h3]:font-medium' : undefined} ratio={lead ? 'aspect-[3/2] sm:aspect-[2/1] xl:aspect-[2.4/1]' : undefined} sizes={lead ? '(min-width: 1024px) 85vw, 110vw' : '(min-width: 640px) 45vw, 110vw'} />
+          </li>
+        );
+      })}
     </ul>
-  );
-}
-
-function Header({ crumb, title, intro, criteria }: { crumb: string; title: string; intro: string; criteria?: ReactNode }) {
-  return (
-    <div>
-      <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: crumb }]} />
-      <h1 className="text-h1 mt-3">{title}</h1>
-      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{intro}</p>
-      {criteria}
-    </div>
   );
 }
 
@@ -107,6 +105,8 @@ export function CruiseListingPage() {
     diem: (c, v) => c.ratingCount > 0 && c.ratingAvg >= Number(v[0]),
   };
   const { results, others, clear } = useFiltered(cat.cruises, preds, price);
+  const byRoute = others('tuyen');
+  const counts = Object.fromEntries(Object.keys(CRUISE_ROUTE_LABEL).map((r) => [r, byRoute.filter((c) => c.route === r).length])) as Record<CruiseRoute, number>;
   const acts = [...new Set(cat.cruises.flatMap((c) => c.activities))];
   const defs: FilterDef[] = [
     { key: 'loai', label: 'Loại hình', type: 'multi', options: countBy(others('loai'), TYPES, (c, v) => TYPES.find((t) => t.value === v)!.match(c)) },
@@ -125,7 +125,7 @@ export function CruiseListingPage() {
         sorts={SORTS}
         total={results.length}
         unitLabel="du thuyền"
-        header={<Header crumb="Du thuyền" title="Du thuyền trên vịnh Hạ Long" intro="Ngủ đêm giữa vịnh hoặc đi trong ngày: xem lịch trình từng giờ, hạng cabin và giá theo đúng ngày khởi hành bạn chọn." criteria={<CriteriaBar mode="date" dateLabel="Ngày khởi hành" className="mt-5 max-w-2xl" />} />}
+        header={<CruiseMapHero counts={counts} />}
       >
         <Grid cat={cat} items={results.map((c) => ({ kind: 'cruise', item: c }))} onClear={clear} />
       </ListingShell>
@@ -199,11 +199,12 @@ export function ActivityListingPage({ ticketsOnly }: { ticketsOnly?: boolean }) 
         total={results.length}
         unitLabel="trải nghiệm"
         header={
-          <Header
-            crumb={ticketsOnly ? 'Vé vui chơi' : 'Tour & vé'}
+          <PageHero
+            photo={ticketsOnly ? 'cable-car-bay' : 'kayak-bay'}
+            crumbs={[{ label: 'Trang chủ', to: '/' }, { label: ticketsOnly ? 'Vé vui chơi' : 'Tour & vé' }]}
             title={ticketsOnly ? 'Vé vui chơi & tham quan' : 'Tour & trải nghiệm tại Hạ Long'}
             intro="Chọn ngày sử dụng để chỉ hiển thị những trải nghiệm hoạt động vào ngày đó. Giá theo từng khách, trẻ em có giá riêng."
-            criteria={<CriteriaBar mode="date" className="mt-5 max-w-2xl" />}
+            dock={<CriteriaBar dock mode="date" className="max-w-2xl max-sm:flex-row max-sm:items-center" />}
           />
         }
       >
@@ -236,7 +237,15 @@ export function ComboListingPage() {
         sorts={SORTS}
         total={results.length}
         unitLabel="combo"
-        header={<Header crumb="Combo" title="Combo du lịch Hạ Long" intro="Nơi ở, du thuyền, vé và xe đã được ghép sẵn theo lịch trình hợp lý. Mức tiết kiệm được tính từ giá lẻ của từng dịch vụ trong combo." criteria={<CriteriaBar mode="date" dateLabel="Ngày khởi hành" className="mt-5 max-w-2xl" />} />}
+        header={
+          <PageHero
+            photo="cruise-bay"
+            crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Combo' }]}
+            title="Combo du lịch Hạ Long"
+            intro="Nơi ở, du thuyền, vé và xe đã được ghép sẵn theo lịch trình hợp lý. Mức tiết kiệm được tính từ giá lẻ của từng dịch vụ trong combo."
+            dock={<CriteriaBar dock mode="date" dateLabel="Ngày khởi hành" className="max-w-2xl max-sm:flex-row max-sm:items-center" />}
+          />
+        }
       >
         <Grid cat={cat} items={results.map((c) => ({ kind: 'combo', item: c }))} onClear={clear} />
       </ListingShell>

@@ -1,0 +1,49 @@
+/* Trang chi tiết nơi ở và combo: ảnh xếp lớp có chiều sâu, nghiêng theo chuột (biến --rx, --ry do useTilt đặt). */
+@layer components {
+  /* ============================== Ảnh hạng phòng ============================== */
+  .stay-photo { display: block; width: 100%; text-align: left; }
+  .stay-photo .home-tilt { aspect-ratio: 4/3; }
+  /* Ảnh hướng nhìn nổi lên trước góc ảnh phòng */
+  .stay-photo-view {
+    position: absolute; right: 12px; bottom: -16px; width: 36%; aspect-ratio: 4/3; overflow: hidden; border-radius: 14px; border: 3px solid #fff; background: var(--color-mist);
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(46px); transform-origin: -80% -80%;
+    box-shadow: 0 22px 30px -18px rgb(17 45 56 / 0.75); transition: transform 0.45s var(--ease-out-soft);
+  }
+  @media (min-width: 768px) { .stay-photo-view { right: -14px; } }
+  .stay-photo-tag { position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 8px; background: rgb(9 29 37 / 0.8); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.4; }
+
+  .stay-unit[data-out='true'] .stay-photo img { filter: grayscale(1); opacity: 0.55; }
+  .stay-shots { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.4vw, 20px); margin-top: 36px; }
+  .stay-shots[data-n='3'] li:first-child { grid-column: 1 / -1; }
+  @media (min-width: 768px) {
+    .stay-shots[data-n='3'] { grid-template-columns: 2fr 1fr; }
+    .stay-shots[data-n='3'] li:first-child { grid-column: auto; grid-row: span 2; }
+    .stay-shots[data-n='3'] li:first-child .home-tilt { height: 100%; aspect-ratio: auto; }
+  }
+
+  /* ============================== Vị trí ============================== */
+  /* Khung bản đồ trên điện thoại thấp, cọc ghim ngắn lại để nhãn không chạm mép trên */
+  @media (max-width: 767px) { .stay-map .home-pin-own { --stem: 46px; } }
+  .stay-map :focus-visible { outline: 3px solid var(--color-sail); outline-offset: -3px; }
+
+  /* ============================== Hành trình combo ============================== */
+  .combo-day { display: grid; gap: 28px; align-items: center; }
+  .combo-day + .combo-day { margin-top: 52px; }
+  .combo-stack { position: relative; aspect-ratio: 4/3; perspective: 1200px; }
+  .combo-stack-in { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.45s var(--ease-out-soft); }
+  .combo-shot {
+    position: absolute; overflow: hidden; border-radius: 18px; background: var(--color-mist); box-shadow: 0 30px 40px -28px rgb(17 45 56 / 0.8);
+    transition: transform 0.8s var(--ease-out-soft), box-shadow 0.45s var(--ease-out-soft);
+  }
+  .combo-shot img { width: 100%; height: 100%; }
+  /* Một ảnh: lấp đầy khung. Hai ảnh: ảnh chính phía sau, ảnh phụ nhô ra trước ở góc dưới */
+  .combo-stack[data-n='1'] .combo-shot { inset: 0; }
+  .combo-stack[data-n='2'] .combo-shot[data-at='0'] { inset: 0 14% 15% 0; }
+  .combo-stack[data-n='2'] .combo-shot[data-at='1'] { width: 50%; aspect-ratio: 4/3; right: 0; bottom: 0; border: 4px solid #fff; transform: translateZ(70px) scale(0.944); }
+  .combo-stack[data-in='false'] .combo-shot[data-at='0'] { transform: rotateY(14deg) translateX(5%); }
+  .combo-stack[data-n='2'][data-in='false'] .combo-shot[data-at='1'] { transform: translate3d(-46%, -30%, -60px) rotateY(18deg); }
+  @media (min-width: 768px) {
+    .combo-day { grid-template-columns: 1.08fr 1fr; gap: 44px; }
+    .combo-day + .combo-day { margin-top: 72px; }
+  }
+}

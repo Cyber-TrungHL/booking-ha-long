@@ -4,7 +4,7 @@ import { Info, MessageCircle, Phone, X } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { BottomNav } from './MobileMenu';
-import { useCms, usePastHero, useSettings } from '@/hooks/useData';
+import { useCms, usePastHero, useReadingDown, useSettings } from '@/hooks/useData';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { Scene3DProvider } from '@/features/scene/scene3d';
 import { useHeroStore } from '@/stores/heroStore';
@@ -74,11 +74,14 @@ function QuickContact() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const scrolled = usePastHero(520);
+  const reading = useReadingDown();
   const hasHero = useHeroStore((s) => s.count > 0) || pathname === '/';
   useEffect(() => setOpen(false), [pathname]);
-  if (/^\/(dat-dich-vu|thanh-toan)/.test(pathname)) return null;
+  if (/^\/(dat-dich-vu|thanh-toan|tai-khoan)/.test(pathname)) return null;
   // Trang có ảnh mở đầu: chỉ hiện sau khi cuộn qua để không che ô tìm kiếm và thẻ đặt chỗ
   if (hasHero && !scrolled && !open) return null;
+  // Trang trong có giá và nút bấm sát lề phải: cất nút khi đang đọc xuống, cuộn lên là hiện lại
+  if (pathname !== '/' && reading && !open) return null;
   return (
     <div className="fixed bottom-6 right-6 z-40 hidden flex-col items-end gap-2 lg:flex">
       {open && (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BedDouble, Clock, Coffee, CreditCard, Maximize2, Mountain, ShieldCheck, Users } from 'lucide-react';
+import { BedDouble, Clock, Coffee, CreditCard, MapPin, Maximize2, Mountain, ShieldCheck, Users } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive, useSettings } from '@/hooks/useData';
 import { Seo, breadcrumbLd, siteUrl } from '@/components/seo/Seo';
@@ -8,12 +8,17 @@ import { Img } from '@/components/media/Img';
 import { FaqAccordion } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { Gallery, Lightbox } from '@/features/detail/Gallery';
-import { AmenityGrid, Checklist, DetailHeading, InfoRows, MobileBookingBar, Note, NotFoundDetail, ReadMore, Section, SectionNav, checkoutHref } from '@/features/detail/parts';
+import { DetailHero } from '@/features/detail/DetailHero';
+import { Lightbox, isIllustrative } from '@/features/detail/Gallery';
+import { AmenityGrid, Checklist, MobileBookingBar, Note, NotFoundDetail, ReadMore, Section, SectionNav, checkoutHref } from '@/features/detail/parts';
+import { FactRow, Highlights, Terms } from '@/features/detail/TripParts';
+import { distance } from '@/features/detail/distance';
+import { StayPhotos } from '@/features/detail/StayPhotos';
 import { ReviewsBlock } from '@/features/detail/Reviews';
 import { LocationBlock } from '@/features/detail/Location';
 import { CriteriaBar, useCriteria } from '@/features/listing/CriteriaBar';
 import { loadRateContext, unitsNeeded } from '@/features/listing/useStayQuotes';
+import { useTilt } from '@/features/scene/useTilt';
 import { minUnitAvailable } from '@/services/inventoryService';
 import { cancellationSummary, quoteUnit, unitFromPrice } from '@/services/pricing';
 import { CANCELLATION_LABEL, PROPERTY_TYPE_LABEL } from '@/constants/labels';
@@ -21,6 +26,7 @@ import { absolutePhotoUrl } from '@/data/photos';
 import type { Property, RatePlan, Unit } from '@/types/models';
 import { diffDays, formatDate } from '@/utils/date';
 import { cn, formatVND } from '@/utils/format';
+import '@/styles/stay.css';
 
 interface PlanQuote {
   plan: RatePlan;
@@ -96,6 +102,27 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
     checkoutTime: p.checkOutTime,
   };
 
+  const sizes = units.map((u) => u.areaM2);
+  const near = [...p.nearby].sort((a, b) => a.distanceKm - b.distanceKm)[0];
+  const times = { icon: Clock, value: `${p.checkInTime} / ${p.checkOutTime}`, label: 'Nhận / trả phòng' };
+  const facts = villa
+    ? [
+        { icon: BedDouble, value: `${p.bedrooms} phòng ngủ, ${p.beds} giường`, label: 'Chỗ ngủ' },
+        { icon: Users, value: `${p.stdGuests}–${p.maxGuests} khách`, label: 'Tiêu chuẩn – tối đa' },
+        { icon: Maximize2, value: `${p.areaM2} m², ${p.bathrooms} phòng tắm`, label: 'Diện tích' },
+        times,
+      ]
+    : [
+        ...(units.length
+          ? [
+              { icon: BedDouble, value: `${units.length} hạng, ${[...new Set([Math.min(...sizes), Math.max(...sizes)])].join('–')} m²`, label: 'Phòng' },
+              { icon: Users, value: `Tối đa ${Math.max(...units.map((u) => u.maxAdults))} người lớn`, label: 'Mỗi phòng' },
+            ]
+          : []),
+        ...(near ? [{ icon: MapPin, value: `${near.name}, ${distance(near.distanceKm)}`, label: 'Gần nhất' }] : []),
+        times,
+      ];
+
   const nav = [
     { id: 'tong-quan', label: 'Tổng quan' },
     { id: 'phong', label: villa ? 'Căn villa' : 'Phòng & giá' },
@@ -109,62 +136,41 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
   return (
     <>
       <Seo title={p.seo?.title ?? `${p.name} – ${areaName}`} description={p.seo?.description ?? p.shortDescription} image={absolutePhotoUrl(p.images[0]?.src)} canonical={`${listPath}/${p.slug}`} jsonLd={[ld, breadcrumbLd(crumbs.filter((c) => c.to).map((c) => ({ name: c.label, path: c.to! })).concat({ name: p.name, path: `${listPath}/${p.slug}` }))]} />
-      <div className="container-page pb-28 lg:pb-16">
-        <DetailHeading
-          crumbs={crumbs}
-          eyebrow={`${PROPERTY_TYPE_LABEL[p.type]}${p.stars ? ` · ${p.stars} sao` : ''} · ${areaName}`}
-          title={p.name}
-          rating={{ value: p.ratingAvg, count: p.ratingCount }}
-          address={p.address}
-          fav={{ kind: 'stay', id: p.id }}
-        />
-        <div className="mt-5 sm:mt-7">
-          <Gallery images={p.images} name={p.name} />
-        </div>
-
-        <div className="mt-4 lg:mt-8 lg:grid lg:grid-cols-12 lg:gap-12">
+      <DetailHero crumbs={crumbs} meta={[PROPERTY_TYPE_LABEL[p.type], ...(p.stars ? [`${p.stars} sao`] : []), areaName].filter(Boolean).join(', ')} title={p.name} rating={{ value: p.ratingAvg, count: p.ratingCount }} address={p.address} fav={{ kind: 'stay', id: p.id }} images={p.images} />
+      <div className="container-wide pb-28 lg:pb-16">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 lg:col-span-8">
+            <FactRow items={facts} />
             <SectionNav items={nav} />
 
             <Section id="tong-quan" title="Tổng quan">
-              {villa && (
-                <ul className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {[
-                    { i: BedDouble, t: `${p.bedrooms} phòng ngủ`, s: `${p.beds} giường` },
-                    { i: Users, t: `${p.stdGuests}–${p.maxGuests} khách`, s: 'Tiêu chuẩn – tối đa' },
-                    { i: Maximize2, t: `${p.areaM2} m²`, s: `${p.bathrooms} phòng tắm` },
-                    { i: Clock, t: `${p.checkInTime} / ${p.checkOutTime}`, s: 'Nhận / trả phòng' },
-                  ].map(({ i: I, t, s }) => (
-                    <li key={s} className="rounded-card border border-line p-4">
-                      <I className="size-5 text-teal" aria-hidden />
-                      <p className="mt-2 font-semibold text-navy">{t}</p>
-                      <p className="text-[13px] text-muted">{s}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-[17px] leading-relaxed text-navy">{p.shortDescription}</p>
-              {p.highlights.length > 0 && <Checklist items={p.highlights} className="mt-5 sm:columns-2 sm:gap-8 [&>li]:break-inside-avoid [&>li]:mb-2.5" />}
-              <div className="mt-6">
+              <p className="max-w-[34em] font-serif text-[21px] leading-[1.5] text-navy lg:text-[24px]">{p.shortDescription}</p>
+              <div className="mt-6 max-w-[46em]">
                 <ReadMore text={p.description} />
               </div>
+              <Highlights items={p.highlights} />
               {villa && p.layout?.length ? (
-                <div className="mt-6">
-                  <h3 className="font-semibold text-navy">Bố trí không gian</h3>
-                  <Checklist items={p.layout} className="mt-3" />
+                <div className="mt-8">
+                  <h3 className="mb-4 text-[18px] font-bold">Bố trí không gian</h3>
+                  <ul className="space-y-3 text-[16px] leading-relaxed">
+                    {p.layout.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
                 </div>
               ) : null}
+              <StayPhotos images={p.images} name={p.name} />
             </Section>
 
             <Section id="phong" title={villa ? 'Chọn căn và gói giá' : 'Chọn phòng và gói giá'}>
-              <CriteriaBar mode="range" roomsLabel={villa ? undefined : 'Phòng'} className="mb-6" />
+              <CriteriaBar mode="range" dock roomsLabel={villa ? undefined : 'Phòng'} className="mb-6 max-w-[760px]" />
               {!nights && <Note>Chọn ngày nhận – trả phòng để xem phòng trống và tổng giá chính xác (đã gồm thuế, phí). Giá bên dưới là giá tham khảo mỗi đêm.</Note>}
               {soldOut && (
                 <Note tone="warn">
                   Hết {unitWord} phù hợp cho {nights} đêm từ {formatDate(crit.checkIn)}. Hãy thử ngày khác hoặc giảm số khách.
                 </Note>
               )}
-              <ul className="mt-5 space-y-5">
+              <ul className="mt-9 space-y-14 lg:space-y-[72px]">
                 {units.map((u) => (
                   <li key={u.id}>
                     <UnitCard p={p} unit={u} state={states?.find((s) => s.unit.id === u.id)} nights={nights} unitWord={unitWord} crit={crit} />
@@ -182,14 +188,14 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
             </Section>
 
             <Section id="vi-tri" title="Vị trí">
-              <LocationBlock location={p.location} address={p.address} label={p.name} nearby={p.nearby} />
+              <LocationBlock location={p.location} address={p.address} label={p.name} nearby={p.nearby} bay />
             </Section>
 
             <Section id="chinh-sach" title="Chính sách">
-              <InfoRows
+              <Terms
                 rows={[
-                  { label: 'Nhận / trả phòng', value: `Nhận phòng từ ${p.checkInTime} · Trả phòng trước ${p.checkOutTime}` },
-                  { label: 'Huỷ phòng', value: `${CANCELLATION_LABEL[p.cancellationPolicy]}: ${policy.toLowerCase()} ngày nhận phòng. Một số gói giá có chính sách riêng, ghi rõ ở từng gói.` },
+                  { label: 'Nhận / trả phòng', value: `Nhận phòng từ ${p.checkInTime}, trả phòng trước ${p.checkOutTime}` },
+                  { label: 'Huỷ phòng', value: `${CANCELLATION_LABEL[p.cancellationPolicy]}: ${policy.toLowerCase()}${p.cancellationPolicy === 'non_refundable' ? '' : ', tính đến ngày nhận phòng'}. Một số gói giá có chính sách riêng, ghi rõ ở từng gói.` },
                   { label: 'Trẻ em', value: p.policies.children },
                   { label: 'Giường phụ', value: p.policies.extraBed },
                   ...(p.policies.deposit ? [{ label: 'Đặt cọc', value: p.policies.deposit }] : []),
@@ -208,49 +214,47 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
             )}
           </div>
 
-          <aside className="hidden lg:col-span-4 lg:block">
-            <div className="sticky top-28 rounded-card border border-line bg-white p-6 shadow-soft">
+          <aside className="detail-aside hidden lg:col-span-4 lg:block">
+            <div className="detail-book">
               {nights && cheapest !== undefined ? (
                 <>
-                  <p className="text-[13px] text-muted">
-                    Tổng {nights} đêm, từ
-                  </p>
-                  <p className="text-[26px] font-bold text-navy tabular-nums">{formatVND(cheapest)}</p>
-                  <p className="text-[12.5px] text-subtle">Đã gồm thuế, phí · {crit.adults + crit.childAges.length} khách</p>
+                  <p className="text-[14px] text-muted">Tổng {nights} đêm, từ</p>
+                  <p className="text-[28px] font-bold leading-tight text-navy tabular-nums">{formatVND(cheapest)}</p>
+                  <p className="mt-0.5 text-[14px] text-muted">Đã gồm thuế, phí cho {crit.adults + crit.childAges.length} khách</p>
                 </>
               ) : (
                 <>
-                  <p className="text-[13px] text-muted">Giá từ</p>
-                  <p className="text-[26px] font-bold text-navy tabular-nums">
+                  <p className="text-[14px] text-muted">Giá từ</p>
+                  <p className="text-[28px] font-bold leading-tight text-navy tabular-nums">
                     {fromNight ? formatVND(fromNight) : 'Liên hệ'}
-                    <span className="ml-1 text-[14px] font-normal text-muted">/ {unitWord} / đêm</span>
+                    <span className="ml-1.5 text-[15px] font-normal text-muted">/ {unitWord} / đêm</span>
                   </p>
-                  <p className="text-[12.5px] text-subtle">Chưa gồm thuế, phí</p>
+                  <p className="mt-0.5 text-[14px] text-muted">Chưa gồm thuế, phí</p>
                 </>
               )}
               <CriteriaBar mode="range" roomsLabel={villa ? undefined : 'Phòng'} stacked className="mt-5" />
-              <Button block size="lg" className="mt-4" onClick={goRooms} disabled={soldOut}>
+              <Button variant="cta" block size="lg" className="mt-4" onClick={goRooms} disabled={soldOut}>
                 {soldOut ? `Hết ${unitWord} ngày này` : villa ? 'Xem căn & đặt' : 'Chọn phòng'}
               </Button>
-              <ul className="mt-5 space-y-2.5 text-[14px]">
+              <ul className="mt-5 space-y-2.5 text-[15px]">
                 <li className="flex gap-2.5">
-                  <ShieldCheck className="size-4.5 shrink-0 text-success" aria-hidden />
+                  <ShieldCheck className="mt-0.5 size-4.5 shrink-0 text-success" aria-hidden />
                   {policy}
                 </li>
                 {units.some((u) => u.ratePlans.some((r) => r.payment === 'pay_later')) && (
                   <li className="flex gap-2.5">
-                    <CreditCard className="size-4.5 shrink-0 text-success" aria-hidden />
+                    <CreditCard className="mt-0.5 size-4.5 shrink-0 text-success" aria-hidden />
                     Có gói thanh toán tại nơi ở
                   </li>
                 )}
                 {villa && (
                   <li className="flex gap-2.5">
-                    <CreditCard className="size-4.5 shrink-0 text-success" aria-hidden />
+                    <CreditCard className="mt-0.5 size-4.5 shrink-0 text-success" aria-hidden />
                     Đặt cọc {Math.round((p.depositRate ?? settings.defaultDepositRate) * 100)}%, phần còn lại trả trước ngày nhận
                   </li>
                 )}
               </ul>
-              <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-muted">
+              <p className="mt-5 border-t border-line pt-4 text-[14px] text-muted">
                 Cần tư vấn?{' '}
                 <Link to="/lien-he" className="font-semibold text-teal hover:underline">
                   Gửi yêu cầu
@@ -263,7 +267,7 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
       </div>
       <MobileBookingBar
         price={nights && cheapest !== undefined ? formatVND(cheapest) : fromNight ? `Từ ${formatVND(fromNight)}` : 'Liên hệ'}
-        sub={nights && cheapest !== undefined ? `${nights} đêm · đã gồm thuế, phí` : `/ ${unitWord} / đêm · chưa gồm thuế, phí`}
+        sub={nights && cheapest !== undefined ? `${nights} đêm, đã gồm thuế, phí` : `/ ${unitWord} / đêm, chưa gồm thuế, phí`}
         cta={villa ? 'Xem căn' : 'Chọn phòng'}
         onClick={goRooms}
       />
@@ -274,6 +278,7 @@ function StayDetail({ p, units, areaName, areaSlug, listPath }: { p: Property; u
 function UnitCard({ p, unit, state, nights, unitWord, crit }: { p: Property; unit: Unit; state?: UnitState; nights: number; unitWord: string; crit: ReturnType<typeof useCriteria> }) {
   const navigate = useNavigate();
   const settings = useSettings();
+  const tilt = useTilt();
   const [lb, setLb] = useState<number | null>(null);
   const [qty, setQty] = useState<number | null>(null);
   const needed = state && Number.isFinite(state.needed) ? state.needed : 1;
@@ -289,126 +294,119 @@ function UnitCard({ p, unit, state, nights, unitWord, crit }: { p: Property; uni
         seenTotal: quantity === needed ? seenTotal : undefined,
       }),
     );
+  const guestsN = crit.adults + crit.childAges.length;
+  const view = unit.images[1];
+  const fee = [unit.extraAdultFee > 0 && `người lớn thêm ${formatVND(unit.extraAdultFee)}`, unit.extraChildFee > 0 && `trẻ 5–\u206011 tuổi ${formatVND(unit.extraChildFee)}`].filter(Boolean).join(', ');
+
   return (
-    <article className={cn('overflow-hidden rounded-card border border-line bg-white', !enough && 'opacity-80')}>
-      <div className="grid md:grid-cols-[260px_1fr]">
-        <div className="border-b border-line p-4 md:border-b-0 md:border-r">
-          <button type="button" onClick={() => setLb(0)} className="relative block aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-mist" aria-label={`Xem ${unit.images.length} ảnh ${unit.name}`}>
-            <Img src={unit.images[0]?.src} alt={unit.images[0]?.alt ?? unit.name} sizes="260px" className="size-full" />
-            {unit.images.length > 1 && <span className="absolute bottom-2 right-2 rounded-md bg-navy/75 px-2 py-0.5 text-[12px] text-white">{unit.images.length} ảnh</span>}
-          </button>
-          <h3 className="mt-3 text-[17px] font-semibold text-navy">{unit.name}</h3>
-          <ul className="mt-2 space-y-1.5 text-[13.5px] text-muted">
-            <li className="flex items-center gap-2">
-              <Maximize2 className="size-4 shrink-0" aria-hidden />
-              {unit.areaM2} m² · {unit.bedType}
-            </li>
-            <li className="flex items-center gap-2">
-              <Mountain className="size-4 shrink-0" aria-hidden />
-              {unit.view}
-              {unit.balcony ? ' · có ban công' : ''}
-            </li>
-            <li className="flex items-center gap-2">
-              <Users className="size-4 shrink-0" aria-hidden />
-              Tối đa {unit.maxAdults} người lớn{unit.maxChildren ? `, ${unit.maxChildren} trẻ em` : ''}
-            </li>
-          </ul>
-          <p className="mt-2 line-clamp-3 text-[13.5px] text-ink">{unit.description}</p>
-          {(unit.extraAdultFee > 0 || unit.extraChildFee > 0) && (
-            <p className="mt-2 text-[12.5px] text-subtle">
-              Phụ thu/đêm: {unit.extraAdultFee > 0 && `người lớn thêm ${formatVND(unit.extraAdultFee)}`}
-              {unit.extraAdultFee > 0 && unit.extraChildFee > 0 && ' · '}
-              {unit.extraChildFee > 0 && `trẻ 5–11 tuổi ${formatVND(unit.extraChildFee)}`}
-            </p>
+    <article className="stay-unit" data-out={!enough}>
+      <div className="grid gap-x-9 gap-y-7 md:grid-cols-[1.12fr_1fr] md:items-center">
+        <button type="button" onClick={() => setLb(0)} className={cn('stay-photo card3d', view && 'max-md:mb-2')} aria-label={`Xem ${unit.images.length} ảnh ${unit.name}`} {...tilt}>
+          <span className="home-tilt block">
+            <Img src={unit.images[0]?.src} alt={unit.images[0]?.alt ?? unit.name} sizes="(min-width: 1440px) 470px, (min-width: 768px) 52vw, 100vw" className="home-tilt-img" />
+            {unit.images[0] && isIllustrative(unit.images[0].src) && <span className="stay-photo-tag">Ảnh minh hoạ</span>}
+          </span>
+          {view && (
+            <span className="stay-photo-view">
+              <Img src={view.src} alt="" sizes="180px" className="size-full" />
+            </span>
           )}
-        </div>
+        </button>
         <div className="min-w-0">
-          {state && (
-            <div className={cn('flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 text-[13.5px]', enough ? 'bg-ivory' : 'bg-danger-50')}>
-              {!fits ? (
-                <span className="font-medium text-danger">Loại {unitWord} này không nhận trẻ em</span>
-              ) : enough ? (
-                <span className={cn('font-medium', state.available <= 3 ? 'text-promo' : 'text-success')}>
-                  {state.available <= 3 ? `Chỉ còn ${state.available} ${unitWord} trống` : `Còn ${unitWord} trống`} · cần {needed} {unitWord} cho {crit.adults + crit.childAges.length} khách
-                </span>
-              ) : (
-                <span className="font-medium text-danger">{state.available ? `Chỉ còn ${state.available} ${unitWord}, không đủ cho ${crit.adults + crit.childAges.length} khách` : `Hết ${unitWord} trong ngày đã chọn`}</span>
-              )}
-              {enough && maxQty > needed && (
-                <label className="flex items-center gap-2 text-muted">
-                  Số {unitWord}
-                  <select value={quantity} onChange={(e) => setQty(Number(e.target.value))} className="h-9 rounded-input border border-line bg-white px-2 text-navy">
-                    {Array.from({ length: maxQty - needed + 1 }, (_, i) => needed + i).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          )}
-          <ul className="divide-y divide-line">
-            {unit.ratePlans.map((plan) => {
-              const q = state?.plans.find((x) => x.plan.id === plan.id);
-              const total = q ? Math.round((q.total / needed) * quantity) : null;
-              const pol = plan.cancellationPolicy ?? p.cancellationPolicy;
-              return (
-                <li key={plan.id} className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-navy">{plan.name}</p>
-                    <ul className="mt-1.5 space-y-1 text-[13.5px]">
-                      <li className={cn('flex items-center gap-2', plan.breakfast ? 'text-success' : 'text-muted')}>
-                        <Coffee className="size-4 shrink-0" aria-hidden />
-                        {plan.breakfast ? 'Gồm bữa sáng' : 'Không gồm bữa sáng'}
-                      </li>
-                      <li className={cn('flex items-center gap-2', pol === 'non_refundable' ? 'text-muted' : 'text-success')}>
-                        <ShieldCheck className="size-4 shrink-0" aria-hidden />
-                        {cancellationSummary(pol, settings)}
-                      </li>
-                      <li className="flex items-center gap-2 text-muted">
-                        <CreditCard className="size-4 shrink-0" aria-hidden />
-                        {plan.payment === 'pay_later' ? 'Thanh toán tại nơi ở' : p.vertical === 'villa' ? 'Đặt cọc trước, trả phần còn lại sau' : 'Thanh toán trước khi xác nhận'}
-                      </li>
-                    </ul>
-                  </div>
-                  <div className="flex items-end justify-between gap-4 sm:flex-col sm:items-end sm:text-right">
-                    {total !== null ? (
-                      <div>
-                        <p className="text-[20px] font-bold text-navy tabular-nums">{formatVND(total)}</p>
-                        <p className="text-[12.5px] text-muted">
-                          {quantity} {unitWord} · {nights} đêm · đã gồm thuế, phí
-                        </p>
-                      </div>
-                    ) : (
-                      <div>
-                        <p className="text-[18px] font-bold text-navy tabular-nums">{formatVND(Math.max(0, unit.basePrice + plan.priceDelta))}</p>
-                        <p className="text-[12.5px] text-muted">/ {unitWord} / đêm ngày thường</p>
-                      </div>
-                    )}
-                    {nights ? (
-                      <Button onClick={() => q && book(plan, q.total)} disabled={!enough || !q} className="min-w-[120px]">
-                        Đặt ngay
-                      </Button>
-                    ) : (
-                      <Button variant="outline" onClick={() => document.getElementById('phong')?.scrollIntoView({ behavior: 'smooth' })} className="min-w-[120px]">
-                        Chọn ngày
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+          <h3 className="font-serif text-[24px] font-medium leading-[1.2] text-navy lg:text-[28px]">{unit.name}</h3>
+          <p className="mt-2.5 text-[16px] leading-relaxed text-ink">{unit.description}</p>
+          <ul className="mt-4 space-y-2.5 text-[15px] text-navy">
+            {[
+              { i: Maximize2, t: `${unit.areaM2} m²` },
+              { i: BedDouble, t: unit.bedType },
+              { i: Mountain, t: `${unit.view}${unit.balcony ? ', có ban công' : ''}` },
+              { i: Users, t: `Tối đa ${unit.maxAdults} người lớn${unit.maxChildren ? `, ${unit.maxChildren} trẻ em` : ''}` },
+            ].map(({ i: I, t }, k) => (
+              <li key={k} className="flex items-start gap-3">
+                <I className="mt-0.5 size-5 shrink-0 text-teal" strokeWidth={1.7} aria-hidden />
+                {t}
+              </li>
+            ))}
           </ul>
+          {fee && <p className="mt-4 text-[14px] text-muted">Phụ thu mỗi đêm: {fee}</p>}
         </div>
       </div>
+
+      {state && (
+        <div className="mt-7 flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[16px]">
+          {!fits ? (
+            <p className="font-bold text-danger">Loại {unitWord} này không nhận trẻ em</p>
+          ) : enough ? (
+            <p className="text-ink">
+              <span className={cn('font-bold', state.available <= 3 ? 'text-warning' : 'text-success')}>{state.available <= 3 ? `Chỉ còn ${state.available} ${unitWord} trống` : `Còn ${unitWord} trống`}</span>, cần {needed} {unitWord} cho {guestsN} khách
+            </p>
+          ) : (
+            <p className="font-bold text-danger">{state.available ? `Chỉ còn ${state.available} ${unitWord}, không đủ cho ${guestsN} khách` : `Hết ${unitWord} trong ngày đã chọn`}</p>
+          )}
+          {enough && maxQty > needed && (
+            <label className="flex items-center gap-3 text-[15px] text-ink">
+              Số {unitWord}
+              <select value={quantity} onChange={(e) => setQty(Number(e.target.value))} className="h-11 rounded-input border border-line-strong bg-white px-3 text-[16px] text-navy">
+                {Array.from({ length: maxQty - needed + 1 }, (_, i) => needed + i).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+
+      <ul className={cn('divide-y divide-line border-y border-line', state ? 'mt-3' : 'mt-7')}>
+        {unit.ratePlans.map((plan) => {
+          const q = state?.plans.find((x) => x.plan.id === plan.id);
+          const total = q ? Math.round((q.total / needed) * quantity) : null;
+          const pol = plan.cancellationPolicy ?? p.cancellationPolicy;
+          return (
+            <li key={plan.id} className="grid gap-x-8 gap-y-4 py-5 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="text-[17px] font-bold text-navy">{plan.name}</p>
+                <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px]">
+                  <li className={cn('flex items-center gap-2', plan.breakfast ? 'text-success' : 'text-muted')}>
+                    <Coffee className="size-4 shrink-0" aria-hidden />
+                    {plan.breakfast ? 'Gồm bữa sáng' : 'Không gồm bữa sáng'}
+                  </li>
+                  <li className={cn('flex items-center gap-2', pol === 'non_refundable' ? 'text-muted' : 'text-success')}>
+                    <ShieldCheck className="size-4 shrink-0" aria-hidden />
+                    {cancellationSummary(pol, settings)}
+                  </li>
+                  <li className="flex items-center gap-2 text-muted">
+                    <CreditCard className="size-4 shrink-0" aria-hidden />
+                    {plan.payment === 'pay_later' ? 'Thanh toán tại nơi ở' : p.vertical === 'villa' ? 'Đặt cọc trước, trả phần còn lại sau' : 'Thanh toán trước khi xác nhận'}
+                  </li>
+                </ul>
+              </div>
+              <div className="flex items-center justify-between gap-6 sm:justify-end">
+                <div className="sm:text-right">
+                  <p className="text-[21px] font-bold leading-tight text-navy tabular-nums lg:text-[23px]">{formatVND(total ?? Math.max(0, unit.basePrice + plan.priceDelta))}</p>
+                  <p className="mt-0.5 text-[14px] text-muted">{total !== null ? `${quantity} ${unitWord}, ${nights} đêm` : `/ ${unitWord} / đêm ngày thường`}</p>
+                </div>
+                {nights ? (
+                  <Button variant="cta" onClick={() => q && book(plan, q.total)} disabled={!enough || !q} className="h-12 min-w-[118px] text-[15px]">
+                    Đặt ngay
+                  </Button>
+                ) : (
+                  <Button variant="outline" onClick={() => document.getElementById('phong')?.scrollIntoView({ behavior: 'smooth' })} className="h-12 min-w-[118px] text-[15px]">
+                    Chọn ngày
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
       {state && state.plans.length > 0 && nights > 0 && (
-        <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-subtle">
-          {formatDate(crit.checkIn)} → {formatDate(crit.checkOut)} · giá cuối tuần, lễ và cao điểm đã được tính theo từng đêm
+        <p className="mt-3 text-[14px] text-muted">
+          {formatDate(crit.checkIn)} – {formatDate(crit.checkOut)}. Giá đã gồm thuế, phí; giá cuối tuần, lễ và cao điểm được tính theo từng đêm.
         </p>
       )}
       <Lightbox images={unit.images} index={lb} onIndex={setLb} name={unit.name} />
     </article>
   );
 }
-

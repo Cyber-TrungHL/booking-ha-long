@@ -1,17 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { BadgeCheck, CircleDashed, CreditCard, FileCheck2, Hotel, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BadgeCheck, CircleDashed, XCircle } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive } from '@/hooks/useData';
-import { Img } from '@/components/media/Img';
 import { PriceLines } from '@/features/detail/parts';
 import { deriveBookingView, type BookingView, type PaymentState, type SupplierState } from '@/services/bookingResultService';
 import { expireStaleHolds, guestSummary } from '@/services/bookingService';
 import { useAuthStore } from '@/stores/authStore';
 import { useBookingAccessStore } from '@/stores/bookingAccessStore';
-import { PAYMENT_METHOD_LABEL } from '@/constants/labels';
 import type { BadgeTone } from '@/constants/labels';
-import { formatDate, formatDateTime } from '@/utils/date';
-import { cn, formatVND } from '@/utils/format';
+import { formatDate } from '@/utils/date';
+import { cn } from '@/utils/format';
 
 /** Đơn theo mã, cập nhật trực tiếp khi trạng thái thay đổi. null = không có. */
 export function useBookingView(code: string): BookingView | null | undefined {
@@ -79,89 +77,35 @@ export const SUPPLIER_STATE: Record<SupplierState, { label: string; tone: BadgeT
   no_show: { label: 'Không đến', tone: 'neutral' },
 };
 
-const TONE: Record<BadgeTone, string> = {
-  neutral: 'bg-[#eef1f2] text-navy',
-  teal: 'bg-mist text-teal',
-  navy: 'bg-navy text-white',
-  success: 'bg-success-50 text-success',
-  warning: 'bg-warning-50 text-warning',
-  danger: 'bg-danger-50 text-danger',
-  gold: 'bg-[#f6efe2] text-gold-700',
-  info: 'bg-info-50 text-info',
-};
+export const bookingDates = (b: BookingView['booking']) => `${formatDate(b.startDate)}${b.endDate !== b.startDate ? ` – ${formatDate(b.endDate)}` : ''}${b.time ? `, ${b.time}` : ''}`;
 
-/** Ba lớp trạng thái tách bạch: thanh toán · xác nhận nhà cung cấp · voucher. */
-export function StatusTrio({ view, className }: { view: BookingView; className?: string }) {
-  const p = PAYMENT_STATE[view.payment];
-  const s = SUPPLIER_STATE[view.supplier];
-  const rows = [
-    { icon: CreditCard, title: 'Thanh toán', value: p.label, tone: p.tone, sub: view.booking.paidAmount ? `Đã trả ${formatVND(view.booking.paidAmount)} / ${formatVND(view.booking.price.total)}` : PAYMENT_METHOD_LABEL[view.booking.paymentMethod] },
-    { icon: Hotel, title: 'Nhà cung cấp', value: s.label, tone: s.tone, sub: view.booking.serviceSnapshot.name },
-    {
-      icon: view.voucherReady ? FileCheck2 : view.supplier === 'cancelled' || view.supplier === 'rejected' ? XCircle : CircleDashed,
-      title: 'Voucher',
-      value: view.voucherReady ? 'Đã phát hành' : view.supplier === 'cancelled' || view.supplier === 'rejected' ? 'Không phát hành' : 'Chưa phát hành',
-      tone: (view.voucherReady ? 'success' : 'neutral') as BadgeTone,
-      sub: view.voucherReady ? `Phát hành ${formatDateTime(view.booking.voucherIssuedAt)}` : 'Phát hành khi đơn được xác nhận và thanh toán',
-    },
-  ];
-  return (
-    <ul className={cn('grid gap-3 sm:grid-cols-3', className)}>
-      {rows.map((r) => (
-        <li key={r.title} className="rounded-card border border-line bg-white p-4">
-          <p className="flex items-center gap-2 text-[13px] font-medium text-muted">
-            <r.icon className="size-4" aria-hidden />
-            {r.title}
-          </p>
-          <p className={cn('mt-2 inline-flex rounded-full px-2.5 py-1 text-[13px] font-semibold', TONE[r.tone])}>{r.value}</p>
-          <p className="mt-1.5 line-clamp-2 text-[12.5px] text-subtle">{r.sub}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** Chuỗi lưu trong dữ liệu dùng dấu chấm giữa, khi hiển thị đổi thành dấu phẩy. */
+export const commas = (s: string) => s.replaceAll(' · ', ', ');
 
-export function BookingSummaryCard({ view, children }: { view: BookingView; children?: ReactNode }) {
+/** Mã đơn, ngày, khách, người đặt và bảng giá của một đơn. */
+export function BookingFacts({ view }: { view: BookingView }) {
   const b = view.booking;
+  const rows = [
+    ['Mã đơn', b.code],
+    [b.kind === 'stay' ? 'Nhận – trả phòng' : 'Ngày sử dụng', bookingDates(b)],
+    ['Khách', b.kind === 'transfer' ? `${b.adults} hành khách` : commas(guestSummary({ adults: b.adults, childAges: b.childAges, seniors: b.seniors }))],
+    ['Người đặt', `${b.guest.fullName}, ${b.guest.phone}`],
+  ];
+  const price = { ...b.price, lines: b.price.lines.map((l) => ({ ...l, label: commas(l.label) })) };
   return (
-    <div className="rounded-card border border-line bg-white p-5 sm:p-6">
-      <div className="flex gap-4">
-        <Img src={b.serviceSnapshot.image} alt={b.serviceSnapshot.name} sizes="96px" className="size-20 shrink-0 rounded-[12px] sm:size-24" />
-        <div className="min-w-0">
-          <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-teal">{b.serviceSnapshot.option}</p>
-          <h2 className="mt-1 text-[16px] font-semibold leading-snug text-navy">{b.serviceSnapshot.name}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">{b.serviceSnapshot.address}</p>
-        </div>
-      </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-[14px]">
-        <div>
-          <dt className="text-[12.5px] text-muted">Mã đơn</dt>
-          <dd className="font-semibold tabular-nums text-navy">{b.code}</dd>
-        </div>
-        <div>
-          <dt className="text-[12.5px] text-muted">{b.kind === 'stay' ? 'Nhận – trả phòng' : 'Ngày sử dụng'}</dt>
-          <dd className="font-medium text-navy">
-            {formatDate(b.startDate)}
-            {b.endDate !== b.startDate ? ` – ${formatDate(b.endDate)}` : ''}
-            {b.time ? ` · ${b.time}` : ''}
-          </dd>
-        </div>
-        <div className="col-span-2">
-          <dt className="text-[12.5px] text-muted">Khách</dt>
-          <dd className="text-navy">{b.kind === 'transfer' ? `${b.adults} hành khách` : guestSummary({ adults: b.adults, childAges: b.childAges, seniors: b.seniors })}</dd>
-        </div>
-        <div className="col-span-2">
-          <dt className="text-[12.5px] text-muted">Người đặt</dt>
-          <dd className="text-navy">
-            {b.guest.fullName} · {b.guest.phone}
-          </dd>
-        </div>
+    <>
+      <dl className="space-y-2.5 text-[15px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-5">
+            <dt className="shrink-0 text-muted">{label}</dt>
+            <dd className="text-right font-semibold tabular-nums text-navy">{value}</dd>
+          </div>
+        ))}
       </dl>
-      <div className="mt-4 border-t border-line pt-4">
-        <PriceLines breakdown={b.price} compact />
+      <div className="mt-5 border-t border-line pt-5">
+        <PriceLines breakdown={price} />
       </div>
-      {children}
-    </div>
+    </>
   );
 }
 

@@ -1,19 +1,24 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone, Search, Ticket } from 'lucide-react';
+import { ArrowRight, CalendarSync, ClipboardList, Clock, CreditCard, ExternalLink, Mail, MapPin, MessageCircle, MessageSquareText, Phone, Search, X } from 'lucide-react';
+import '@/styles/info.css';
 import { db } from '@/database/db';
 import { useCms, useLive } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
 import { Seo, breadcrumbLd } from '@/components/seo/Seo';
-import { Img } from '@/components/media/Img';
 import { Markdown } from '@/components/content/Markdown';
-import { OfferCard, CouponCode } from '@/components/content/OfferCard';
+import { OfferCard, OfferTitle, CouponCode } from '@/components/content/OfferCard';
 import { LeadForm, LEAD_TOPICS } from '@/components/forms/LeadForm';
 import { ProductCard, type CardItem } from '@/components/product/ProductCard';
 import { Breadcrumb, EmptyState, FaqAccordion } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { NotFoundDetail } from '@/features/detail/parts';
+import { Heading, MoreLink } from '@/features/home/parts';
+import { BAY_SOURCE, BayCanvas } from '@/features/scene/BayCanvas';
+import { PageHero } from '@/features/scene/PageHero';
+import { bayPoint } from '@/features/scene/bayGeo';
+import { useScene3D } from '@/features/scene/scene3d';
 import type { CmsShape } from '@/data/defaults';
 import { formatDate, todayISO } from '@/utils/date';
 import { cn, slugify } from '@/utils/format';
@@ -40,14 +45,34 @@ const TOPIC_SLUG: Record<string, string> = {
   'hop-tac': 'Hợp tác',
 };
 
+/** Vị trí văn phòng trên bản đồ vịnh 3D; ngoài vùng bản đồ hoặc máy không chạy 3D thì dùng bản đồ đường phố. */
+function OfficeMap({ lat, lng }: { lat: number; lng: number }) {
+  const { on } = useScene3D();
+  const pin = useMemo(() => {
+    const at = bayPoint({ lat, lng });
+    return at && { name: 'Booking Hạ Long', at };
+  }, [lat, lng]);
+  const bay = on && pin;
+  return (
+    <div className="contact-map home-map">
+      <div className="home-map-view">{bay ? <BayCanvas route={null} at={bay.at} pin={bay} /> : <LazyMap points={[{ lat, lng, label: 'Booking Hạ Long' }]} />}</div>
+      {bay && <p className="home-map-source">{BAY_SOURCE}</p>}
+    </div>
+  );
+}
+
 export function ContactPage() {
   const contact = useCms('contact');
   const [params] = useSearchParams();
   const topic = TOPIC_SLUG[params.get('chu-de') ?? ''];
-  const channels = [
-    { icon: Phone, label: 'Hotline', value: contact.hotlineDisplay, href: `tel:${contact.hotline}` },
-    { icon: MessageCircle, label: 'Zalo', value: contact.zalo, href: contact.zalo ? `https://zalo.me/${contact.zalo}` : '' },
+  const ways = [
+    { icon: Phone, label: 'Gọi hotline', value: contact.hotlineDisplay, href: `tel:${contact.hotline}` },
+    { icon: MessageCircle, label: 'Nhắn Zalo', value: contact.zalo === contact.hotline ? contact.hotlineDisplay : contact.zalo, href: `https://zalo.me/${contact.zalo}` },
+  ].filter((c) => c.value);
+  const info = [
     { icon: Mail, label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
+    { icon: Clock, label: 'Giờ làm việc', value: contact.workingHours },
+    { icon: MapPin, label: 'Địa chỉ', value: contact.address },
   ].filter((c) => c.value);
   return (
     <>
@@ -59,60 +84,86 @@ export function ContactPage() {
           { '@context': 'https://schema.org', '@type': 'TravelAgency', name: 'Booking Hạ Long', telephone: contact.hotline, email: contact.email, address: { '@type': 'PostalAddress', streetAddress: contact.address, addressCountry: 'VN' }, geo: { '@type': 'GeoCoordinates', latitude: contact.mapLat, longitude: contact.mapLng } },
         ]}
       />
-      <div className="container-page pb-20 pt-6 sm:pt-10">
-        <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Liên hệ' }]} />
-        <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-          <div>
-            <h1 className="text-h1">Chúng tôi luôn sẵn lòng</h1>
-            <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">Hỏi về lịch trình, đặt đoàn hay cần hỗ trợ đơn hàng – để lại lời nhắn hoặc gọi trực tiếp cho tư vấn viên.</p>
-            <ul className="mt-8 space-y-3">
-              {channels.map((c) => (
-                <li key={c.label}>
-                  <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="flex items-center gap-4 rounded-card border border-line bg-white p-4 transition hover:border-line-strong hover:shadow-soft">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mist text-teal">
-                      <c.icon className="size-5" aria-hidden />
-                    </span>
-                    <span>
-                      <span className="block text-[13px] text-muted">{c.label}</span>
-                      <span className="block text-[16px] font-semibold text-navy">{c.value}</span>
-                    </span>
-                  </a>
-                </li>
+      <div className="contact-open">
+        <PageHero
+          className="contact-hero"
+          photo="cable-car-view"
+          crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Liên hệ' }]}
+          title="Chúng tôi luôn sẵn lòng"
+          intro="Hỏi về lịch trình, đặt đoàn hay cần hỗ trợ đơn hàng: để lại lời nhắn hoặc gọi trực tiếp cho tư vấn viên."
+        >
+          <ul className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
+            {ways.map((c, i) => (
+              <li key={c.label}>
+                <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="contact-way" data-main={i === 0}>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15">
+                    <c.icon className="size-6" aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-[15px] text-white/90">{c.label}</span>
+                    <span className="block text-[22px] font-bold leading-tight tabular">{c.value}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </PageHero>
+        <div className="contact-body container-wide">
+          <section className="contact-form dock" aria-labelledby="contact-form-title">
+            <h2 id="contact-form-title" className="font-serif text-[28px] font-medium">
+              Gửi lời nhắn
+            </h2>
+            <p className="mt-2 text-[15px] text-muted">Tư vấn viên phản hồi trong giờ làm việc, thường trong vòng 2 giờ.</p>
+            <div className="mt-6">
+              <LeadForm key={topic ?? ''} source="contact" defaultTopic={topic} />
+            </div>
+          </section>
+          <div className="contact-info pt-10 lg:pt-12">
+            <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {info.map((c) => (
+                <div key={c.label} className="flex gap-3.5 last:sm:col-span-full">
+                  <c.icon className="mt-0.5 size-6 shrink-0 text-teal" strokeWidth={1.7} aria-hidden />
+                  <div className="min-w-0">
+                    <dt className="text-[15px] text-muted">{c.label}</dt>
+                    <dd className="mt-0.5 break-words text-[17px] font-semibold text-navy">
+                      {c.href ? (
+                        <a href={c.href} className="hover:text-teal hover:underline">
+                          {c.value}
+                        </a>
+                      ) : (
+                        c.value
+                      )}
+                    </dd>
+                  </div>
+                </div>
               ))}
-            </ul>
-            <dl className="mt-6 space-y-3 text-[15px]">
-              <div className="flex gap-3">
-                <dt>
-                  <Clock className="mt-0.5 size-5 text-muted" aria-label="Giờ làm việc" />
-                </dt>
-                <dd>{contact.workingHours}</dd>
-              </div>
-              <div className="flex gap-3">
-                <dt>
-                  <MapPin className="mt-0.5 size-5 text-muted" aria-label="Địa chỉ" />
-                </dt>
-                <dd>{contact.address}</dd>
-              </div>
             </dl>
-            <p className="mt-6 text-[14px] text-muted">
+            <p className="mt-7 text-[16px] text-muted">
               Cần tra cứu đơn?{' '}
-              <Link to="/tra-cuu-don-hang" className="font-semibold text-teal hover:underline">
+              <Link to="/tra-cuu-don-hang" className="inline-block py-2.5 font-semibold text-teal hover:underline">
                 Tra cứu bằng mã đơn
               </Link>
             </p>
           </div>
-          <div className="rounded-banner border border-line bg-white p-5 shadow-soft sm:p-8">
-            <h2 className="text-h3">Gửi lời nhắn</h2>
-            <p className="mt-1 text-[14.5px] text-muted">Tư vấn viên phản hồi trong giờ làm việc, thường trong vòng 2 giờ.</p>
-            <div className="mt-6">
-              <LeadForm key={topic ?? ''} source="contact" defaultTopic={topic} />
-            </div>
-          </div>
-        </div>
-        <div className="mt-14 h-[360px] overflow-hidden rounded-banner border border-line">
-          <LazyMap points={[{ lat: contact.mapLat, lng: contact.mapLng, label: 'Booking Hạ Long' }]} />
         </div>
       </div>
+      <section className="mt-16 lg:mt-24" aria-labelledby="office-title">
+        <div className="container-wide mb-8">
+          <Heading
+            id="office-title"
+            title="Đường đến Booking Hạ Long"
+            subtitle={contact.address}
+            action={
+              <Button asChild variant="secondary" size="lg">
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${contact.mapLat},${contact.mapLng}`} target="_blank" rel="noopener noreferrer">
+                  Chỉ đường trên Google Maps <ExternalLink aria-hidden />
+                </a>
+              </Button>
+            }
+          />
+        </div>
+        <OfficeMap lat={contact.mapLat} lng={contact.mapLng} />
+      </section>
     </>
   );
 }
@@ -129,14 +180,14 @@ export function PolicyPage() {
   return (
     <>
       <Seo title={doc.title} description={`${doc.title} của Booking Hạ Long, cập nhật ${formatDate(doc.updated)}.`} jsonLd={breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: doc.title, path: `/chinh-sach/${slug}` }])} />
-      <div className="container-page pb-20 pt-6 sm:pt-10">
+      <div className="container-page pb-20 pt-6 sm:pt-10 lg:pb-28">
         <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Hỗ trợ', to: '/ho-tro' }, { label: doc.title }]} />
-        <div className="mt-6 grid gap-10 lg:grid-cols-[240px_minmax(0,760px)] lg:gap-16">
+        <div className="mt-6 grid gap-9 lg:mt-10 lg:grid-cols-[250px_minmax(0,720px)] lg:gap-20">
           <nav aria-label="Các chính sách" className="lg:sticky lg:top-28 lg:self-start">
-            <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-1 lg:px-0">
+            <ul className="-mx-2 grid grid-cols-2 gap-1 lg:-mx-4 lg:grid-cols-1">
               {Object.entries(POLICY_SLUG).map(([s, k]) => (
-                <li key={s} className="shrink-0">
-                  <Link to={`/chinh-sach/${s}`} aria-current={s === slug ? 'page' : undefined} className={cn('block rounded-button px-4 py-2.5 text-[14.5px] font-medium', s === slug ? 'bg-mist text-teal' : 'text-navy hover:bg-ivory')}>
+                <li key={s}>
+                  <Link to={`/chinh-sach/${s}`} aria-current={s === slug ? 'page' : undefined} className={cn('flex min-h-12 items-center rounded-button px-2 text-[15px] font-semibold sm:px-4 lg:text-[16px]', s === slug ? 'bg-mist text-teal' : 'text-navy hover:bg-mist/60')}>
                     {policies[k].title}
                   </Link>
                 </li>
@@ -145,11 +196,11 @@ export function PolicyPage() {
           </nav>
           <article>
             <h1 className="text-h1">{doc.title}</h1>
-            <p className="mt-2 text-[14px] text-muted">Cập nhật {formatDate(doc.updated)}</p>
-            <Markdown source={doc.body} className="prose-hl mt-8" />
-            <p className="mt-10 rounded-card bg-ivory p-5 text-[14.5px] text-muted">
+            <p className="mt-3 text-[15px] text-muted">Cập nhật {formatDate(doc.updated)}</p>
+            <Markdown source={doc.body} className="prose-hl mt-9" />
+            <p className="mt-12 border-t border-line pt-6 text-[16px] text-muted">
               Có thắc mắc về chính sách?{' '}
-              <Link to="/lien-he?chu-de=don-hang" className="font-semibold text-teal hover:underline">
+              <Link to="/lien-he?chu-de=don-hang" className="inline-block py-2.5 font-semibold text-teal hover:underline">
                 Liên hệ chúng tôi
               </Link>
             </p>
@@ -176,33 +227,39 @@ export function PromotionsPage() {
   return (
     <>
       <Seo title="Ưu đãi du thuyền, khách sạn Hạ Long" description="Chương trình ưu đãi và mã giảm giá đang áp dụng cho du thuyền, khách sạn, combo và tour Hạ Long." jsonLd={breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: 'Khuyến mãi', path: '/khuyen-mai' }])} />
-      <div className="container-wide pb-20 pt-6 sm:pt-10">
-        <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Khuyến mãi' }]} />
-        <h1 className="text-h1 mt-3">Ưu đãi đang áp dụng</h1>
-        <p className="mt-2 max-w-2xl text-[15.5px] text-muted">Nhập mã ở bước thanh toán. Điều kiện cụ thể ghi trong từng chương trình, giá giảm được tính lại trước khi bạn xác nhận.</p>
+      <PageHero
+        photo="bay-sunset-boat"
+        position="50% 34%"
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Khuyến mãi' }]}
+        title="Ưu đãi đang áp dụng"
+        intro="Nhập mã ở bước thanh toán. Điều kiện cụ thể ghi trong từng chương trình, giá giảm được tính lại trước khi bạn xác nhận."
+      />
+      <div className="container-wide pb-20 pt-8 sm:pt-12 lg:pb-28">
         {live.length === 0 ? (
-          <EmptyState className="mt-8" title="Hiện chưa có chương trình nào" description="Quay lại sau hoặc đăng ký nhận tin để không bỏ lỡ ưu đãi theo mùa." />
+          <EmptyState title="Hiện chưa có chương trình nào" description="Quay lại sau hoặc đăng ký nhận tin để không bỏ lỡ ưu đãi theo mùa." />
         ) : (
-          <div className="mt-8 grid gap-4 lg:grid-cols-12 lg:gap-6">
+          <div className="offer-grid">
             {live.map((p, i) => (
-              <OfferCard key={p.id} p={p} featured={i === 0} />
+              // Ô đầu tràn hàng, các ô sau đi theo cặp; dư một ô thì ô cuối cũng tràn hàng
+              <OfferCard key={p.id} p={p} wide={i === 0 || (i === live.length - 1 && i % 2 === 1)} />
             ))}
           </div>
         )}
         {codes.length > 0 && (
-          <section className="mt-14" aria-labelledby="codes-title">
-            <h2 id="codes-title" className="text-h3">
+          <section className="mt-16 lg:mt-24" aria-labelledby="codes-title">
+            <h2 id="codes-title" className="text-h2">
               Mã giảm giá khác
             </h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-6 divide-y divide-line border-y border-line">
               {codes.map((c) => (
-                <li key={c.id} className="flex flex-col rounded-card border border-line bg-white p-5">
-                  <Ticket className="size-6 text-gold-700" aria-hidden />
-                  <p className="mt-3 text-[16.5px] font-semibold text-navy">{c.name}</p>
-                  <p className="mt-1 flex-1 text-[14px] text-muted">{c.description}</p>
-                  <div className="mt-4 flex items-center justify-between gap-3">
+                <li key={c.id} className="flex flex-col gap-x-10 gap-y-4 py-6 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[18px] font-bold text-navy">{c.name}</p>
+                    <p className="mt-1 text-[16px] text-muted">{c.description}</p>
+                  </div>
+                  <p className="text-[15px] text-muted">Áp dụng đến {formatDate(c.endDate)}</p>
+                  <div className="shrink-0 sm:min-w-48 sm:text-right">
                     <CouponCode code={c.code} />
-                    <span className="text-[12.5px] text-muted">HSD {formatDate(c.endDate)}</span>
                   </div>
                 </li>
               ))}
@@ -210,14 +267,15 @@ export function PromotionsPage() {
           </section>
         )}
         {upcoming.length > 0 && (
-          <section className="mt-14" aria-labelledby="up-title">
-            <h2 id="up-title" className="text-h3">
+          <section className="mt-16 lg:mt-24" aria-labelledby="up-title">
+            <h2 id="up-title" className="text-h2">
               Sắp diễn ra
             </h2>
-            <ul className="mt-5 space-y-2 text-[15px]">
+            <ul className="mt-6 divide-y divide-line border-y border-line">
               {upcoming.map((p) => (
-                <li key={p.id}>
-                  {p.title} · từ {formatDate(p.startDate)}
+                <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-1 py-5">
+                  <span className="text-[18px] font-bold text-navy">{p.title}</span>
+                  <span className="text-[15px] text-muted">Từ {formatDate(p.startDate)}</span>
                 </li>
               ))}
             </ul>
@@ -251,48 +309,75 @@ export function PromotionDetailPage() {
   return (
     <>
       <Seo title={p.title} description={p.subtitle} jsonLd={breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: 'Khuyến mãi', path: '/khuyen-mai' }, { name: p.title, path: `/khuyen-mai/${p.slug}` }])} />
-      <div className="container-wide pb-20 pt-6 sm:pt-10">
-        <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Khuyến mãi', to: '/khuyen-mai' }, { label: p.title }]} />
-        <section className="relative isolate mt-5 overflow-hidden rounded-banner bg-navy">
-          <Img src={p.image.src} alt="" priority sizes="100vw" className="absolute inset-0 -z-10 size-full opacity-60" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy via-navy/80 to-navy/20" />
-          <div className="max-w-2xl p-6 sm:p-12">
-            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-gold">
-              {formatDate(p.startDate)} – {formatDate(p.endDate)}
-            </p>
-            <h1 className="mt-3 font-serif font-medium text-[32px] leading-tight text-white sm:text-[44px]">{p.title}</h1>
-            <p className="mt-3 text-[16.5px] text-white/85">{p.subtitle}</p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {p.couponCode && !ended && <CouponCode code={p.couponCode} light />}
-              {!ended && (
-                <Button asChild variant="light">
-                  <Link to={p.ctaLink}>{p.ctaLabel}</Link>
+      <PageHero
+        className="offer-hero"
+        size="tall"
+        photo={p.image.src}
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Khuyến mãi', to: '/khuyen-mai' }, { label: p.title }]}
+        title={<OfferTitle title={p.title} />}
+        intro={p.subtitle}
+        dock={
+          <div className="dock offer-dock">
+            {ended ? (
+              <>
+                <p className="text-[17px] font-bold text-navy">
+                  Chương trình đã kết thúc <span className="block text-[15px] font-normal text-muted">Áp dụng đến {formatDate(p.endDate)}</span>
+                </p>
+                <Button asChild variant="secondary" size="lg">
+                  <Link to="/khuyen-mai">Xem ưu đãi khác</Link>
                 </Button>
-              )}
-            </div>
-            {(ended || notYet) && <p className="mt-4 inline-block rounded-full bg-white/15 px-3 py-1 text-[13.5px] text-white">{ended ? 'Chương trình đã kết thúc' : `Bắt đầu từ ${formatDate(p.startDate)}`}</p>}
+              </>
+            ) : (
+              <>
+                <dl className="grid gap-x-10 gap-y-4 sm:flex sm:items-center">
+                  {p.couponCode && (
+                    <div>
+                      <dt>Mã ưu đãi</dt>
+                      <dd>
+                        <CouponCode code={p.couponCode} />
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{notYet ? 'Chưa bắt đầu, áp dụng từ' : 'Thời gian áp dụng'}</dt>
+                    <dd className="sm:flex sm:min-h-11 sm:items-center">
+                      {formatDate(p.startDate)} – {formatDate(p.endDate)}
+                    </dd>
+                  </div>
+                </dl>
+                <Button asChild variant="cta" size="lg" className="text-[16px]">
+                  <Link to={p.ctaLink}>
+                    {p.ctaLabel} <ArrowRight aria-hidden />
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
-        </section>
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <h2 className="text-h3">Chi tiết chương trình</h2>
-            <p className="mt-3 text-[16px] leading-relaxed">{p.description}</p>
-          </div>
-          <div className="rounded-card bg-ivory p-6">
-            <h2 className="text-[17px] font-semibold text-navy">Điều kiện áp dụng</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] marker:text-gold">
+        }
+      />
+      <div className="container-wide pb-20 pt-20 lg:pb-28 lg:pt-28">
+        <div className="grid gap-x-20 gap-y-12 lg:grid-cols-2">
+          <section aria-labelledby="pm-about">
+            <h2 id="pm-about" className="text-h2">
+              Chi tiết chương trình
+            </h2>
+            <p className="mt-5 max-w-[36em] text-[18px] leading-relaxed">{p.description}</p>
+          </section>
+          <section aria-labelledby="pm-terms">
+            <h2 id="pm-terms" className="text-h2">
+              Điều kiện áp dụng
+            </h2>
+            <ul className="mt-5 max-w-[36em] list-disc space-y-3 pl-5 text-[18px] leading-relaxed marker:text-teal">
               {p.terms.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
-          </div>
+          </section>
         </div>
         {items.length > 0 && !ended && (
-          <section className="mt-14" aria-labelledby="pm-items">
-            <h2 id="pm-items" className="text-h3">
-              Gợi ý áp dụng ưu đãi
-            </h2>
-            <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="mt-20 lg:mt-28" aria-labelledby="pm-items">
+            <Heading id="pm-items" title="Gợi ý áp dụng ưu đãi" action={<MoreLink to={p.ctaLink} label={p.ctaLabel} />} />
+            <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
               {items.map((r) => (
                 <li key={r.item.id}>
                   <ProductCard data={r} cat={cat} />
@@ -311,19 +396,26 @@ export function HelpPage() {
   const faq = useCms('faq');
   const contact = useCms('contact');
   const [q, setQ] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const needle = slugify(q);
+  const rows = useMemo(() => faq.filter((f) => !needle || slugify(`${f.q} ${f.a}`).includes(needle)), [faq, needle]);
   const groups = useMemo(() => {
-    const needle = slugify(q);
-    const rows = faq.filter((f) => !needle || slugify(`${f.q} ${f.a}`).includes(needle));
     const map = new Map<string, typeof rows>();
     for (const r of rows) map.set(r.group, [...(map.get(r.group) ?? []), r]);
     return [...map.entries()];
-  }, [faq, q]);
+  }, [rows]);
   const quick = [
-    { to: '/tra-cuu-don-hang', title: 'Tra cứu đơn hàng', text: 'Xem trạng thái, voucher, thanh toán' },
-    { to: '/chinh-sach/huy-doi', title: 'Huỷ & đổi lịch', text: 'Mức hoàn tiền theo từng chính sách' },
-    { to: '/chinh-sach/thanh-toan', title: 'Thanh toán', text: 'Phương thức, đặt cọc, hoá đơn' },
-    { to: '/lien-he?chu-de=don-hang', title: 'Gửi yêu cầu hỗ trợ', text: `Hoặc gọi ${contact.hotlineDisplay}` },
+    { to: '/tra-cuu-don-hang', icon: ClipboardList, title: 'Tra cứu đơn hàng', text: 'Xem trạng thái, voucher, thanh toán' },
+    { to: '/chinh-sach/huy-doi', icon: CalendarSync, title: 'Huỷ & đổi lịch', text: 'Mức hoàn tiền theo từng chính sách' },
+    { to: '/chinh-sach/thanh-toan', icon: CreditCard, title: 'Thanh toán', text: 'Phương thức, đặt cọc, hoá đơn' },
+    { to: '/lien-he?chu-de=don-hang', icon: MessageSquareText, title: 'Gửi yêu cầu hỗ trợ', text: `Hoặc gọi ${contact.hotlineDisplay}` },
   ];
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault();
+    input.current?.blur();
+    results.current?.scrollIntoView({ block: 'start' });
+  };
   return (
     <>
       <Seo
@@ -331,39 +423,65 @@ export function HelpPage() {
         description="Câu hỏi thường gặp về đặt du thuyền, khách sạn, thanh toán, huỷ đổi tại Booking Hạ Long."
         jsonLd={[breadcrumbLd([{ name: 'Trang chủ', path: '/' }, { name: 'Hỗ trợ', path: '/ho-tro' }]), { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]}
       />
-      <section className="bg-mist">
-        <div className="container-page pb-12 pt-6 sm:pb-16 sm:pt-10">
-          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Hỗ trợ' }]} />
-          <h1 className="text-h1 mt-4">Chúng tôi có thể giúp gì?</h1>
-          <label className="relative mt-6 block max-w-xl">
-            <span className="sr-only">Tìm câu hỏi</span>
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ví dụ: huỷ đơn, trẻ em, thanh toán…" className="h-14 w-full rounded-input border border-line bg-white pl-12 pr-4 text-[16px] shadow-soft focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20" />
-          </label>
-        </div>
-      </section>
-      <div className="container-page pb-20 pt-10">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <PageHero
+        size="short"
+        photo="bay-golden"
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Hỗ trợ' }]}
+        title="Chúng tôi có thể giúp gì?"
+        dock={
+          <form role="search" onSubmit={onSearch} className="dock help-search">
+            <label>
+              <span className="sr-only">Tìm câu hỏi</span>
+              <Search className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-teal" aria-hidden />
+              <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" placeholder="Ví dụ: huỷ đơn, trẻ em, thanh toán…" />
+            </label>
+            {q && (
+              <button
+                type="button"
+                aria-label="Xoá từ khoá"
+                onClick={() => {
+                  setQ('');
+                  input.current?.focus();
+                }}
+                className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-mist hover:text-teal"
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+            )}
+          </form>
+        }
+      />
+      {/* Đang tìm thì kết quả lên trước, các lối tắt xuống sau */}
+      <div className="container-wide flex flex-col gap-16 pb-20 pt-20 lg:gap-24 lg:pb-28 lg:pt-24">
+        <ul className={cn('grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4', needle && 'order-2')}>
           {quick.map((x) => (
             <li key={x.to}>
-              <Link to={x.to} className="group flex h-full flex-col rounded-card border border-line bg-white p-5 transition hover:border-line-strong hover:shadow-soft">
-                <span className="text-[16px] font-semibold text-navy">{x.title}</span>
-                <span className="mt-1 flex-1 text-[14px] text-muted">{x.text}</span>
-                <ArrowRight className="mt-3 size-4 text-teal transition-transform group-hover:translate-x-0.5" aria-hidden />
+              <Link to={x.to} className="group flex h-full items-center gap-4 rounded-banner bg-mist p-5 text-navy transition-colors hover:bg-teal hover:text-white sm:flex-col sm:items-start sm:gap-0 sm:p-7">
+                <x.icon className="size-8 shrink-0 text-teal group-hover:text-white" strokeWidth={1.5} aria-hidden />
+                <span className="min-w-0 flex-1 sm:mt-10">
+                  <span className="block text-[18px] font-bold leading-snug lg:text-[20px]">{x.title}</span>
+                  <span className="mt-1 block text-[15px] text-ink/80 group-hover:text-white/90">{x.text}</span>
+                </span>
+                <ArrowRight className="size-5 shrink-0 text-teal transition-transform group-hover:translate-x-1 group-hover:text-white sm:mt-5" aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
-        <div className="mt-12 space-y-10">
+        <div ref={results} className="scroll-mt-28">
+          <p className={needle ? 'mb-8 text-[16px] text-muted' : 'sr-only'} role="status">
+            {needle && rows.length > 0 && `${rows.length} câu hỏi phù hợp với “${q.trim()}”`}
+          </p>
           {groups.length === 0 ? (
             <EmptyState title="Không tìm thấy câu hỏi phù hợp" description="Thử từ khoá khác hoặc gửi câu hỏi cho chúng tôi." action={<Button asChild variant="outline"><Link to="/lien-he?chu-de=don-hang">Gửi câu hỏi</Link></Button>} />
           ) : (
-            groups.map(([g, rows]) => (
-              <section key={g} className="grid gap-4 lg:grid-cols-[240px_1fr] lg:gap-12">
-                <h2 className="text-h3">{g}</h2>
-                <FaqAccordion items={rows.map((r) => ({ q: r.q, a: r.a }))} />
-              </section>
-            ))
+            <div className="space-y-14 lg:space-y-20">
+              {groups.map(([g, list]) => (
+                <section key={g} className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
+                  <h2 className="text-h2">{g}</h2>
+                  <FaqAccordion className="[&_button]:min-h-[72px] [&_button]:text-[17px] [&_button]:font-semibold sm:[&_button]:text-[18px] [&_[role=region]>div]:max-w-[46em] [&_[role=region]>div]:text-[16px]" items={list.map((r) => ({ q: r.q, a: r.a }))} />
+                </section>
+              ))}
+            </div>
           )}
         </div>
       </div>

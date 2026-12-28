@@ -27,8 +27,6 @@ export function useNavItems(): NavItem[] {
 }
 
 export function Header({ overlay }: { overlay: boolean }) {
-  const scrolled = usePastHero(40);
-  const transparent = overlay && !scrolled;
   const items = useNavItems();
   const contact = useCms('contact');
   const favs = useFavorites();
@@ -36,6 +34,9 @@ export function Header({ overlay }: { overlay: boolean }) {
   const [mobile, setMobile] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const loc = useLocation();
+  // Trang chủ giữ thanh trong suốt suốt đoạn mở đầu; trang khác đổi nền ngay khi cuộn, kẻo chữ và khung trắng trôi dưới chữ trắng của thanh
+  const scrolled = usePastHero(40, loc.pathname !== '/');
+  const transparent = overlay && !scrolled;
 
   useEffect(() => {
     setOpen(null);
@@ -129,7 +130,7 @@ export function Header({ overlay }: { overlay: boolean }) {
               <div className={cn('grid gap-8', active.feature ? 'col-span-8' : 'col-span-12', active.columns.length >= 3 ? 'grid-cols-3' : 'grid-cols-2')}>
                 {active.columns.map((c) => (
                   <div key={c.title}>
-                    <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-subtle">{c.title}</p>
+                    <p className="mb-3 text-[15px] font-semibold text-muted">{c.title}</p>
                     <ul className="space-y-0.5">
                       {c.links.map((l) => (
                         <li key={l.to}>

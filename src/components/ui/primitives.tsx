@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import * as A from '@radix-ui/react-accordion';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, SearchX } from 'lucide-react';
@@ -37,6 +37,12 @@ export interface TabItem<T extends string> {
 
 export function Tabs<T extends string>({ items, value, onChange, className, variant = 'underline', ariaLabel }: { items: TabItem<T>[]; value: T; onChange: (v: T) => void; className?: string; variant?: 'underline' | 'pill'; ariaLabel?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Màn hẹp: kéo thẻ đang chọn vào giữa dải, chỉ cuộn ngang trong dải
+  useEffect(() => {
+    const box = ref.current;
+    const tab = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (box && tab && box.scrollWidth > box.clientWidth) box.scrollLeft = tab.offsetLeft - box.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2;
+  }, [value]);
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const enabled = items.filter((i) => !i.disabled);

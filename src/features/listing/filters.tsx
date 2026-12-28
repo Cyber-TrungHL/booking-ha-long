@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { Modal } from '@/components/ui/overlay';
 import { Button } from '@/components/ui/button';
 import { cn, formatVND } from '@/utils/format';
+import '@/styles/list.css';
 
 export interface FilterOption {
   value: string;
@@ -70,7 +71,8 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
     const current = Number(value) || def.max;
     return (
       <fieldset>
-        <legend className="mb-3 text-[14.5px] font-semibold text-navy">{def.label}</legend>
+        <legend className="text-[16px] font-bold text-navy">{def.label}</legend>
+        <p className="mt-1 text-[15px] text-muted">{value ? `Tối đa ${formatVND(current)}` : 'Mọi mức giá'}</p>
         <input
           type="range"
           min={0}
@@ -78,11 +80,11 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
           step={def.step ?? 100_000}
           value={current}
           onChange={(e) => onChange(Number(e.target.value) >= def.max ? null : e.target.value)}
-          className="w-full accent-[var(--color-teal)]"
+          className="list-range"
+          style={{ '--v': `${(current / def.max) * 100}%` } as CSSProperties}
           aria-label={def.label}
           aria-valuetext={`Tối đa ${formatVND(current)}`}
         />
-        <p className="mt-1.5 text-[13.5px] text-muted">{value ? `Tối đa ${formatVND(current)}` : 'Mọi mức giá'}</p>
       </fieldset>
     );
   }
@@ -94,8 +96,8 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
   };
   return (
     <fieldset>
-      <legend className="mb-2 text-[14.5px] font-semibold text-navy">{def.label}</legend>
-      <ul className="space-y-0.5">
+      <legend className="mb-1 text-[16px] font-bold text-navy">{def.label}</legend>
+      <ul>
         {def.options.map((o) => {
           const on = list.includes(o.value);
           const disabled = o.count === 0 && !on;
@@ -107,9 +109,9 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
                 aria-checked={on}
                 disabled={disabled}
                 onClick={() => toggle(o.value)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 text-left text-[14.5px] text-ink hover:text-teal disabled:cursor-not-allowed disabled:text-subtle"
+                className={cn('group flex min-h-11 w-full items-center gap-3 rounded-lg text-left text-[15px] hover:text-teal disabled:cursor-not-allowed disabled:text-subtle', on ? 'font-bold text-navy' : 'text-ink')}
               >
-                <span className={cn('grid size-5 shrink-0 place-items-center border transition-colors', def.type === 'single' ? 'rounded-full' : 'rounded-[6px]', on ? 'border-teal bg-teal text-white' : 'border-line-strong bg-white')}>
+                <span className={cn('grid size-5 shrink-0 place-items-center border transition-colors', def.type === 'single' ? 'rounded-full' : 'rounded-[6px]', on ? 'border-teal bg-teal text-white' : disabled ? 'border-line-strong' : 'border-muted/80 bg-white group-hover:border-teal')}>
                   {on && (def.type === 'single' ? <span className="size-2 rounded-full bg-white" /> : <Check className="size-3.5" strokeWidth={3} />)}
                 </span>
                 <span className="flex-1">{o.label}</span>
@@ -124,7 +126,7 @@ function FilterGroup({ def, value, onChange }: { def: FilterDef; value: string; 
 
 export function FilterPanel({ defs, f }: { defs: FilterDef[]; f: ReturnType<typeof useUrlFilters> }) {
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       {defs.map((d) => (
         <FilterGroup key={d.key} def={d} value={f.get(d.key)} onChange={(v) => f.setValue(d.key, v)} />
       ))}
@@ -157,13 +159,13 @@ export function ActiveChips({ defs, f }: { defs: FilterDef[]; f: ReturnType<type
             if (d.type === 'multi') f.setValue(c.key, f.getList(c.key).filter((v) => v !== c.value));
             else f.setValue(c.key, null);
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-mist px-3.5 text-[13.5px] font-medium text-teal hover:bg-teal hover:text-white"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-mist px-4 text-[15px] font-semibold text-teal transition-colors hover:bg-teal hover:text-white pointer-coarse:min-h-11"
           aria-label={`Bỏ lọc ${c.label}`}
         >
-          {c.label} <X className="size-3.5" />
+          {c.label} <X className="size-4" aria-hidden />
         </button>
       ))}
-      <button type="button" onClick={() => f.clear(defs.map((d) => d.key))} className="h-9 px-2 text-[13.5px] font-semibold text-muted underline-offset-4 hover:text-navy hover:underline">
+      <button type="button" onClick={() => f.clear(defs.map((d) => d.key))} className="min-h-10 px-2 text-[15px] font-semibold text-muted underline-offset-4 hover:text-navy hover:underline pointer-coarse:min-h-11">
         Xoá tất cả
       </button>
     </div>
@@ -200,13 +202,13 @@ export function ListingShell({
   return (
     <>
       {header}
-      <div className="container-wide grid gap-8 pb-16 pt-20 lg:pt-24 lg:grid-cols-[272px_1fr] xl:gap-12">
-        <aside className="hidden lg:block" aria-label="Bộ lọc">
-          <div className="sticky top-[104px] max-h-[calc(100dvh-124px)] overflow-y-auto pb-6 pr-2">
-            <div className="mb-5 flex items-center justify-between">
-              <p className="text-[16px] font-semibold text-navy">Bộ lọc</p>
+      <div className="container-wide grid gap-x-10 pb-20 pt-[84px] lg:grid-cols-[248px_1fr] lg:pb-28 lg:pt-24 xl:gap-x-16">
+        <aside className="-mt-4 hidden lg:block" aria-label="Bộ lọc">
+          <div className="list-filters sticky top-[80px] -mx-3 max-h-[calc(100dvh-80px)] overflow-y-auto px-3 pb-16 pt-4">
+            <div className="mb-4 flex min-h-11 items-center justify-between">
+              <p className="text-[20px] font-bold text-navy">Bộ lọc</p>
               {count > 0 && (
-                <button type="button" onClick={() => f.clear(defs.map((d) => d.key))} className="text-[13.5px] font-semibold text-teal hover:underline">
+                <button type="button" onClick={() => f.clear(defs.map((d) => d.key))} className="min-h-11 text-[15px] font-semibold text-teal underline-offset-4 hover:underline">
                   Xoá lọc
                 </button>
               )}
@@ -216,27 +218,28 @@ export function ListingShell({
           </div>
         </aside>
         <div className="min-w-0">
-          <div className="sticky top-[68px] z-20 -mx-4 mb-4 flex items-center gap-3 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <p className="flex-1 text-[14.5px] text-muted" aria-live="polite">
-              <span className="font-semibold text-navy">{total}</span> {unitLabel}
-            </p>
-            <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setOpen(true)}>
-              <SlidersHorizontal className="size-4" /> Lọc{count ? ` (${count})` : ''}
+          <div className="sticky top-[68px] z-20 -mx-4 mb-5 flex items-center gap-2 bg-canvas/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mb-4 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            <h2 className="flex-1 text-[17px] font-bold text-navy lg:text-[20px]" aria-live="polite">
+              {total} {unitLabel}
+            </h2>
+            <Button variant="ghost" className="bg-mist px-4 text-[15px] text-teal lg:hidden" onClick={() => setOpen(true)}>
+              <SlidersHorizontal /> Lọc{count ? ` (${count})` : ''}
             </Button>
             {sorts.length > 1 && (
-              <label className="flex items-center gap-2 text-[14px] text-muted">
+              <label className="relative flex min-w-0 items-center text-[15px] text-muted">
                 <span className="hidden sm:inline">Sắp xếp</span>
-                <select value={sort} onChange={(e) => f.setValue('sap-xep', e.target.value === sorts[0].value ? null : e.target.value)} className="h-10 rounded-button border border-line-strong bg-white px-3 text-[14px] font-medium text-navy focus:border-teal focus:outline-none" aria-label="Sắp xếp kết quả">
+                <select value={sort} onChange={(e) => f.setValue('sap-xep', e.target.value === sorts[0].value ? null : e.target.value)} className="h-11 min-w-0 cursor-pointer appearance-none truncate rounded-button bg-transparent pl-2 pr-7 text-[15px] font-semibold text-navy hover:text-teal max-sm:max-w-[150px]" aria-label="Sắp xếp kết quả">
                   {sorts.map((s) => (
                     <option key={s.value} value={s.value}>
                       {s.label}
                     </option>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none absolute right-1 size-[18px] text-navy" aria-hidden />
               </label>
             )}
           </div>
-          <div className="mb-5">
+          <div className="mb-6 empty:hidden">
             <ActiveChips defs={defs} f={f} />
           </div>
           {children}

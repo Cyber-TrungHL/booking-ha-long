@@ -37,9 +37,10 @@ export const BAY_ROUTES: { value: CruiseRoute; label: string; stops: string[]; k
  * Bản đồ vịnh 3D kèm ghim và nút điều khiển, lấp đầy khung cha (khung cha cần `position: relative` và chiều cao).
  * - `route`: vẽ lộ trình và thu phóng cho vừa tuyến; null thì nhìn vào `at`.
  * - `panel`: màn rộng có bảng nội dung 392px đặt bên trái, máy quay sẽ chừa chỗ cho nó.
+ * - `poster`: ảnh chờ có vẽ sẵn tuyến Hạ Long nên chỉ hiện khi có tuyến; trang nhìn vào một nơi thì tự đặt ảnh nền ở khung cha.
  * - `pin`: ghim riêng của trang (khách sạn, khu vực…), toạ độ lấy bằng bayPoint().
  */
-export function BayCanvas({ route, at, panel = false, pin, controls = true, poster = true }: { route: CruiseRoute | null; at?: BayPoint; panel?: boolean; pin?: { name: string; at: BayPoint }; controls?: boolean; poster?: boolean }) {
+export function BayCanvas({ route, at, panel = false, pin, controls = true, poster = route !== null }: { route: CruiseRoute | null; at?: BayPoint; panel?: boolean; pin?: { name: string; at: BayPoint }; controls?: boolean; poster?: boolean }) {
   const { on } = useScene3D();
   const [picked, setPicked] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
