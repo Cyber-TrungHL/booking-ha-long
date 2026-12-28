@@ -71,7 +71,7 @@ export function Tabs<T extends string>({ items, value, onChange, className, vari
             )}
           >
             {it.label}
-            {it.count !== undefined && <span className={cn('ml-1.5 text-[12.5px]', active && variant === 'pill' ? 'text-white/70' : 'text-subtle')}>{it.count}</span>}
+            {it.count !== undefined && <span className={cn('ml-1.5 text-[13px]', active && variant === 'pill' ? 'text-white/70' : 'text-subtle')}>{it.count}</span>}
           </button>
         );
       })}

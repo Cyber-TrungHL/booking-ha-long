@@ -483,8 +483,8 @@ export function BackofficeNotFound() {
   return (
     <div className="grid min-h-[50vh] place-items-center text-center">
       <div>
-        <p className="office-h2">Không tìm thấy mục này</p>
-        <p className="mt-1 text-[14.5px] text-muted">Đường dẫn có thể đã thay đổi. Chọn một mục ở thanh bên trái.</p>
+        <h1 className="office-title">Không tìm thấy mục này</h1>
+        <p className="mt-2 text-[15px] text-muted">Đường dẫn có thể đã thay đổi. Chọn một mục khác trong menu.</p>
       </div>
     </div>
   );
