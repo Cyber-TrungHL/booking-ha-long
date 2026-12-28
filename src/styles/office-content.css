@@ -2,10 +2,9 @@
 @layer components {
   /* ============================== Thanh lưu dính mép dưới ============================== */
   .oc-save { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 10px 10px 10px 20px; border-radius: 16px; font-size: 14.5px; color: var(--color-muted); }
-  .oc-save[data-dirty='true'] { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 12; background: var(--color-navy); color: #fff; box-shadow: 0 24px 34px -18px rgb(17 45 56 / 0.85); }
-  .oc-save :focus-visible { outline-color: #fff; }
+  .oc-save[data-dirty='true'] { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 12; background: #fff; box-shadow: 0 22px 34px -16px rgb(17 45 56 / 0.6), 0 0 0 1px rgb(17 45 56 / 0.08); }
   .oc-save-note { min-width: 0; line-height: 1.4; }
-  .oc-save-note strong { display: block; font-weight: 700; }
+  .oc-save-note strong { display: block; font-weight: 700; color: var(--color-navy); }
   .oc-save > button { min-width: 112px; flex: none; }
 
   /* ============================== Cấu hình: tên phần bên trái, ô nhập bên phải ============================== */
@@ -86,7 +85,7 @@
   /* ============================== Nội dung trang chủ ============================== */
   .oc-tabs { margin-bottom: 20px; }
   @media (max-width: 1239px) { .oc-tabs { padding-right: 28px; mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); } }
-  .oc-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 14px 16px 0; }
+  .oc-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 14px 8px 0 16px; }
   .oc-block-body { padding: 14px 16px 18px; }
   .oc-block > .oc-save { margin: 0 8px 8px; }
   @media (min-width: 640px) {
