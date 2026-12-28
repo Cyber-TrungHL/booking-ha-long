@@ -100,7 +100,7 @@ export function LeadForm({ source, refKind, refId, defaultTopic, tone = 'light',
       </Field>
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
         <p className={cn('text-[13px]', dark ? 'text-white/65' : 'text-muted')}>Thông tin chỉ dùng để tư vấn chuyến đi của bạn.</p>
-        <Button type="submit" variant={dark ? 'light' : 'primary'} loading={pending} size="lg">
+        <Button type="submit" variant={dark ? 'light' : source === 'consult' ? 'cta' : 'primary'} loading={pending} size="lg">
           Gửi yêu cầu tư vấn
         </Button>
       </div>

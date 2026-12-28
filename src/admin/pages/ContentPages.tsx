@@ -36,6 +36,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['value'];
 
 const SECTION_LABEL: Record<HomeSectionKey, string> = {
+  baymap: 'Bản đồ vịnh 3D',
   trust: 'Cam kết dịch vụ',
   discover: 'Khám phá',
   offers: 'Ưu đãi',
@@ -202,7 +203,7 @@ function HeroForm({ f }: { f: F }) {
         <AreaF f={f} path="value.title" label="Tiêu đề lớn" rows={2} hint="Xuống dòng để ngắt tiêu đề" />
         <AreaF f={f} path="value.subtitle" label="Mô tả" rows={2} />
       </div>
-      <ImageIdF f={f} path="value.image" label="Ảnh nền" />
+      <ImageIdF f={f} path="value.image" label="Ảnh nền (chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này)" />
     </div>
   );
 }
@@ -216,7 +217,7 @@ function SectionsForm({ f }: { f: F }) {
   };
   return (
     <>
-      <p className="mb-4 text-[14px] text-muted">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn.</p>
+      <p className="mb-4 text-[14px] text-muted">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn. Khi bật cả hai, villa hiển thị chung trong khối khách sạn và cam kết dịch vụ nằm cạnh form tư vấn.</p>
       <ul className="space-y-3">
         {items.map((s, i) => (
           <li key={s.key} className={cn('rounded-[12px] border border-line p-4', !s.enabled && 'bg-admin/60')}>
@@ -319,7 +320,7 @@ function SignatureForm({ f }: { f: F }) {
           <TextF f={f} path="value.ctaLink" label="Liên kết nút" />
         </div>
       </div>
-      <ImageIdF f={f} path="value.image" label="Ảnh" />
+      <ImageIdF f={f} path="value.image" label="Ảnh (chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này)" />
     </div>
   );
 }

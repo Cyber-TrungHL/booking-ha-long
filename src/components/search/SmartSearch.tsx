@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BedDouble, CalendarDays, Car, Clock, Gift, Home, MapPin, Sailboat, Search, Ticket, Users } from 'lucide-react';
+import { BedDouble, CalendarDays, Car, Clock, Gift, Home, MapPin, Route, Sailboat, Search, Ticket, Users } from 'lucide-react';
 import { Popover, Modal } from '@/components/ui/overlay';
 import { Button } from '@/components/ui/button';
 
@@ -9,7 +9,7 @@ import { GuestPicker, guestSummary } from './GuestPicker';
 import { useSearchStore } from '@/stores/searchStore';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useMediaQuery } from '@/hooks/useData';
-import { ACTIVITY_CATEGORY_LABEL, COMBO_AUDIENCE_LABEL } from '@/constants/labels';
+import { ACTIVITY_CATEGORY_LABEL, COMBO_AUDIENCE_LABEL, CRUISE_ROUTE_LABEL } from '@/constants/labels';
 import { TRANSFER_PLACES } from '@/data/defaults';
 import { addDays, diffDays, formatDate, todayISO } from '@/utils/date';
 import { cn } from '@/utils/format';
@@ -17,9 +17,9 @@ import { searchUrl } from '@/utils/searchParams';
 import type { Vertical } from '@/types/models';
 
 const TABS: { key: Vertical; label: string; icon: typeof BedDouble }[] = [
+  { key: 'cruise', label: 'Du thuyền', icon: Sailboat },
   { key: 'hotel', label: 'Khách sạn', icon: BedDouble },
   { key: 'villa', label: 'Villa', icon: Home },
-  { key: 'cruise', label: 'Du thuyền', icon: Sailboat },
   { key: 'tour', label: 'Tour & Vé', icon: Ticket },
   { key: 'combo', label: 'Combo', icon: Gift },
   { key: 'transfer', label: 'Xe đưa đón', icon: Car },
@@ -118,6 +118,13 @@ export function SmartSearch({ className, variant = 'hero' }: { className?: strin
         : tab === 'tour'
           ? [{ value: '', label: 'Tất cả trải nghiệm' }, ...Object.entries(ACTIVITY_CATEGORY_LABEL).map(([value, label]) => ({ value, label }))]
           : [{ value: '', label: 'Mọi đối tượng' }, ...Object.entries(COMBO_AUDIENCE_LABEL).map(([value, label]) => ({ value, label }))];
+    const routeOptions = [{ value: '', label: 'Tất cả tuyến' }, ...Object.entries(CRUISE_ROUTE_LABEL).map(([value, label]) => ({ value, label }))];
+    if (tab === 'cruise')
+      fields.push(
+        <Field key="route" icon={Route} label="Tuyến vịnh" value={routeOptions.find((o) => o.value === c.route)?.label ?? routeOptions[0].label} title="Chọn tuyến vịnh">
+          {(close) => <OptionList options={routeOptions} value={c.route} onPick={(v) => (set({ route: v }), close())} />}
+        </Field>,
+      );
     fields.push(
       <Field key="type" icon={tab === 'cruise' ? Sailboat : tab === 'tour' ? Ticket : Gift} label={tab === 'cruise' ? 'Loại hành trình' : tab === 'tour' ? 'Loại trải nghiệm' : 'Dành cho'} value={typeOptions.find((o) => o.value === c.duration)?.label ?? typeOptions[0].label} title="Chọn loại">
         {(close) => <OptionList options={typeOptions} value={c.duration} onPick={(v) => (set({ duration: v }), close())} />}
@@ -171,8 +178,8 @@ export function SmartSearch({ className, variant = 'hero' }: { className?: strin
         }}
         className={cn('grid gap-2 p-3 md:p-4 lg:flex lg:items-stretch lg:gap-0', hero && 'lg:p-3')}
       >
-        <div className="grid gap-2 lg:flex lg:flex-1 lg:divide-x lg:divide-line lg:gap-0">{fields}</div>
-        <Button type="submit" size="lg" className="h-14 lg:ml-3 lg:h-auto lg:min-h-16 lg:px-8">
+        <div className={cn('grid grid-flow-dense grid-cols-2 gap-2 lg:flex lg:flex-1 lg:divide-x lg:divide-line lg:gap-0', tab !== 'cruise' && tab !== 'hotel' && tab !== 'villa' && '[&>*:last-child]:col-span-2')}>{fields}</div>
+        <Button type="submit" variant="cta" size="lg" className="h-[52px] lg:ml-3 lg:h-auto lg:min-h-16 lg:px-8">
           <Search className="size-5" aria-hidden /> Tìm kiếm
         </Button>
       </form>
@@ -198,14 +205,14 @@ function Field({ icon: I, label, value, hint, title, children, wide, align = 'st
       aria-haspopup="dialog"
       aria-expanded={open}
       className={cn(
-        'flex min-h-16 w-full items-center gap-3 rounded-[12px] border border-line px-4 py-2.5 text-left transition-colors hover:border-line-strong lg:rounded-none lg:border-0 lg:px-5 lg:hover:bg-ivory',
-        wide ? 'lg:flex-[1.4]' : 'lg:flex-1',
-        open && 'border-teal lg:bg-ivory',
+        'flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[12px] border border-line px-3 py-1.5 text-left transition-colors hover:border-line-strong lg:min-h-16 lg:rounded-[10px] lg:border-0 lg:px-4 lg:py-2.5 lg:hover:bg-mist/60 xl:px-5',
+        wide ? 'col-span-2 lg:flex-[1.4]' : 'lg:flex-1',
+        open && 'border-teal lg:bg-mist/60',
       )}
     >
-      <I className="size-5 shrink-0 text-teal" strokeWidth={1.7} aria-hidden />
+      <I className="hidden size-5 shrink-0 text-teal sm:block" strokeWidth={1.7} aria-hidden />
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-medium uppercase tracking-[0.08em] text-subtle">{label}</span>
+        <span className="block truncate text-[13px] font-medium text-muted">{label}</span>
         <span className="mt-0.5 block truncate text-[15px] font-semibold text-navy">
           {value}
           {hint && <span className="ml-2 font-normal text-muted">· {hint}</span>}

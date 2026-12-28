@@ -134,6 +134,7 @@ export interface CompanyContent {
 }
 
 export type HomeSectionKey =
+  | 'baymap'
   | 'trust'
   | 'discover'
   | 'offers'
@@ -203,7 +204,7 @@ export interface CmsShape {
 
 export const DEFAULT_CMS: CmsShape = {
   hero: {
-    eyebrow: 'Booking Hạ Long',
+    eyebrow: '',
     title: 'Chạm vào vẻ đẹp\ncủa kỳ quan',
     subtitle: 'Tìm kiếm kỳ nghỉ lý tưởng giữa lòng Vịnh Hạ Long.',
     image: 'hero-bay',
@@ -229,17 +230,18 @@ export const DEFAULT_CMS: CmsShape = {
     socials: [],
   },
   homeSections: [
-    { key: 'trust', enabled: true, title: 'Cam kết dịch vụ', subtitle: '' },
-    { key: 'discover', enabled: true, title: 'Một Hạ Long, muôn trải nghiệm', subtitle: 'Từ những đêm ngủ giữa vịnh đến buổi sáng chèo kayak qua hang Sáng – hang Tối, chọn cách bạn muốn gặp kỳ quan.' },
-    { key: 'offers', enabled: true, title: 'Ưu đãi cho kỳ nghỉ sắp tới', subtitle: 'Chương trình đang áp dụng, cập nhật theo từng mùa.' },
-    { key: 'cruises', enabled: true, eyebrow: 'Du thuyền', title: 'Thức giấc giữa lòng di sản', subtitle: 'Khám phá những hành trình du thuyền trên vịnh.' },
-    { key: 'hotels', enabled: true, eyebrow: 'Khách sạn & Resort', title: 'Những điểm nghỉ dưỡng đáng nhớ', subtitle: 'Khách sạn ven biển Bãi Cháy, resort trên đảo Tuần Châu và lựa chọn cho gia đình.' },
+    { key: 'baymap', enabled: true, title: 'Chọn nơi bạn muốn đến', subtitle: '' },
+    { key: 'cruises', enabled: true, title: 'Thức giấc giữa lòng di sản', subtitle: 'Khám phá những hành trình du thuyền trên vịnh.' },
+    { key: 'hotels', enabled: true, title: 'Những điểm nghỉ dưỡng đáng nhớ', subtitle: 'Khách sạn ven biển Bãi Cháy, resort trên đảo Tuần Châu và villa nguyên căn cho gia đình.' },
+    { key: 'villas', enabled: true, title: 'Không gian riêng cho những người thân yêu', subtitle: 'Nguyên căn cho gia đình và nhóm bạn, có bể bơi, khu BBQ và bếp riêng.' },
     { key: 'signature', enabled: true, title: 'Signature Collection', subtitle: '' },
-    { key: 'villas', enabled: true, eyebrow: 'Villa & Homestay', title: 'Không gian riêng cho những người thân yêu', subtitle: 'Nguyên căn cho gia đình và nhóm bạn, có bể bơi, khu BBQ và bếp riêng.' },
-    { key: 'activities', enabled: true, eyebrow: 'Tour & Vé', title: 'Chơi gì ở Hạ Long?', subtitle: 'Vé vui chơi, tham quan vịnh, kayak và những trải nghiệm địa phương.' },
-    { key: 'areas', enabled: true, eyebrow: 'Khu vực', title: 'Chọn nơi bạn muốn đến', subtitle: 'Mỗi khu vực một nhịp sống, chọn nơi phù hợp với chuyến đi.' },
+    { key: 'activities', enabled: true, title: 'Chơi gì ở Hạ Long?', subtitle: 'Vé vui chơi, tham quan vịnh, kayak và những trải nghiệm địa phương.' },
+    { key: 'offers', enabled: true, title: 'Ưu đãi cho kỳ nghỉ sắp tới', subtitle: 'Chương trình đang áp dụng, cập nhật theo từng mùa.' },
+    { key: 'discover', enabled: true, title: 'Một Hạ Long, muôn trải nghiệm', subtitle: 'Từ những đêm ngủ giữa vịnh đến buổi sáng chèo kayak qua hang Sáng – hang Tối, chọn cách bạn muốn gặp kỳ quan.' },
     { key: 'reviews', enabled: true, title: 'Những chuyến đi được kể lại', subtitle: 'Đánh giá từ khách đã hoàn thành chuyến đi qua Booking Hạ Long.' },
-    { key: 'journal', enabled: true, eyebrow: 'Cẩm nang', title: 'Cảm hứng cho hành trình của bạn', subtitle: '' },
+    { key: 'areas', enabled: true, title: 'Mỗi khu vực một nhịp sống', subtitle: 'Bãi Cháy sôi động, Hòn Gai đậm chất địa phương hay đảo Tuần Châu yên tĩnh.' },
+    { key: 'journal', enabled: true, title: 'Cảm hứng cho hành trình của bạn', subtitle: '' },
+    { key: 'trust', enabled: true, title: 'Cam kết dịch vụ', subtitle: '' },
     { key: 'consult', enabled: true, title: 'Bạn cần một hành trình riêng?', subtitle: 'Chia sẻ mong muốn của bạn để được tư vấn lịch trình phù hợp.' },
   ],
   trust: [
@@ -256,11 +258,11 @@ export const DEFAULT_CMS: CmsShape = {
     { title: 'Khám phá địa phương', text: 'Làng chài, hang động, ẩm thực', image: 'floating-village', link: '/tour?loai=local_tour' },
   ],
   signature: {
-    eyebrow: 'Signature Collection',
+    eyebrow: '',
     title: 'Một đêm giữa những kỳ quan',
     text: 'Khi những chiếc tàu ngày đã về bến, vịnh trở lại tĩnh lặng. Bữa tối trên boong dưới ánh hoàng hôn, buổi sáng chèo kayak qua mặt nước phẳng lặng và tách cà phê đầu ngày giữa núi đá vôi.',
     image: 'cruise-sunset',
-    ctaLabel: 'Khám phá bộ sưu tập',
+    ctaLabel: 'Xem du thuyền ngủ đêm',
     ctaLink: '/du-thuyen?loai=overnight',
   },
   about: {

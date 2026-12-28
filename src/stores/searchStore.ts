@@ -13,6 +13,8 @@ export interface SearchCriteria {
   rooms: number;
   bedrooms: number;
   duration: string;
+  /** Tuyến vịnh của du thuyền (CruiseRoute), rỗng = tất cả */
+  route: string;
   from: string;
   to: string;
   time: string;
@@ -28,6 +30,7 @@ export const EMPTY_CRITERIA: SearchCriteria = {
   rooms: 1,
   bedrooms: 0,
   duration: '',
+  route: '',
   from: '',
   to: '',
   time: '08:00',
@@ -43,11 +46,19 @@ interface SearchState {
 export const useSearchStore = create<SearchState>()(
   persist(
     (set) => ({
-      tab: 'hotel',
+      tab: 'cruise',
       criteria: EMPTY_CRITERIA,
       setTab: (tab) => set({ tab }),
       set: (p) => set((s) => ({ criteria: { ...s.criteria, ...p } })),
     }),
-    { name: 'hl.search', version: 1 },
+    {
+      name: 'hl.search',
+      version: 1,
+      // Bản lưu cũ có thể thiếu trường mới thêm
+      merge: (saved, now) => {
+        const s = (saved ?? {}) as Partial<SearchState>;
+        return { ...now, ...s, criteria: { ...now.criteria, ...s.criteria } };
+      },
+    },
   ),
 );

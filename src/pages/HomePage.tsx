@@ -1,23 +1,30 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check, Quote } from 'lucide-react';
+import { ArrowUpRight, Check, Quote } from 'lucide-react';
+import '@/styles/home3d.css';
 import { Seo } from '@/components/seo/Seo';
 import { Img } from '@/components/media/Img';
 import { OfferCard } from '@/components/content/OfferCard';
 import { PostCard } from '@/components/content/PostCard';
-import { SmartSearch } from '@/components/search/SmartSearch';
-import { ProductCard, RatingInline } from '@/components/product/ProductCard';
+import { RatingInline } from '@/components/product/ProductCard';
 import { Rail } from '@/components/ui/Rail';
 import { Icon } from '@/components/ui/Icon';
-import { Badge, SectionHeading, Tabs } from '@/components/ui/primitives';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/primitives';
 import { LeadForm } from '@/components/forms/LeadForm';
+import { ActivitiesSection } from '@/features/home/ActivitiesSection';
+import { BayMapSection } from '@/features/home/BayMapSection';
+import { CruisesSection } from '@/features/home/CruisesSection';
+import { HeroSection } from '@/features/home/HeroSection';
+import { StaysSection } from '@/features/home/StaysSection';
+import { SunsetSection } from '@/features/home/SunsetSection';
+import { Heading, MoreLink } from '@/features/home/parts';
+import { pick } from '@/features/home/pick';
+import { Scene3DProvider } from '@/features/home/scene3d';
 import { useCatalog, type CatalogIndex } from '@/hooks/useCatalog';
 import { useCms, useLive } from '@/hooks/useData';
 import { db } from '@/database/db';
 import { TRAVELER_TYPE_LABEL } from '@/constants/labels';
-import type { HomeSection } from '@/data/defaults';
-import type { Activity, Combo, Cruise, Property, Review } from '@/types/models';
+import type { HomeSection, HomeSectionKey } from '@/data/defaults';
+import type { Combo, Review } from '@/types/models';
 import { formatDate, todayISO } from '@/utils/date';
 import { cn, formatVND } from '@/utils/format';
 
@@ -33,23 +40,26 @@ export default function HomePage() {
   const catalog = useCatalog();
   const sections = useCms('homeSections');
   const order = sections.filter((s) => s.enabled);
+  const has = (k: HomeSectionKey) => order.some((s) => s.key === k);
 
   const render = (s: HomeSection) => {
     switch (s.key) {
+      case 'baymap':
+        return <BayMapSection key={s.key} s={s} cat={catalog} />;
       case 'trust':
-        return <TrustBar key={s.key} />;
+        return has('consult') ? null : <TrustBar key={s.key} />; // có form tư vấn thì cam kết nằm cạnh form
       case 'discover':
         return <Discover key={s.key} s={s} />;
       case 'offers':
         return <Offers key={s.key} s={s} />;
       case 'cruises':
-        return <Cruises key={s.key} s={s} cat={catalog} />;
+        return <CruisesSection key={s.key} s={s} cat={catalog} />;
       case 'hotels':
-        return <Hotels key={s.key} s={s} cat={catalog} />;
-      case 'signature':
-        return <Signature key={s.key} />;
+        return <StaysSection key={s.key} s={s} cat={catalog} kinds={has('villas') ? ['hotel', 'villa'] : ['hotel']} />;
       case 'villas':
-        return <Villas key={s.key} s={s} cat={catalog} />;
+        return has('hotels') ? null : <StaysSection key={s.key} s={s} cat={catalog} kinds={['villa']} />;
+      case 'signature':
+        return <SunsetSection key={s.key} />;
       case 'activities':
         return <Activities key={s.key} s={s} cat={catalog} />;
       case 'areas':
@@ -59,45 +69,18 @@ export default function HomePage() {
       case 'journal':
         return <Journal key={s.key} s={s} />;
       case 'consult':
-        return <Consult key={s.key} s={s} />;
+        return <Consult key={s.key} s={s} trust={has('trust')} />;
     }
   };
 
   return (
-    <>
+    <Scene3DProvider>
       <Seo jsonLd={SITE_LD} />
-      <Hero />
-      {order.map(render)}
-    </>
-  );
-}
-
-/* ============================== HERO ============================== */
-function Hero() {
-  const hero = useCms('hero');
-  const lines = hero.title.split('\n');
-  return (
-    <section className="relative isolate" aria-labelledby="hero-title">
-      <div className="relative h-[620px] overflow-hidden sm:h-[680px] lg:h-[min(860px,100svh)] lg:min-h-[720px]">
-        <Img src={hero.image} alt="" priority sizes="100vw" className="absolute inset-0 size-full scale-[1.02] animate-[fade-in_1.2s_ease-out]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-navy/55 via-navy/10 to-navy/70" aria-hidden />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy/45 via-transparent to-transparent" aria-hidden />
-        <div className="container-wide relative flex h-full flex-col justify-end pb-[150px] sm:pb-[170px] lg:pb-[210px]">
-          <p className="eyebrow text-gold animate-fade-up">{hero.eyebrow}</p>
-          <h1 id="hero-title" className="text-hero mt-4 max-w-[13ch] text-white animate-fade-up [animation-delay:80ms]">
-            {lines.map((l, i) => (
-              <span key={i} className="block">
-                {l}
-              </span>
-            ))}
-          </h1>
-          <p className="mt-5 max-w-xl text-[16.5px] leading-relaxed text-white/85 animate-fade-up [animation-delay:160ms] lg:text-[18px]">{hero.subtitle}</p>
-        </div>
+      <div className="home">
+        <HeroSection />
+        {order.map(render)}
       </div>
-      <div className="container-wide relative z-10 -mt-[124px] sm:-mt-[136px] lg:-mt-[150px]">
-        <SmartSearch />
-      </div>
-    </section>
+    </Scene3DProvider>
   );
 }
 
@@ -127,13 +110,8 @@ function TrustBar() {
 function Discover({ s }: { s: HomeSection }) {
   const tiles = useCms('discover');
   return (
-    <section className="container-wide section-y" aria-labelledby="discover-title">
-      <div className="mb-8 grid gap-4 lg:mb-12 lg:grid-cols-12 lg:items-end">
-        <h2 id="discover-title" className="text-h1 lg:col-span-6">
-          {s.title}
-        </h2>
-        <p className="text-[15.5px] leading-relaxed text-muted lg:col-span-5 lg:col-start-8">{s.subtitle}</p>
-      </div>
+    <section className="container-wide home-y" aria-labelledby="discover-title">
+      <Heading id="discover-title" eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} className="mb-8 lg:mb-12" />
       <div className="grid auto-rows-[220px] grid-cols-2 gap-3 sm:auto-rows-[260px] sm:gap-4 lg:auto-rows-[250px] lg:grid-cols-12">
         {tiles.slice(0, 5).map((t, i) => (
           <Link
@@ -171,17 +149,9 @@ function Offers({ s }: { s: HomeSection }) {
   const list = promos.filter((p) => p.active && p.showOnHome && p.startDate <= today && p.endDate >= today).sort((a, b) => a.sortOrder - b.sortOrder);
   if (!list.length) return null;
   return (
-    <section className="bg-ivory section-y" aria-labelledby="offers-title">
+    <section className="home-y bg-mist/60" aria-labelledby="offers-title">
       <div className="container-wide">
-        <SectionHeading
-          title={<span id="offers-title">{s.title}</span>}
-          subtitle={s.subtitle}
-          action={
-            <Link to="/khuyen-mai" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-teal hover:underline">
-              Tất cả ưu đãi <ArrowRight className="size-4" />
-            </Link>
-          }
-        />
+        <Heading id="offers-title" eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} action={<MoreLink to="/khuyen-mai" label="Tất cả ưu đãi" />} className="mb-8 lg:mb-10" />
         <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
           {list.slice(0, 3).map((p, i) => (
             <OfferCard key={p.id} p={p} featured={i === 0} />
@@ -192,141 +162,21 @@ function Offers({ s }: { s: HomeSection }) {
   );
 }
 
-/* ============================== CRUISES ============================== */
-function Cruises({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
-  const pinned = useCms('pinned');
-  const [tab, setTab] = useState<'overnight' | 'day'>('overnight');
-  const list = useMemo(() => pick(cat.cruises.filter((c) => c.type === tab), pinned.cruise), [cat.cruises, tab, pinned.cruise]);
-  if (!cat.cruises.length) return null;
-  return (
-    <section className="container-wide section-y" aria-labelledby="cruises-title">
-      <SectionHeading
-        eyebrow={s.eyebrow}
-        title={<span id="cruises-title">{s.title}</span>}
-        subtitle={s.subtitle}
-        action={
-          <Tabs
-            value={tab}
-            onChange={setTab}
-            variant="pill"
-            items={[
-              { value: 'overnight', label: `Ngủ đêm (${cat.cruises.filter((c) => c.type === 'overnight').length})` },
-              { value: 'day', label: `Trong ngày (${cat.cruises.filter((c) => c.type === 'day').length})` },
-            ]}
-            ariaLabel="Loại du thuyền"
-          />
-        }
-      />
-      <Rail label="Danh sách du thuyền">{list.map((c: Cruise) => <ProductCard key={c.id} data={{ kind: 'cruise', item: c }} cat={cat} />)}</Rail>
-      <MoreLink to={`/du-thuyen?loai=${tab}`} label="Xem tất cả du thuyền" />
-    </section>
-  );
-}
-
-/* ============================== HOTELS ============================== */
-function Hotels({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
-  const pinned = useCms('pinned');
-  const list = pick(cat.hotels, pinned.hotel).slice(0, 4);
-  if (!list.length) return null;
-  return (
-    <section className="bg-ivory section-y" aria-labelledby="hotels-title">
-      <div className="container-wide">
-        <SectionHeading eyebrow={s.eyebrow} title={<span id="hotels-title">{s.title}</span>} subtitle={s.subtitle} action={<MoreLink to="/khach-san" label="Xem tất cả khách sạn" inline />} />
-        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {list.map((p: Property) => (
-            <ProductCard key={p.id} data={{ kind: 'stay', item: p }} cat={cat} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================== SIGNATURE 60/40 ============================== */
-function Signature() {
-  const sig = useCms('signature');
-  return (
-    <section className="bg-navy text-white" aria-labelledby="signature-title">
-      <div className="grid lg:grid-cols-[3fr_2fr]">
-        <div className="relative min-h-[320px] sm:min-h-[460px] lg:min-h-[640px]">
-          <Img src={sig.image} alt="" sizes="(min-width:1024px) 60vw, 100vw" className="absolute inset-0 size-full" />
-        </div>
-        <div className="flex flex-col justify-center px-6 py-14 sm:px-12 lg:px-16 lg:py-20 xl:px-24">
-          <p className="eyebrow text-gold">{sig.eyebrow}</p>
-          <h2 id="signature-title" className="mt-4 font-serif text-[32px] leading-[1.12] text-white sm:text-[42px]">
-            {sig.title}
-          </h2>
-          <p className="mt-5 max-w-md text-[16px] leading-relaxed text-white/75">{sig.text}</p>
-          <div className="mt-8">
-            <Button asChild variant="light" size="lg">
-              <Link to={sig.ctaLink}>
-                {sig.ctaLabel} <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================== VILLAS ============================== */
-function Villas({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
-  const pinned = useCms('pinned');
-  const list = pick(cat.villas, pinned.villa).slice(0, 3);
-  if (!list.length) return null;
-  return (
-    <section className="container-wide section-y" aria-labelledby="villas-title">
-      <SectionHeading eyebrow={s.eyebrow} title={<span id="villas-title">{s.title}</span>} subtitle={s.subtitle} action={<MoreLink to="/villa" label="Xem tất cả villa" inline />} />
-      <div className="grid gap-x-6 gap-y-10 md:grid-cols-3">
-        {list.map((p: Property) => (
-          <ProductCard key={p.id} data={{ kind: 'stay', item: p }} cat={cat} ratio="aspect-[4/3] md:aspect-[5/6]" sizes="(min-width:768px) 33vw, 100vw" />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ============================== TOURS & VÉ ============================== */
+/* ============================== TOUR, VÉ, COMBO ============================== */
 function Activities({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
   const pinned = useCms('pinned');
-  const [type, setType] = useState<'all' | 'ticket' | 'tour'>('all');
-  const list = pick(
-    cat.activities.filter((a) => type === 'all' || a.type === type),
-    pinned.tour,
-  );
-  if (!cat.activities.length) return null;
   const combos = pick(cat.combos, pinned.combo).slice(0, 2);
+  if (!cat.activities.length && !combos.length) return null;
   return (
-    <section className="bg-mist/60 section-y" aria-labelledby="acts-title">
-      <div className="container-wide">
-        <SectionHeading
-          eyebrow={s.eyebrow}
-          title={<span id="acts-title">{s.title}</span>}
-          subtitle={s.subtitle}
-          action={
-            <Tabs
-              value={type}
-              onChange={setType}
-              variant="pill"
-              ariaLabel="Loại trải nghiệm"
-              items={[
-                { value: 'all', label: 'Tất cả' },
-                { value: 'ticket', label: 'Vé vui chơi' },
-                { value: 'tour', label: 'Tour' },
-              ]}
-            />
-          }
-        />
-        <Rail label="Tour và vé tham quan">{list.map((a: Activity) => <ProductCard key={a.id} data={{ kind: 'activity', item: a }} cat={cat} />)}</Rail>
-        {combos.length > 0 && (
-          <div className="mt-14 grid gap-6 lg:grid-cols-2">
-            {combos.map((c: Combo) => (
-              <ComboBanner key={c.id} c={c} />
-            ))}
-          </div>
-        )}
-      </div>
+    <section className="container-wide home-y" aria-labelledby={cat.activities.length ? 'acts-title' : undefined}>
+      <ActivitiesSection s={s} cat={cat} />
+      {combos.length > 0 && (
+        <div className="mt-14 grid gap-6 lg:mt-20 lg:grid-cols-2">
+          {combos.map((c: Combo) => (
+            <ComboBanner key={c.id} c={c} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -338,7 +188,7 @@ function ComboBanner({ c }: { c: Combo }) {
         <Img src={c.images[0]?.src} alt={c.images[0]?.alt ?? c.name} sizes="(min-width:1024px) 20vw, 100vw" className="absolute inset-0 size-full img-zoom" />
       </div>
       <div className="flex flex-col p-6">
-        <Badge tone="gold" className="self-start">
+        <Badge tone="teal" className="self-start">
           Combo {c.days}N{c.nights}Đ
         </Badge>
         <h3 className="mt-3 text-[18px] font-semibold leading-snug text-navy">
@@ -365,8 +215,8 @@ function ComboBanner({ c }: { c: Combo }) {
 function Areas({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
   if (!cat.areas.length) return null;
   return (
-    <section id="khu-vuc" className="container-wide section-y scroll-mt-24" aria-labelledby="areas-title">
-      <SectionHeading eyebrow={s.eyebrow} title={<span id="areas-title">{s.title}</span>} subtitle={s.subtitle} />
+    <section id="khu-vuc" className="container-wide home-y scroll-mt-16" aria-labelledby="areas-title">
+      <Heading id="areas-title" eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} className="mb-8 lg:mb-10" />
       <Rail label="Khu vực" itemClass="w-[70%] sm:w-[40%] lg:w-[calc((100%-96px)/5)]">
         {cat.areas.map((a) => (
           <Link key={a.id} to={`/khu-vuc/${a.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-card">
@@ -395,7 +245,7 @@ function Reviews({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
   const total = reviews.length;
   const avg = total ? reviews.reduce((x, r) => x + r.rating, 0) / total : 0;
   return (
-    <section className="bg-ivory section-y" aria-labelledby="reviews-title">
+    <section className="home-y bg-mist/60" aria-labelledby="reviews-title">
       <div className="container-wide">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -417,7 +267,7 @@ function Reviews({ s, cat }: { s: HomeSection; cat: CatalogIndex }) {
               const item = nameOf(r);
               return (
                 <li key={r.id} className="flex flex-col rounded-card bg-white p-6 ring-1 ring-line">
-                  <Quote className="size-6 text-gold" aria-hidden />
+                  <Quote className="size-6 text-teal" aria-hidden />
                   <p className="mt-3 text-[16px] font-semibold text-navy">{r.title}</p>
                   <p className="mt-2 line-clamp-5 text-[14.5px] leading-relaxed text-ink/85">{r.content}</p>
                   <div className="mt-auto pt-5">
@@ -450,8 +300,8 @@ function Journal({ s }: { s: HomeSection }) {
   if (!list.length) return null;
   const [lead, ...rest] = list;
   return (
-    <section className="container-wide section-y" aria-labelledby="journal-title">
-      <SectionHeading eyebrow={s.eyebrow} title={<span id="journal-title">{s.title}</span>} subtitle={s.subtitle} action={<MoreLink to="/cam-nang" label="Đọc thêm cẩm nang" inline />} />
+    <section className="container-wide home-y" aria-labelledby="journal-title">
+      <Heading id="journal-title" eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle} action={<MoreLink to="/cam-nang" label="Đọc thêm cẩm nang" />} className="mb-8 lg:mb-10" />
       <div className="grid gap-8 lg:grid-cols-12">
         <PostCard post={lead} large className="lg:col-span-7" />
         <div className="grid gap-6 lg:col-span-5">
@@ -465,56 +315,43 @@ function Journal({ s }: { s: HomeSection }) {
 }
 
 /* ============================== CONSULT ============================== */
-function Consult({ s }: { s: HomeSection }) {
+function Consult({ s, trust }: { s: HomeSection; trust: boolean }) {
   const contact = useCms('contact');
+  const items = useCms('trust');
   return (
-    <section className="container-wide pb-16 lg:pb-24" aria-labelledby="consult-title">
-      <div className="relative overflow-hidden rounded-banner bg-navy">
-        <Img src="bay-sunset-2" alt="" sizes="100vw" className="absolute inset-0 size-full opacity-30" />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/90 to-navy/60" />
-        <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:p-14">
-          <div className="lg:col-span-5">
-            <p className="eyebrow text-gold">Tư vấn miễn phí</p>
-            <h2 id="consult-title" className="mt-3 font-serif text-[30px] leading-tight text-white sm:text-[38px]">
-              {s.title}
-            </h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-white/75">{s.subtitle}</p>
-            <p className="mt-6 text-[14.5px] text-white/75">
-              Hoặc gọi ngay{' '}
-              <a href={`tel:${contact.hotline}`} className="font-semibold text-white underline-offset-4 hover:underline">
-                {contact.hotlineDisplay}
-              </a>{' '}
-              · {contact.workingHours}
-            </p>
-          </div>
-          <div className="lg:col-span-7">
-            <LeadForm source="consult" tone="dark" compact />
-          </div>
+    <section className="home-dark home-y bg-navy text-white/85" aria-labelledby="consult-title">
+      <div className="container-wide grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-[clamp(32px,6vw,104px)]">
+        <div>
+          {s.eyebrow && <p className="mb-2 text-[15px] font-semibold text-white/80">{s.eyebrow}</p>}
+          <h2 id="consult-title" className="text-h1 text-white">
+            {s.title}
+          </h2>
+          <p className="mt-3.5 text-[16px] leading-relaxed lg:text-[17px]">{s.subtitle}</p>
+          {trust && (
+            <ul className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {items.map((t) => (
+                <li key={t.title} className="flex gap-3.5">
+                  <Icon name={t.icon} className="mt-0.5 size-6 shrink-0 text-white" />
+                  <span>
+                    <span className="block text-[16.5px] font-bold text-white">{t.title}</span>
+                    <span className="mt-0.5 block text-[15px] leading-snug">{t.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-8 text-[15px]">
+            Hoặc gọi ngay{' '}
+            <a href={`tel:${contact.hotline}`} className="inline-block py-2.5 font-bold text-white underline-offset-4 hover:underline">
+              {contact.hotlineDisplay}
+            </a>
+            , {contact.workingHours}
+          </p>
+        </div>
+        <div className="rounded-banner bg-white p-5 text-ink sm:p-7 lg:p-8">
+          <LeadForm source="consult" compact />
         </div>
       </div>
     </section>
   );
-}
-
-/* ============================== helpers ============================== */
-function MoreLink({ to, label, inline }: { to: string; label: string; inline?: boolean }) {
-  return (
-    <div className={inline ? '' : 'mt-6 md:-mt-11'}>
-      <Link to={to} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-teal hover:underline">
-        {label} <ArrowRight className="size-4" />
-      </Link>
-    </div>
-  );
-}
-
-/** Ưu tiên sản phẩm được ghim trong CMS, sau đó tới sản phẩm nổi bật, rồi theo điểm đánh giá. */
-function pick<T extends { id: string; featured: boolean; ratingAvg: number; ratingCount: number }>(rows: T[], pinned?: string[]): T[] {
-  const pins = pinned ?? [];
-  return [...rows].sort((a, b) => {
-    const pa = pins.indexOf(a.id);
-    const pb = pins.indexOf(b.id);
-    if (pa !== pb) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
-    if (a.featured !== b.featured) return Number(b.featured) - Number(a.featured);
-    return b.ratingAvg * Math.log(b.ratingCount + 1) - a.ratingAvg * Math.log(a.ratingCount + 1);
-  });
 }

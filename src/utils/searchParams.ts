@@ -17,6 +17,7 @@ export const Q = {
   type: 'loai',
   duration: 'thoi-gian',
   audience: 'doi-tuong',
+  route: 'tuyen',
 } as const;
 
 export function parseChildAges(v: string | null): number[] {
@@ -56,6 +57,7 @@ export function searchUrl(tab: Vertical, c: SearchCriteria): string {
     p.set(Q.adults, String(c.adults + c.childAges.length));
   } else {
     if (c.duration) p.set(tab === 'combo' ? Q.audience : Q.type, c.duration);
+    if (tab === 'cruise' && c.route) p.set(Q.route, c.route);
     if (c.date) p.set(Q.date, c.date);
     guests();
   }

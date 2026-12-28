@@ -1,0 +1,140 @@
+/* Trang chủ 3D: những phần cần phối cảnh, biến CSS do JS cập nhật hoặc bố cục neo theo khung nhìn. */
+@layer components {
+  .home :focus-visible { outline: 3px solid var(--color-sail); outline-offset: 3px; }
+  .home .home-dark :focus-visible { outline-color: #fff; }
+  .home-y { padding-block: clamp(56px, 7vw, 108px); }
+
+  .home-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; }
+  .home-canvas[data-live='true'] { opacity: 1; }
+
+  .home-round {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: #fff; color: var(--color-navy); box-shadow: 0 8px 22px -8px rgb(10 30 38 / 0.5);
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .home-round:hover:not(:disabled) { background: var(--color-teal); color: #fff; }
+  .home-round:active:not(:disabled) { transform: scale(0.94); }
+  @media (min-width: 1024px) { .home-round { width: 48px; height: 48px; } }
+
+  /* ============================== Cửa hang ============================== */
+  .home-hero { --p: 0; background: #070b0d; }
+  .home-hero[data-travel='true'] { height: 215vh; }
+  /* svh: chiều cao khi thanh địa chỉ của trình duyệt di động đang hiện */
+  .home-hero-stick { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+  .home-hero-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(5 12 15 / 0.6), transparent 150px), linear-gradient(to top, rgb(5 14 18 / 0.6), transparent 240px);
+  }
+  .home-hero-veil[data-photo='true'] { background: linear-gradient(to bottom, rgb(17 45 56 / 0.6), rgb(17 45 56 / 0.15) 45%, rgb(17 45 56 / 0.75)), linear-gradient(to right, rgb(17 45 56 / 0.6), transparent 70%); }
+  .home-hero-head {
+    position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; padding-bottom: 150px;
+    color: #fff; opacity: calc(1 - var(--p) * 3.2); transform: translateX(calc(var(--p) * -160px));
+  }
+  .home-hero-title {
+    max-width: 6.7em; color: #fff; font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.015em; line-height: 1.06;
+    font-size: clamp(44px, min(5.7vw, 11vh), 88px); text-wrap: balance;
+  }
+  .home-hero-sub { max-width: 20em; margin-top: 22px; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.5; color: #e3ecec; text-wrap: balance; }
+  /* chừa chỗ cho thanh điều hướng dưới của di động (58px) */
+  .home-hero-dock { position: absolute; inset: auto 0 calc(58px + env(safe-area-inset-bottom) + 12px); z-index: 2; }
+  @media (min-width: 1024px) { .home-hero-dock { bottom: clamp(16px, 3.2vh, 34px); } }
+  @media (max-aspect-ratio: 9/10) {
+    .home-hero[data-travel='true'] { height: 185vh; }
+    .home-hero-head { justify-content: flex-start; padding-top: 80px; padding-bottom: 0; }
+    .home-hero-title { max-width: none; font-size: clamp(34px, 8.6vw, 72px); }
+    .home-hero-sub { margin-top: 12px; font-size: 16px; }
+  }
+  /* điện thoại thấp: nhường chỗ cho cảnh vịnh */
+  @media (max-aspect-ratio: 9/10) and (max-height: 720px) {
+    .home-hero-head { padding-top: 70px; }
+    .home-hero-title { font-size: 30px; }
+    .home-hero-sub { max-width: none; margin-top: 6px; font-size: 15px; }
+  }
+
+  /* ============================== Bản đồ vịnh ============================== */
+  .home-map { position: relative; background: #fff; }
+  .home-map-view { position: relative; height: min(112vw, 64svh); overflow: hidden; background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  .home-map-panel { position: relative; z-index: 1; margin-top: -28px; padding: 26px 16px 4px; border-radius: 24px 24px 0 0; background: #fff; }
+  .home-map-controls { position: absolute; right: 12px; bottom: 44px; display: flex; gap: 8px; }
+  .home-map-source { padding: 6px 16px 28px; font-size: 13px; line-height: 1.4; color: var(--color-muted); }
+  .home-pin {
+    --stem: 22px;
+    position: absolute; left: 0; top: 0; min-height: 36px; padding: 0 13px; border-radius: 9px; white-space: nowrap; pointer-events: auto;
+    background: rgb(9 29 37 / 0.88); color: #fff; font-size: 14px; font-weight: 700; line-height: 1;
+    transition: opacity 0.3s, background-color 0.2s;
+  }
+  .home-pin[data-tall='true'] { --stem: 72px; }
+  .home-pin[data-off='true'] { opacity: 0; visibility: hidden; }
+  .home-pin::before { content: ''; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: var(--stem); background: rgb(9 29 37 / 0.88); }
+  .home-pin::after { content: ''; position: absolute; left: calc(50% - 5px); top: calc(100% + var(--stem) - 5px); width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--color-navy); }
+  .home-pin[data-port='true'] { background: #fff; color: var(--color-navy); }
+  .home-pin:hover, .home-pin[aria-pressed='true'] { background: var(--color-sail); color: #fff; }
+  @media (pointer: coarse) { .home-pin { min-height: 44px; } }
+  @media (min-width: 901px) {
+    .home-map, .home-map-view { height: 100svh; min-height: 720px; max-height: 1080px; }
+    .home-map-panel {
+      position: absolute; left: max(24px, calc((100% - 1376px) / 2)); top: 50%; transform: translateY(-46%);
+      width: 392px; margin: 0; padding: 28px 28px 10px; border-radius: 22px; box-shadow: 0 30px 70px -20px rgb(20 35 40 / 0.5);
+    }
+    .home-map-controls { right: 32px; bottom: auto; top: 50%; transform: translateY(-50%); display: grid; }
+    .home-map-source { position: absolute; right: 96px; bottom: 14px; padding: 5px 11px; border-radius: 8px; color: #fff; background: rgb(9 29 37 / 0.66); }
+  }
+
+  /* ============================== Du thuyền ============================== */
+  .home-rail {
+    --w: min(74vw, 430px);
+    position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; perspective: 1500px;
+    margin-top: 14px; padding: 18px calc(50% - var(--w) / 2) 34px;
+  }
+  .home-ship {
+    position: relative; flex: 0 0 var(--w); height: clamp(430px, 58vh, 580px); scroll-snap-align: center;
+    border-radius: 24px; overflow: hidden; background: #0a2029; color: #fff; will-change: transform; box-shadow: 0 44px 60px -34px #000;
+  }
+  .home-ship-img { position: absolute; left: -14%; top: 0; width: 128%; max-width: none; height: 100%; transform: translateX(var(--pan, 0%)); }
+  .home-ship::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(6 22 29 / 0.95) 6%, rgb(6 22 29 / 0.72) 32%, transparent 60%); }
+  .home-ship-body { position: absolute; inset: auto 0 0; z-index: 1; padding: clamp(20px, 2vw, 26px); }
+  .home-ship-price { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; opacity: calc(1 - var(--away, 0) * 1.8); }
+
+  /* ============================== Nơi ở ============================== */
+  .home-stays { display: grid; gap: clamp(28px, 3vw, 44px) clamp(16px, 2vw, 28px); margin-top: clamp(28px, 3vw, 48px); }
+  .home-stay { position: relative; perspective: 1100px; }
+  .home-tilt {
+    position: relative; aspect-ratio: 3/2; border-radius: 18px; overflow: hidden; background: var(--color-mist);
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); box-shadow: 0 20px 30px -24px rgb(17 45 56 / 0.7);
+    transition: transform 0.45s var(--ease-out-soft), box-shadow 0.45s var(--ease-out-soft);
+  }
+  .home-stay:hover .home-tilt { box-shadow: 0 40px 46px -30px rgb(17 45 56 / 0.75); }
+  .home-tilt-img { position: absolute; inset: -5%; width: 110%; max-width: none; height: 110%; transform: translate(var(--ix, 0), var(--iy, 0)); transition: transform 0.45s var(--ease-out-soft); }
+  .home-stay-name { font-size: 18px; font-weight: 700; line-height: 1.35; }
+  .home-stay-price { font-size: 18px; font-weight: 700; text-align: right; color: var(--color-navy); font-variant-numeric: tabular-nums; }
+  .home-stay:first-child .home-stay-name { font-family: var(--font-serif); font-size: clamp(22px, 2vw, 28px); font-weight: 500; line-height: 1.2; }
+  .home-stay:first-child .home-stay-price { font-size: clamp(19px, 1.6vw, 23px); }
+  @media (min-width: 561px) {
+    .home-stays { grid-template-columns: 1fr 1fr; }
+    .home-stay:first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 901px) {
+    .home-stays { grid-template-columns: 1.28fr 1fr 1fr; }
+    .home-stay:first-child { grid-column: auto; grid-row: span 2; display: flex; flex-direction: column; }
+    .home-stay:first-child .home-tilt { flex: 1; min-height: 420px; aspect-ratio: auto; }
+  }
+
+  /* ============================== Hoàng hôn ============================== */
+  .home-sunset { position: relative; display: flex; align-items: flex-end; height: min(100vh, 920px); min-height: 680px; overflow: hidden; background: #2a1c18; }
+  .home-sunset-veil { position: absolute; inset: 0; background: linear-gradient(to top, rgb(18 12 12 / 0.94), rgb(18 12 12 / 0.62) 34%, transparent 66%); }
+
+  /* ============================== Tour & vé ============================== */
+  .home-act { position: relative; display: grid; grid-template-columns: 84px 1fr; gap: 0 14px; align-content: center; padding: 12px 0; border-bottom: 1px solid var(--color-line); transition: background-color 0.2s; }
+  .home-photos { display: none; }
+  @media (min-width: 1024px) {
+    .home-act { grid-template-columns: 1fr auto; gap: 0 20px; align-items: center; margin-inline: -14px; padding: 17px 14px; border-radius: 12px; }
+    .home-photos { display: block; position: relative; width: 91%; max-height: 620px; aspect-ratio: 4/5; perspective: 1400px; }
+    .home-photo {
+      position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 24px; opacity: 0;
+      transform: translate3d(9%, 0, -260px) rotateY(-16deg); box-shadow: 0 40px 50px -34px rgb(17 45 56 / 0.8);
+      transition: transform 0.55s var(--ease-out-soft), opacity 0.35s;
+    }
+    .home-photo[data-at='next'] { opacity: 1; transform: translate3d(17%, 0, -170px) rotateY(-14deg); }
+    .home-photo[data-at='front'] { opacity: 1; transform: none; z-index: 2; }
+  }
+}

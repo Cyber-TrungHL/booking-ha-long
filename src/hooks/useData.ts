@@ -92,13 +92,21 @@ export function useMediaQuery(query: string): boolean {
   return match;
 }
 
-export function useScrolled(threshold = 24): boolean {
+/** Đã cuộn qua phần mở đầu (phần tử gắn data-hero). Trang không có phần mở đầu thì tính theo ngưỡng px. */
+export function usePastHero(threshold: number): boolean {
   const [s, setS] = useState(false);
   useEffect(() => {
-    const on = () => setS(window.scrollY > threshold);
+    const on = () => {
+      const hero = document.querySelector<HTMLElement>('[data-hero]');
+      setS(window.scrollY > (hero ? hero.offsetHeight - 90 : threshold));
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    window.addEventListener('resize', on);
+    return () => {
+      window.removeEventListener('scroll', on);
+      window.removeEventListener('resize', on);
+    };
   }, [threshold]);
   return s;
 }

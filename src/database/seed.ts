@@ -1,9 +1,11 @@
 import { db, ALL_TABLES, DB_NAME, type TableName } from './db';
 import { generateSeed, SEED_VERSION } from '@/data/seed/generate';
 import { DEFAULT_CMS, DEFAULT_SETTINGS } from '@/data/defaults';
+import { upgradeCmsRow } from '@/data/homeUpgrade';
 import { DEMO_PASSWORD } from '@/constants/labels';
 import { sha256 } from '@/utils/id';
 import { nowISO, todayISO } from '@/utils/date';
+import type { CmsContent } from '@/types/models';
 
 const APP_ID = 'booking-ha-long';
 let seeding: Promise<void> | null = null;
@@ -82,7 +84,7 @@ export async function importAllData(data: unknown): Promise<void> {
     await Promise.all(db.tables.map((t) => t.clear()));
     for (const name of ALL_TABLES) {
       const rows = data.tables[name];
-      if (Array.isArray(rows) && rows.length) await db.table(name).bulkPut(rows);
+      if (Array.isArray(rows) && rows.length) await db.table(name).bulkPut(name === 'cms' ? (rows as CmsContent[]).map(upgradeCmsRow) : rows);
     }
     await db.meta.bulkPut([
       { key: 'seedVersion', value: SEED_VERSION },

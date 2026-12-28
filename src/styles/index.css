@@ -13,6 +13,8 @@
   --color-navy: #112d38;
   --color-navy-800: #1a3b48;
   --color-gold: #c5a46d;
+  --color-sail: #c2410c; /* cam cánh buồm, dùng cho nút hành động chính (chữ trắng đạt AA) */
+  --color-sail-hover: #a33409;
   --color-gold-700: #8a6d3b; /* dùng cho chữ nhỏ trên nền sáng (đạt AA) */
   --color-mist: #eaf5f3;
   --color-ivory: #faf8f3;

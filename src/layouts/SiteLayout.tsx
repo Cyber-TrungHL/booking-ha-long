@@ -4,7 +4,7 @@ import { Info, MessageCircle, Phone, X } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { BottomNav } from './MobileMenu';
-import { useCms, useScrolled, useSettings } from '@/hooks/useData';
+import { useCms, usePastHero, useSettings } from '@/hooks/useData';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { cn } from '@/utils/format';
 
@@ -69,7 +69,7 @@ function QuickContact() {
   const contact = useCms('contact');
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const scrolled = useScrolled(520);
+  const scrolled = usePastHero(520);
   useEffect(() => setOpen(false), [pathname]);
   if (/^\/(dat-dich-vu|thanh-toan)/.test(pathname)) return null;
   // Trang chủ: chỉ hiện sau khi cuộn qua hero để không che nút tìm kiếm

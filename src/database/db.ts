@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { upgradeCmsRow } from '@/data/homeUpgrade';
 import type {
   Activity,
   AddonService,
@@ -122,6 +123,12 @@ export class HaLongDB extends Dexie {
       cms: 'id',
       auditLogs: 'id, createdAt, actorId, entity, action',
     });
+    // v2: trang chủ có bản đồ 3D. Cập nhật nội dung đã lưu, không đụng tới đơn hàng và dữ liệu khác
+    this.version(2).stores({}).upgrade((tx) =>
+      tx.table<CmsContent>('cms').toCollection().modify((row, ref) => {
+        ref.value = upgradeCmsRow(row);
+      }),
+    );
   }
 }
 

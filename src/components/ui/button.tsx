@@ -10,6 +10,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-teal text-white hover:bg-teal-hover shadow-[0_1px_0_rgb(255_255_255/0.12)_inset]',
+        /** Nút hành động chính của trang chủ: cam cánh buồm */
+        cta: 'bg-sail text-white hover:bg-sail-hover',
         secondary: 'border border-teal bg-white text-teal hover:bg-mist',
         outline: 'border border-line-strong bg-white text-navy hover:border-navy/40 hover:bg-ivory',
         ghost: 'text-navy hover:bg-mist',

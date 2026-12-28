@@ -5,7 +5,7 @@ import * as DM from '@radix-ui/react-dropdown-menu';
 import { Logo } from '@/components/brand/Logo';
 import { Img } from '@/components/media/Img';
 import { useCatalog } from '@/hooks/useCatalog';
-import { useCms, useFavorites, useLive, useScrolled } from '@/hooks/useData';
+import { useCms, useFavorites, useLive, usePastHero } from '@/hooks/useData';
 import { buildNavigation, type NavItem } from '@/constants/navigation';
 import { POST_CATEGORY_LABEL } from '@/constants/labels';
 import { useAuthStore } from '@/stores/authStore';
@@ -27,7 +27,7 @@ export function useNavItems(): NavItem[] {
 }
 
 export function Header({ overlay }: { overlay: boolean }) {
-  const scrolled = useScrolled(40);
+  const scrolled = usePastHero(40);
   const transparent = overlay && !scrolled;
   const items = useNavItems();
   const contact = useCms('contact');
