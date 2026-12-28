@@ -76,6 +76,8 @@ export interface BayOptions {
   panel?: boolean;
   /** Không có tuyến: nhìn thẳng vào toạ độ này. Bỏ trống thì lùi ra cho thấy cả ba vùng vịnh (màn hẹp: Hạ Long và Lan Hạ) */
   at?: BayPoint;
+  /** Không có tuyến: lùi máy vừa đủ để thấy hết các điểm này (đi kèm `at` là tâm của chúng) */
+  fit?: BayPoint[];
 }
 
 export class Stage {
@@ -456,9 +458,9 @@ export class Stage {
     /** Lùi máy đến khi cả tuyến lọt vào vùng trống bên cạnh bảng chọn. */
     /** Màn hẹp không đủ chỗ cho Bái Tử Long: lùi xa tới đó sẽ lộ mép bản đồ */
     const WHOLE = innerWidth < 700 ? (['tc', 'tt', 'lh'] as const) : (['tc', 'tt', 'lh', 'btl'] as const);
-    const whole = WHOLE.map((k) => toWorld(bay.uv[k]));
+    const whole = (opts.fit ?? WHOLE.map((k) => bay.uv[k])).map((p) => toWorld(p));
     const fit = (asp: number, cw: number, ch: number, wide: boolean) => {
-      if (!route && opts.at) return;
+      if (!route && opts.at && !opts.fit) return;
       const pts = route ? lines[route].pts : whole;
       const box = wide ? [panelEdge(cw) + 84, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.38), ch - 100];
       for (let i = 0; i < 40; i++) {
@@ -549,7 +551,12 @@ export class Stage {
         const { x, y, ahead } = screen(pos, cw, ch);
         const mine = own || (!route ? !!opts.at || (WHOLE as readonly string[]).includes(at) : roomy ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at));
         const on = ahead && mine && x > (wide ? panelEdge(cw) + 58 : 30) && x < cw - 30 && y > 90 && y < ch - 30;
-        node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - var(--stem)))`;
+        // Nhãn riêng của trang luôn nằm trọn trong khung: đẩy nhãn vào, chân ghim vẫn đúng chỗ
+        const half = own ? node.offsetWidth / 2 + 10 : 0;
+        const right = cw - half - (wide ? 72 : 0); // chừa cột nút điều khiển
+        const shift = own ? clamp(x, Math.min((wide ? panelEdge(cw) : 0) + half, right), right) - x : 0;
+        if (own) node.style.setProperty('--shift', `${shift.toFixed(1)}px`);
+        node.style.transform = `translate(${(x + shift).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - var(--stem)))`;
         node.dataset.off = String(!on);
         node.tabIndex = on ? 0 : -1;
       }

@@ -1,0 +1,165 @@
+/* Quản trị và đối tác: cùng chất liệu với trang khách (ảnh thật có chiều sâu, bản đồ vịnh 3D, khối trắng nổi) nhưng yên tĩnh hơn để làm việc cả ngày. */
+@layer components {
+  /* ============================== Khung ============================== */
+  .office { --color-admin: #eef4f4; --side: 264px; min-height: 100dvh; background: var(--color-admin); }
+  .office-side { position: fixed; inset: 0 auto 0 0; z-index: 30; display: none; flex-direction: column; width: var(--side); background: linear-gradient(#0f2a35, #0b222b); color: #fff; }
+  .office-side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 40px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
+  .office-side :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .office-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; height: 64px; padding-inline: 12px; background: color-mix(in srgb, var(--color-admin) 90%, transparent); backdrop-filter: blur(12px); }
+  .office-main { width: 100%; max-width: 1488px; margin-inline: auto; padding: 8px 12px 48px; }
+  @media (min-width: 640px) { .office-top, .office-main { padding-inline: 24px; } }
+  @media (min-width: 1024px) {
+    .office-side { display: flex; }
+    .office-body { padding-left: var(--side); }
+  }
+
+  .office-nav-title { padding: 0 12px; margin-bottom: 6px; font-size: 13.5px; color: var(--color-muted); }
+  .office-nav a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 12px; font-size: 14.5px; font-weight: 600; color: var(--color-ink); transition: background-color 0.18s, color 0.18s; }
+  .office-nav a:hover { background: var(--color-mist); }
+  .office-nav a[aria-current='page'] { background: var(--color-navy); color: #fff; }
+  .office-nav-badge { min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--color-sail); color: #fff; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; }
+  .office-side .office-nav-title { color: rgb(255 255 255 / 0.62); }
+  .office-side .office-nav a { color: rgb(255 255 255 / 0.86); }
+  .office-side .office-nav a:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
+  .office-side .office-nav a[aria-current='page'] { background: #fff; color: var(--color-navy); box-shadow: 0 14px 22px -16px #000; }
+  @media (max-width: 1023px) { .office-nav a { min-height: 46px; font-size: 15.5px; } }
+
+  /* ============================== Khối ============================== */
+  .office .badge { font-size: 13px !important; }
+  .office-title { font-family: var(--font-serif); font-weight: 500; font-size: clamp(27px, 2.5vw, 36px); line-height: 1.15; letter-spacing: -0.012em; color: var(--color-navy); }
+  .office-panel, .office-figure { border-radius: 20px; background: #fff; box-shadow: 0 18px 34px -28px rgb(17 45 56 / 0.5), 0 0 0 1px rgb(17 45 56 / 0.045); }
+  .office-h2 { font-family: var(--font-serif); font-weight: 500; font-size: 20px; line-height: 1.25; color: var(--color-navy); }
+  .office-figure { display: block; padding: 18px 20px; }
+  a.office-figure { transition: box-shadow 0.25s, transform 0.25s var(--ease-out-soft); }
+  a.office-figure:hover { transform: translateY(-2px); box-shadow: 0 26px 38px -26px rgb(17 45 56 / 0.6), 0 0 0 1px rgb(17 45 56 / 0.06); }
+  .office-num { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -0.015em; color: var(--color-navy); }
+
+  .office-table { width: 100%; min-width: 720px; text-align: left; font-size: 14.5px; }
+  .office-table th { padding: 14px 16px 12px; font-size: 13.5px; font-weight: 600; white-space: nowrap; color: var(--color-muted); }
+  .office-table td { padding: 14px 16px; vertical-align: middle; }
+  .office-table tbody tr { border-top: 1px solid var(--color-line); transition: background-color 0.15s; }
+  .office-table :is(th, td):first-child { padding-left: 20px; }
+  .office-table :is(th, td):last-child { padding-right: 20px; }
+  .office-thumb { position: relative; flex: none; width: 92px; height: 64px; overflow: hidden; border-radius: 12px; background: var(--color-mist); box-shadow: 0 10px 14px -11px rgb(17 45 56 / 0.75); }
+  .office-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.5s var(--ease-out-soft); }
+  :is(tr, li, a):hover > :is(td, *) .office-thumb img, a:hover > .office-thumb img { transform: scale(1.06); }
+
+  /* ============================== Tổng quan quản trị: bản đồ vịnh với khách sắp đến ============================== */
+  .office-bay { position: relative; container-type: inline-size; }
+  .office-bay-map { position: relative; height: 300px; overflow: hidden; border-radius: 22px; background: linear-gradient(#a9bfc2 0, #dccab2 16%, #eccca9 30%); }
+  .office-bay-map :focus-visible { outline: 3px solid var(--color-sail); outline-offset: -3px; }
+  .office-bay-map .home-map-controls { top: 12px; right: 12px; bottom: auto; }
+  .office-bay-map .office-motion { position: absolute; left: 12px; top: 12px; }
+  .office-bay-panel { position: relative; z-index: 1; margin: -34px 10px 0; padding: 22px 18px 12px; border-radius: 20px; background: #fff; box-shadow: 0 26px 60px -24px rgb(17 45 56 / 0.5); }
+  .office-bay-list { margin-inline: -10px; }
+  @container (min-width: 901px) {
+    .office-bay-map { height: clamp(500px, 65svh, 680px); }
+    .office-bay-map .home-map-controls { top: 20px; right: 20px; transform: none; }
+    .office-bay-map .office-motion { left: auto; right: 20px; top: auto; bottom: 76px; }
+    .office-bay-panel { position: absolute; left: 24px; top: 24px; bottom: 76px; display: flex; flex-direction: column; width: 392px; margin: 0; padding: 26px 26px 14px; border-radius: 22px; }
+    .office-bay-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  }
+  /* Laptop thấp: thu gọn để ba lượt khách đầu và thanh việc cần làm cùng nằm trong màn hình đầu */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .office-bay-panel { padding-top: 20px; }
+    .office-bay-panel .office-title { font-size: 25px; }
+    .office-bay-list { margin-top: 6px; }
+    .office-bay-list .office-arrival { padding-block: 5px; }
+    .office-bay-list .office-thumb { height: 56px; }
+  }
+  .home-pin[data-many='true'] { --stem: var(--stem-narrow); min-height: 34px; padding-inline: 10px; font-size: 13px; }
+  @container (min-width: 901px) { .home-pin[data-many='true'] { --stem: var(--stem-wide); min-height: 36px; padding-inline: 13px; font-size: 14px; } }
+  @container (max-width: 900px) { .office-bay-map .home-map-controls { display: none; } }
+  .home-pin[data-hot='true'] { z-index: 2; background: var(--color-navy); }
+  .home-pin[data-hot='true']::before { background: var(--color-navy); }
+
+  .office-arrival { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 10px; border-radius: 14px; transition: background-color 0.18s; }
+  .office-arrival:hover { background: var(--color-mist); }
+  .office-arrival .office-thumb { width: 64px; height: 64px; border-radius: 14px; }
+
+  /* Thanh việc cần làm, số liệu: nằm vắt mép dưới của ảnh hoặc bản đồ */
+  .office-dock { position: relative; z-index: 3; margin: 14px 10px 0; padding: 8px; box-shadow: 0 20px 30px -24px rgb(17 45 56 / 0.6), 0 0 0 1px rgb(17 45 56 / 0.06); }
+  .office-dock .office-num { font-size: 22px; }
+  .office-dock-title { padding: 10px 14px 2px; font-family: var(--font-serif); font-size: 20px; line-height: 1.25; color: var(--color-navy); }
+  .office-dock-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .office-dock-item { display: block; min-width: 0; padding: 12px 14px; border-radius: 13px; }
+  a.office-dock-item { transition: background-color 0.18s; }
+  a.office-dock-item:hover { background: var(--color-mist); }
+  @media (min-width: 640px) {
+    .office-dock { margin-inline: 24px; }
+    .office-dock .office-num { font-size: 26px; }
+    .office-dock[data-titled='true'] { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; }
+    .office-dock[data-titled='true'] .office-dock-row { grid-template-columns: repeat(auto-fit, minmax(150px, 240px)); }
+    .office-dock-title { padding: 14px 18px; }
+    .office-dock-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .office-dock-item { position: relative; padding: 14px 18px; }
+    .office-dock-item + .office-dock-item::before { content: ''; position: absolute; left: -2px; top: 16px; bottom: 16px; width: 1px; background: var(--color-line); }
+  }
+  @media (min-width: 1200px) { .office-bay + .office-dock { margin-top: -50px; } }
+
+  /* ============================== Ảnh đầu trang: tổng quan đối tác, xử lý đơn ============================== */
+  .office-photo { position: relative; display: flex; align-items: flex-end; min-height: 320px; overflow: hidden; border-radius: 22px; background: var(--color-navy); color: #fff; }
+  .office-photo-veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(6 22 29 / 0.92), rgb(6 22 29 / 0.58) 46%, rgb(6 22 29 / 0.14) 88%); }
+  .office-photo-text { position: relative; z-index: 1; width: 100%; padding: 64px 20px 70px; }
+  .office-photo .office-title { color: #fff; font-size: clamp(29px, 3.1vw, 46px); }
+  .office-photo .office-motion { position: absolute; z-index: 2; right: 16px; top: 16px; }
+  .office-photo :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .office-photo + .office-dock { margin-top: -46px; }
+  @media (min-width: 640px) { .office-photo-text { padding: 72px 36px 82px; } }
+  @media (min-width: 1024px) { .office-photo { min-height: clamp(280px, 42svh, 400px); } }
+
+  .office-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; padding: 14px 16px; }
+  .office-act > :first-child { flex: 1 1 280px; }
+  .office-act-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 639px) { .office-act-buttons { width: 100%; } .office-act-buttons > * { flex: 1 1 calc(50% - 10px); } }
+
+  /* Bảy ngày tới */
+  .office-week { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(74px, 1fr); gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .office-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; background: var(--color-admin); color: var(--color-navy); transition: background-color 0.18s, color 0.18s, transform 0.25s var(--ease-out-soft); }
+  .office-day:not(:disabled):hover { transform: translateY(-2px); }
+  .office-day[data-has='true'] { background: var(--color-mist); box-shadow: inset 0 0 0 1.5px rgb(7 94 96 / 0.35); }
+  .office-day[aria-pressed='true'] { background: var(--color-navy); color: #fff; box-shadow: 0 16px 22px -16px rgb(17 45 56 / 0.9); }
+  .office-day:disabled { color: var(--color-muted); }
+
+  /* Xếp hạng một màu, ghi số ngay cạnh */
+  .office-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 34px; gap: 12px; align-items: center; min-height: 44px; padding-inline: 10px; margin-inline: -10px; border-radius: 12px; font-size: 14.5px; }
+  .office-bar:hover { background: var(--color-mist); }
+  .office-bar-fill { height: 18px; min-width: 3px; border-radius: 0 5px 5px 0; background: var(--color-teal); }
+
+  /* ============================== Lịch giá và tồn ============================== */
+  .office-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .office-cal-head { padding: 4px 0 6px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--color-muted); }
+  .office-cell { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 100px; padding: 10px 12px 16px; overflow: hidden; border-radius: 14px; background: #fff; text-align: left; box-shadow: inset 0 0 0 1px var(--color-line-strong); transition: box-shadow 0.18s, background-color 0.18s, transform 0.25s var(--ease-out-soft); }
+  .office-cell:not(:disabled):hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--color-teal), 0 16px 20px -16px rgb(17 45 56 / 0.6); }
+  .office-cell[data-state='low'] { background: #fdf3e3; }
+  .office-cell[data-state='out'] { background: #dfe8e9; }
+  .office-cell[data-state='closed'] { background: repeating-linear-gradient(135deg, #fdecea 0 8px, #fbdfdb 8px 16px); }
+  .office-cell[data-state='past'] { min-height: 58px; padding-bottom: 6px; background: transparent; box-shadow: none; color: var(--color-muted); }
+  .office-cell[aria-pressed='true'] { background: var(--color-navy); color: #fff; box-shadow: 0 18px 22px -18px rgb(17 45 56 / 0.9); }
+  @media (max-width: 639px) {
+    .office-cal { gap: 3px; }
+    .office-cell { min-height: 84px; padding: 7px 5px 14px 6px; border-radius: 10px; }
+    .office-cell[data-state='past'] { min-height: 46px; }
+    .office-cell .office-cell-bar { left: 6px; right: 6px; bottom: 7px; }
+  }
+  .office-cell-bar { position: absolute; left: 12px; right: 12px; bottom: 9px; height: 4px; border-radius: 2px; background: rgb(17 45 56 / 0.1); overflow: hidden; }
+  .office-cell-bar > span { display: block; height: 100%; border-radius: 2px; background: var(--color-teal); }
+  .office-cell[aria-pressed='true'] .office-cell-bar { background: rgb(255 255 255 / 0.25); }
+  .office-cell[aria-pressed='true'] .office-cell-bar > span { background: #fff; }
+
+  @media print {
+    .office { background: #fff; }
+    .office-side, .office-week, .office-motion { display: none !important; }
+    .office-body { padding-left: 0; }
+    .office-photo { min-height: 0; background: none; color: var(--color-ink); }
+    .office-photo > :not(.office-photo-text) { display: none !important; }
+    .office-photo .office-title, .office-photo-text * { color: var(--color-ink) !important; }
+    .office-photo-text { padding: 0 0 12px; }
+    .office-photo + .office-dock { margin: 0; box-shadow: none; }
+    .office-panel { box-shadow: none; break-inside: avoid; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .office-thumb img, a.office-figure, .office-day, .office-cell { transition: none; }
+    :is(tr, li, a):hover > :is(td, *) .office-thumb img, a:hover > .office-thumb img, a.office-figure:hover, .office-day:hover, .office-cell:hover { transform: none !important; }
+  }
+}

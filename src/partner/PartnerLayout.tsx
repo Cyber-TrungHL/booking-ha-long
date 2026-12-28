@@ -48,7 +48,7 @@ export default function PartnerLayout() {
 
   const banner =
     partner && partner.status !== 'approved' ? (
-      <div className={`border-b px-4 py-2.5 text-[13.5px] sm:px-6 ${partner.status === 'pending' ? 'border-warning/30 bg-warning-50' : 'border-danger/30 bg-danger-50'}`} role="status">
+      <div className={`mx-3 rounded-[14px] px-4 py-3 text-[14.5px] sm:mx-6 ${partner.status === 'pending' ? 'bg-warning-50' : 'bg-danger-50'}`} role="status">
         {partner.status === 'pending' && 'Hồ sơ đang chờ duyệt (thường 1–2 ngày làm việc). Bạn có thể chuẩn bị sản phẩm; sản phẩm chỉ mở bán sau khi hồ sơ được duyệt.'}
         {partner.status === 'rejected' && `Hồ sơ chưa được duyệt${partner.rejectReason ? `: ${partner.rejectReason}` : ''}. Cập nhật hồ sơ và liên hệ Booking Hạ Long để được xem xét lại.`}
         {partner.status === 'suspended' && 'Tài khoản đối tác đang tạm khoá – sản phẩm không hiển thị với khách. Liên hệ Booking Hạ Long để được hỗ trợ.'}

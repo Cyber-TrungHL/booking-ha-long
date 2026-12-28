@@ -44,5 +44,6 @@
   .card3d:hover .home-tilt { box-shadow: 0 40px 46px -30px rgb(17 45 56 / 0.75); }
 
   .home-pin.home-pin-own { background: var(--color-sail); color: #fff; }
-  .home-pin.home-pin-own::before { background: var(--color-sail); }
+  .home-pin.home-pin-own::before { left: calc(50% - 1px - var(--shift, 0px)); background: var(--color-sail); }
+  .home-pin.home-pin-own::after { left: calc(50% - 5px - var(--shift, 0px)); }
 }

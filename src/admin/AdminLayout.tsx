@@ -1,6 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import {
-  BadgeCheck,
   BarChart3,
   Bell,
   BookOpen,
@@ -98,14 +97,5 @@ export default function AdminLayout() {
     },
   ];
   const visible: NavGroup[] = groups.map((g) => ({ ...g, items: g.items.filter((it) => (!it.perm || roleHasPermission(user.role, it.perm))) })).filter((g) => g.items.length);
-  return <BackofficeShell area={user.role === 'admin' ? 'Quản trị hệ thống' : 'Vận hành'} groups={visible} notificationsTo="/quan-tri/thong-bao" unread={notes.filter((n) => !n.read).length} banner={<DemoBar />} />;
-}
-
-function DemoBar() {
-  return (
-    <div className="flex items-center gap-2 border-b border-line bg-ivory px-4 py-2 text-[12.5px] text-muted sm:px-6">
-      <BadgeCheck className="size-4 shrink-0 text-teal" aria-hidden />
-      Môi trường trình diễn: dữ liệu lưu trong trình duyệt này, thanh toán trực tuyến là mô phỏng.
-    </div>
-  );
+  return <BackofficeShell area={user.role === 'admin' ? 'Quản trị hệ thống' : 'Vận hành'} groups={visible} notificationsTo="/quan-tri/thong-bao" unread={notes.filter((n) => !n.read).length} note="Môi trường trình diễn: dữ liệu lưu trong trình duyệt này, thanh toán trực tuyến là mô phỏng." />;
 }

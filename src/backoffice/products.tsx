@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/overlay';
 import { Input } from '@/components/ui/form';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { Img } from '@/components/media/Img';
 import { deleteEntity, moderateService, saveEntity, setServiceFeatured, type CatalogTable } from '@/services/catalogService';
 import { placeName } from '@/services/bookingService';
 import { AMENITIES, AMENITY_GROUP_LABEL } from '@/data/defaults';
@@ -27,7 +26,7 @@ import {
 import type { Activity, Cruise, ImageRef, Itinerary, ModerationStatus, Partner, Property, ServiceKind, TicketPackage, TransferRoute, Unit, Vehicle } from '@/types/models';
 import { formatVND } from '@/utils/format';
 import { AreaF, BoolF, ChipsF, ImagesF, LinesF, NumF, SectionTitle, SelectF, TextF, useDraft } from './fields';
-import { ConfirmDialog, DataTable, FilterSelect, PageHeader, Panel, Toggle } from './ui';
+import { ConfirmDialog, DataTable, FilterSelect, PageHeader, Panel, Thumb, Toggle } from './ui';
 
 type Scope = { kind: 'admin' } | { kind: 'partner'; partnerId: string };
 const basePath = (s: Scope) => (s.kind === 'admin' ? '/quan-tri/san-pham' : '/doi-tac/san-pham');
@@ -69,6 +68,15 @@ export function useProductRows(partnerId: string | null) {
   }, [partnerId]);
 }
 
+function SaleState({ on }: { on: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-2 whitespace-nowrap font-semibold ${on ? 'text-success' : 'text-muted'}`}>
+      <span className="size-2 rounded-full bg-current" aria-hidden />
+      {on ? 'Đang bán' : 'Ngừng bán'}
+    </span>
+  );
+}
+
 /* ============================== DANH SÁCH ============================== */
 export function ProductsPage({ scope }: { scope: Scope }) {
   const actor = useActor();
@@ -88,11 +96,11 @@ export function ProductsPage({ scope }: { scope: Scope }) {
         header: 'Sản phẩm',
         accessorFn: (r) => r.name,
         cell: ({ row: { original: r } }) => (
-          <div className="flex items-center gap-3">
-            <div className="relative size-12 shrink-0 overflow-hidden rounded-[8px] bg-mist">{r.image && <Img src={r.image} alt="" sizes="48px" className="absolute inset-0 size-full" />}</div>
-            <div className="min-w-0">
-              <p className="truncate font-medium text-navy">{r.name}</p>
-              <p className="text-[12.5px] text-muted">
+          <div className="flex items-center gap-4">
+            <Thumb src={r.image} className="h-[76px] w-[114px]" />
+            <div className="min-w-0 max-w-[420px]">
+              <p className="line-clamp-2 text-[16px] font-bold leading-snug text-navy">{r.name}</p>
+              <p className="mt-0.5 text-[14px] text-muted">
                 {SERVICE_KIND_LABEL[r.kind]}
                 {admin ? ` · ${r.partnerName}` : ''}
               </p>
@@ -101,7 +109,7 @@ export function ProductsPage({ scope }: { scope: Scope }) {
         ),
       },
       { id: 'mod', header: 'Kiểm duyệt', accessorFn: (r) => r.moderation, cell: ({ row }) => <Badge tone={MOD_TONE[row.original.moderation]}>{MODERATION_LABEL[row.original.moderation]}</Badge> },
-      { id: 'st', header: 'Bán', accessorFn: (r) => r.status, cell: ({ row }) => (row.original.status === 'active' ? <span className="text-success">Đang bán</span> : <span className="text-muted">Ngừng bán</span>) },
+      { id: 'st', header: 'Bán', accessorFn: (r) => r.status, cell: ({ row }) => <SaleState on={row.original.status === 'active'} /> },
       { id: 'rt', header: 'Đánh giá', accessorFn: (r) => r.rating, cell: ({ row: { original: r } }) => (r.reviews ? `${r.rating.toFixed(1).replace('.', ',')} ★ (${r.reviews})` : '—') },
       ...(admin && canFeature
         ? [
@@ -157,6 +165,19 @@ export function ProductsPage({ scope }: { scope: Scope }) {
           searchText={(r) => `${r.name} ${r.partnerName}`}
           searchPlaceholder="Tên sản phẩm, đối tác…"
           onRowClick={(r) => navigate(`${basePath(scope)}/${r.kind}/${r.id}`)}
+          card={(r) => (
+            <Link to={`${basePath(scope)}/${r.kind}/${r.id}`} className="flex gap-3.5">
+              <Thumb src={r.image} />
+              <span className="min-w-0">
+                <span className="line-clamp-2 text-[16px] font-bold leading-snug text-navy">{r.name}</span>
+                <span className="mt-0.5 block text-[14px] text-muted">{admin ? r.partnerName : SERVICE_KIND_LABEL[r.kind]}</span>
+                <span className="mt-2 flex flex-wrap items-center gap-3 text-[14px]">
+                  <Badge tone={MOD_TONE[r.moderation]}>{MODERATION_LABEL[r.moderation]}</Badge>
+                  <SaleState on={r.status === 'active'} />
+                </span>
+              </span>
+            </Link>
+          )}
           toolbar={
             <>
               <FilterSelect label="Loại" value={kind} onChange={setKind} options={[{ value: 'all' as const, label: 'Mọi loại' }, ...opts(SERVICE_KIND_LABEL)]} />

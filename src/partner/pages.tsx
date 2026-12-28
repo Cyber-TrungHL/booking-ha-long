@@ -1,8 +1,9 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, CalendarCheck, ClipboardList, Coins, Star } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { db } from '@/database/db';
 import { useAsyncAction, useLive } from '@/hooks/useData';
 import { useActor, useAuthStore } from '@/stores/authStore';
@@ -16,9 +17,12 @@ import { ProductEditorPage, ProductsPage } from '@/backoffice/products';
 import { InventoryPage } from '@/backoffice/inventory';
 import { PromotionsAdminPage } from '@/backoffice/promotions';
 import { NotificationsPage, ReviewsManagePage, SettlementsPage } from '@/backoffice/modules';
-import { KeyValues, PageHeader, Panel, StatCard } from '@/backoffice/ui';
-import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, PARTNER_STATUS_LABEL, VERTICAL_LABEL } from '@/constants/labels';
-import { addDays, formatDate, todayISO } from '@/utils/date';
+import { KeyValues, PageHeader, Panel } from '@/backoffice/ui';
+import { arrivalDay, ArrivalRow } from '@/backoffice/arrivals';
+import { MotionButton } from '@/features/scene/PageHero';
+import { ReliefPhoto } from '@/features/scene/ReliefPhoto';
+import { PARTNER_STATUS_LABEL, VERTICAL_LABEL } from '@/constants/labels';
+import { addDays, eachDay, formatDate, todayISO, weekdayShort } from '@/utils/date';
 import { formatPercent, formatVND } from '@/utils/format';
 import { usePartner } from './PartnerLayout';
 
@@ -49,6 +53,13 @@ export function PartnerDashboard() {
     const [bookings, reviews] = await Promise.all([db.bookings.where('partnerId').equals(pid).toArray(), db.reviews.where('partnerId').equals(pid).toArray()]);
     return { bookings, reviews };
   }, [pid]);
+  const [day, setDay] = useState<string | null>(null);
+  // Ảnh đầu trang là dịch vụ được đặt nhiều nhất của đối tác
+  const photo = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const b of data?.bookings ?? []) count.set(b.serviceSnapshot.image, (count.get(b.serviceSnapshot.image) ?? 0) + 1);
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] || 'bay-islands';
+  }, [data]);
   if (!data || partner === null) return <PageSkeleton />;
   const month = today.slice(0, 7);
   const live = data.bookings.filter((b) => b.status !== 'Cancelled' && b.status !== 'Rejected');
@@ -59,34 +70,60 @@ export function PartnerDashboard() {
   const avg = data.reviews.length ? data.reviews.reduce((s, r) => s + r.rating, 0) / data.reviews.length : 0;
   return (
     <>
-      <PageHeader title={`Xin chào, ${partner?.contactName ?? ''}`} description={`${partner?.businessName ?? ''} · Hôm nay ${formatDate(today)}`} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={ClipboardList} tone="warning" label="Đơn chờ xác nhận" value={pending.length} to="/doi-tac/don-hang?loc=pending" hint="Xác nhận sớm để khách yên tâm" />
-        <StatCard icon={CalendarCheck} label="Khách đến 7 ngày tới" value={arriving.length} to="/doi-tac/don-hang?loc=upcoming" />
-        <StatCard icon={Coins} tone="gold" label="Giá trị đặt tháng này" value={formatVND(monthGross)} hint="Theo ngày sử dụng" />
-        <StatCard icon={Star} tone="info" label="Điểm đánh giá" value={avg ? avg.toFixed(1).replace('.', ',') : '—'} to="/doi-tac/danh-gia" hint={`${data.reviews.length} đánh giá`} />
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Panel title="Lịch khách đến" padded={false} actions={<Link to="/doi-tac/don-hang?loc=upcoming" className="text-[13.5px] font-medium text-teal hover:underline">Tất cả</Link>}>
+      <section className="office-photo" aria-labelledby="office-hello">
+        <ReliefPhoto src={photo} priority sizes="(min-width: 1024px) 1200px, 100vw" />
+        <div className="office-photo-veil" aria-hidden />
+        <MotionButton className="office-motion" />
+        <div className="office-photo-text">
+          <p className="mb-2 text-[15.5px] text-white/85">{partner?.businessName}</p>
+          <h1 id="office-hello" className="office-title">
+            <span className="max-sm:block">Xin chào,</span> {partner?.contactName}
+          </h1>
+          <p className="mt-2.5 max-w-[56ch] text-[16px] text-white/90">
+            {arriving.length ? `${arriving.length} lượt khách đến trong 7 ngày tới, tính từ hôm nay ${formatDate(today)}.` : `Hôm nay ${formatDate(today)}. Chưa có khách đến trong 7 ngày tới.`}
+          </p>
+        </div>
+      </section>
+      <ul className="dock office-dock office-dock-row">
+        {[
+          { label: 'đơn chờ xác nhận', value: pending.length, to: '/doi-tac/don-hang?loc=pending' },
+          { label: 'lượt khách sắp đến', value: arriving.length, to: '/doi-tac/don-hang?loc=upcoming' },
+          { label: 'giá trị đặt tháng này', value: formatVND(monthGross), to: '/doi-tac/don-hang?loc=all' },
+          { label: `điểm từ ${data.reviews.length} đánh giá`, value: avg ? avg.toFixed(1).replace('.', ',') : '—', to: '/doi-tac/danh-gia' },
+        ].map((f) => (
+          <li key={f.to} className="contents">
+            <Link to={f.to} className="office-dock-item">
+              <span className="office-num block truncate">{f.value}</span>
+              <span className="mt-0.5 block text-[14.5px] text-muted">{f.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <Panel title="Lịch khách đến" actions={<Link to="/doi-tac/don-hang?loc=upcoming" className="inline-flex min-h-10 items-center text-[14.5px] font-bold text-teal hover:underline">Tất cả</Link>}>
+          <div className="office-week" role="group" aria-label="Chọn ngày">
+            {eachDay(today, week).map((d) => {
+              const n = arriving.filter((b) => b.startDate === d).length;
+              return (
+                <button key={d} type="button" className="office-day" data-has={n > 0} disabled={!n} aria-pressed={day === d} aria-label={`${arrivalDay(d, today)}: ${n ? `${n} lượt khách` : 'chưa có khách'}`} onClick={() => setDay(day === d ? null : d)}>
+                  <span className="text-[13.5px] opacity-80">{d === today ? 'Hôm nay' : weekdayShort(d)}</span>
+                  <span className="text-[20px] font-extrabold leading-tight tabular">{Number(d.slice(8))}</span>
+                  <span className="text-[13.5px]">{n ? `${n} lượt` : 'Trống'}</span>
+                </button>
+              );
+            })}
+          </div>
           {arriving.length === 0 ? (
-            <p className="p-5 text-[14px] text-muted">Chưa có khách trong 7 ngày tới.</p>
+            <p className="pt-4 text-[15px] text-muted">Khi có đơn mới, khách sắp đến sẽ hiện ở đây.</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {arriving.map((b) => (
-                <li key={b.id}>
-                  <Link to={`/doi-tac/don-hang/${b.code}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[14px] hover:bg-admin/60 sm:px-5">
-                    <span className="w-[64px] shrink-0 font-semibold tabular text-navy">{formatDate(b.startDate).slice(0, 5)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{b.guest.fullName}</span>
-                      <span className="block truncate text-[12.5px] text-muted">
-                        {b.code} · {b.serviceSnapshot.name}
-                        {b.serviceSnapshot.option ? ` · ${b.serviceSnapshot.option}` : ''}
-                      </span>
-                    </span>
-                    <Badge tone={BOOKING_STATUS_TONE[b.status]}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
-                  </Link>
-                </li>
-              ))}
+            <ul className="-mx-2.5 mt-3">
+              {arriving
+                .filter((b) => !day || b.startDate === day)
+                .map((b) => (
+                  <li key={b.id}>
+                    <ArrivalRow b={b} to={`/doi-tac/don-hang/${b.code}`} today={today} lead="guest" />
+                  </li>
+                ))}
             </ul>
           )}
         </Panel>
@@ -103,7 +140,7 @@ export function PartnerDashboard() {
           ) : (
             <p className="text-[14px] text-muted">Tài khoản chưa gắn hồ sơ đối tác.</p>
           )}
-          <Link to="/doi-tac/ho-so" className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-teal hover:underline">
+          <Link to="/doi-tac/ho-so" className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-[14.5px] font-bold text-teal hover:underline">
             Cập nhật hồ sơ <ArrowRight className="size-4" />
           </Link>
         </Panel>

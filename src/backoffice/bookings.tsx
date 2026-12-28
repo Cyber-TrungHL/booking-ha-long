@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
-import { AlertTriangle, CalendarClock, Check, Clock, CreditCard, Download, FileText, Undo2, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronLeft, CreditCard, Download, FileText, Undo2, X } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive, useAsyncAction } from '@/hooks/useData';
 import { useActor, useCan } from '@/stores/authStore';
@@ -11,7 +11,10 @@ import { Modal } from '@/components/ui/overlay';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { PriceLines } from '@/features/detail/parts';
-import { PAYMENT_STATE, SUPPLIER_STATE } from '@/features/booking/shared';
+import { OrderProgress } from '@/features/booking/OrderProgress';
+import { PAYMENT_STATE } from '@/features/booking/shared';
+import { MotionButton } from '@/features/scene/PageHero';
+import { ReliefPhoto } from '@/features/scene/ReliefPhoto';
 import { deriveBookingView, type BookingView } from '@/services/bookingResultService';
 import { allowedActions, processRefund, recordPayment, resolveChange, transitionBooking, updateInternalNote } from '@/services/bookingWorkflow';
 import { verifyPayment } from '@/services/bookingService';
@@ -19,7 +22,8 @@ import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, PAYMENT_METHOD_LABEL, SERVIC
 import type { Booking, BookingStatus, PaymentMethod, ServiceKind } from '@/types/models';
 import { formatDate, formatDateTime, todayISO } from '@/utils/date';
 import { formatVND } from '@/utils/format';
-import { ConfirmDialog, DataTable, FilterSelect, KeyValues, PageHeader, Panel } from './ui';
+import { ConfirmDialog, DataTable, FilterSelect, KeyValues, PageHeader, Panel, Thumb } from './ui';
+import '@/styles/account.css';
 
 type Scope = { kind: 'admin' } | { kind: 'partner'; partnerId: string };
 const base = (s: Scope) => (s.kind === 'admin' ? '/quan-tri/don-hang' : '/doi-tac/don-hang');
@@ -70,6 +74,15 @@ export function useScopedBookings(scope: Scope) {
   }, [pid]);
 }
 
+function StatusBadges({ b }: { b: Booking }) {
+  return (
+    <span className="flex flex-col items-start gap-1 max-md:contents">
+      <Badge tone={BOOKING_STATUS_TONE[b.status]}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
+      {b.changeRequest?.status === 'pending' && <Badge tone="warning">Xin đổi lịch</Badge>}
+    </span>
+  );
+}
+
 /* ============================== DANH SÁCH ĐƠN ============================== */
 export function BookingsListPage({ scope }: { scope: Scope }) {
   const rows = useScopedBookings(scope);
@@ -87,29 +100,32 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
       {
-        id: 'code',
-        header: 'Mã đơn',
-        accessorFn: (r) => r.b.code,
-        cell: ({ row: { original: r } }) => (
-          <div>
-            <Link to={`${base(scope)}/${r.b.code}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-teal hover:underline">
-              {r.b.code}
-            </Link>
-            <p className="text-[12.5px] text-muted">{formatDateTime(r.b.createdAt)}</p>
-          </div>
-        ),
-      },
-      {
         id: 'service',
         header: 'Dịch vụ',
         accessorFn: (r) => r.b.serviceSnapshot.name,
         cell: ({ row: { original: r } }) => (
-          <div className="max-w-[260px]">
-            <p className="truncate font-medium text-navy">{r.b.serviceSnapshot.name}</p>
-            <p className="truncate text-[12.5px] text-muted">
-              {SERVICE_KIND_LABEL[r.b.kind]}
-              {r.b.serviceSnapshot.option ? ` · ${r.b.serviceSnapshot.option}` : ''}
-            </p>
+          <div className="flex items-center gap-4">
+            <Thumb src={r.b.serviceSnapshot.image} />
+            <div className="min-w-0 max-w-[250px]">
+              <p className="line-clamp-2 text-[15px] font-bold leading-snug text-navy">{r.b.serviceSnapshot.name}</p>
+              <p className="mt-0.5 truncate text-[14px] text-muted">
+                {SERVICE_KIND_LABEL[r.b.kind]}
+                {r.b.serviceSnapshot.option ? ` · ${r.b.serviceSnapshot.option}` : ''}
+              </p>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'code',
+        header: 'Mã đơn',
+        accessorFn: (r) => r.b.code,
+        cell: ({ row: { original: r } }) => (
+          <div className="whitespace-nowrap">
+            <Link to={`${base(scope)}/${r.b.code}`} onClick={(e) => e.stopPropagation()} className="font-bold text-teal hover:underline">
+              {r.b.code}
+            </Link>
+            <p className="text-[13.5px] text-muted">{formatDateTime(r.b.createdAt)}</p>
           </div>
         ),
       },
@@ -119,8 +135,8 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
         accessorFn: (r) => r.b.guest.fullName,
         cell: ({ row: { original: r } }) => (
           <div>
-            <p className="font-medium">{r.b.guest.fullName}</p>
-            <p className="text-[12.5px] text-muted">{r.b.guest.phone}</p>
+            <p className="font-semibold">{r.b.guest.fullName}</p>
+            <p className="text-[14px] text-muted">{r.b.guest.phone}</p>
           </div>
         ),
       },
@@ -129,29 +145,28 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
         header: 'Ngày sử dụng',
         accessorFn: (r) => r.b.startDate,
         cell: ({ row: { original: r } }) => (
-          <span className="whitespace-nowrap">
-            {formatDate(r.b.startDate)}
-            {r.b.endDate !== r.b.startDate && <span className="text-muted"> → {formatDate(r.b.endDate)}</span>}
-          </span>
+          <div className="whitespace-nowrap">
+            <p className="font-semibold">{formatDate(r.b.startDate)}</p>
+            {r.b.endDate !== r.b.startDate && <p className="text-[14px] text-muted">đến {formatDate(r.b.endDate)}</p>}
+          </div>
         ),
       },
-      { id: 'total', header: 'Tổng tiền', accessorFn: (r) => r.b.price.total, cell: ({ row: { original: r } }) => <span className="whitespace-nowrap font-semibold tabular">{formatVND(r.b.price.total)}</span> },
       {
-        id: 'payment',
+        id: 'total',
         header: 'Thanh toán',
-        enableSorting: false,
-        cell: ({ row: { original: r } }) => <Badge tone={PAYMENT_STATE[r.view.payment].tone}>{PAYMENT_STATE[r.view.payment].label}</Badge>,
+        accessorFn: (r) => r.b.price.total,
+        cell: ({ row: { original: r } }) => (
+          <div className="flex flex-col items-start gap-1 whitespace-nowrap">
+            <span className="font-bold text-navy tabular">{formatVND(r.b.price.total)}</span>
+            <Badge tone={PAYMENT_STATE[r.view.payment].tone}>{PAYMENT_STATE[r.view.payment].label}</Badge>
+          </div>
+        ),
       },
       {
         id: 'status',
         header: 'Trạng thái',
         accessorFn: (r) => r.b.status,
-        cell: ({ row: { original: r } }) => (
-          <div className="flex flex-col items-start gap-1">
-            <Badge tone={BOOKING_STATUS_TONE[r.b.status]}>{BOOKING_STATUS_LABEL[r.b.status]}</Badge>
-            {r.b.changeRequest?.status === 'pending' && <Badge tone="warning">Xin đổi lịch</Badge>}
-          </div>
-        ),
+        cell: ({ row: { original: r } }) => <StatusBadges b={r.b} />,
       },
     ],
     [scope],
@@ -179,7 +194,7 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
           </Button>
         }
       />
-      <Tabs className="mb-4" variant="pill" ariaLabel="Nhóm đơn" value={bucket} onChange={(v) => set('loc', v)} items={BUCKETS.map((b) => ({ value: b.value, label: b.label }))} />
+      <Tabs className="mb-5" ariaLabel="Nhóm đơn" value={bucket} onChange={(v) => set('loc', v)} items={BUCKETS.map((b) => ({ value: b.value, label: b.label, count: rows.filter((r) => inBucket(r, b.value, today)).length }))} />
       <DataTable
         data={filtered}
         columns={columns}
@@ -187,6 +202,30 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
         searchPlaceholder="Mã đơn, tên khách, SĐT, dịch vụ…"
         onRowClick={(r) => navigate(`${base(scope)}/${r.b.code}`)}
         empty="Không có đơn trong nhóm này"
+        card={(r) => (
+          <Link to={`${base(scope)}/${r.b.code}`} className="block">
+            <span className="flex gap-3.5">
+              <Thumb src={r.b.serviceSnapshot.image} />
+              <span className="min-w-0">
+                <span className="line-clamp-2 text-[16px] font-bold leading-snug text-navy">{r.b.serviceSnapshot.name}</span>
+                <span className="mt-0.5 block text-[14px] text-muted">
+                  {r.b.guest.fullName} · {r.b.code}
+                </span>
+              </span>
+            </span>
+            <span className="mt-3 flex items-center justify-between gap-3 text-[14.5px]">
+              <span>
+                {formatDate(r.b.startDate)}
+                {r.b.endDate !== r.b.startDate && ` – ${formatDate(r.b.endDate)}`}
+              </span>
+              <strong className="text-navy tabular">{formatVND(r.b.price.total)}</strong>
+            </span>
+            <span className="mt-2 flex flex-wrap gap-2">
+              <StatusBadges b={r.b} />
+              <Badge tone={PAYMENT_STATE[r.view.payment].tone}>{PAYMENT_STATE[r.view.payment].label}</Badge>
+            </span>
+          </Link>
+        )}
         toolbar={
           <FilterSelect
             label="Loại dịch vụ"
@@ -246,65 +285,84 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
   const act0 = act ? ACTION[act] : null;
   const cr = b.changeRequest;
 
+  // Việc cần làm, việc gấp đứng trước. Không còn việc thì cho biết đơn đang ở đâu
+  const todo = [
+    ...(b.status === 'Pending' ? ['Đơn đang chờ nhà cung cấp xác nhận.'] : []),
+    ...(view.payment === 'verifying' ? ['Khách báo đã chuyển khoản, cần đối chiếu sao kê và xác nhận.'] : []),
+    ...(cr?.status === 'pending' ? [`Khách xin đổi lịch sang ${formatDate(cr.newStartDate)}.`] : []),
+    ...(refunds.some((r) => r.status === 'pending') ? ['Có yêu cầu hoàn tiền chờ xử lý.'] : []),
+  ];
+  const early = b.startDate > today && actions.some((s) => s === 'CheckedIn' || s === 'Completed' || s === 'NoShow');
+
   return (
     <>
-      <PageHeader
-        back={{ to: base(scope), label: 'Danh sách đơn' }}
-        title={
-          <span className="flex flex-wrap items-center gap-3">
+      <section className="office-photo" aria-labelledby="order-title">
+        <ReliefPhoto src={b.serviceSnapshot.image} priority sizes="(min-width: 1024px) 1200px, 100vw" />
+        <div className="office-photo-veil" aria-hidden />
+        <MotionButton className="office-motion" />
+        <div className="office-photo-text">
+          <Link to={base(scope)} className="mb-4 inline-flex min-h-8 items-center gap-1 text-[14.5px] font-semibold text-white/90 hover:text-white hover:underline print:hidden">
+            <ChevronLeft className="size-4" aria-hidden />
+            Danh sách đơn
+          </Link>
+          <h1 id="order-title" className="office-title">
             Đơn {b.code}
-            {b.isDemo && <Badge>Dữ liệu mẫu</Badge>}
-          </span>
-        }
-        description={`Đặt lúc ${formatDateTime(b.createdAt)} · ${SERVICE_KIND_LABEL[b.kind]}`}
-        actions={
-          <Button variant="outline" onClick={() => window.print()}>
-            <FileText className="size-4" /> In phiếu
-          </Button>
-        }
-      />
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StateCard label="Trạng thái đơn" tone={BOOKING_STATUS_TONE[b.status]} value={BOOKING_STATUS_LABEL[b.status]} />
-        <StateCard label="Thanh toán" tone={PAYMENT_STATE[view.payment].tone} value={PAYMENT_STATE[view.payment].label} sub={`Đã trả ${formatVND(b.paidAmount)} / ${formatVND(b.price.total)}`} />
-        <StateCard label="Nhà cung cấp" tone={SUPPLIER_STATE[view.supplier].tone} value={SUPPLIER_STATE[view.supplier].label} sub={b.voucherIssuedAt ? `Voucher phát hành ${formatDateTime(b.voucherIssuedAt)}` : 'Chưa phát hành voucher'} />
+          </h1>
+          <p className="mt-2 text-[17px] font-semibold text-white">
+            {b.serviceSnapshot.name}
+            {b.serviceSnapshot.option ? `, ${b.serviceSnapshot.option}` : ''}
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-white/90">
+            <Badge tone={BOOKING_STATUS_TONE[b.status]} className="text-[13.5px]">
+              {BOOKING_STATUS_LABEL[b.status]}
+            </Badge>
+            {b.isDemo && <Badge className="text-[13.5px]">Dữ liệu mẫu</Badge>}
+            <span>Đặt lúc {formatDateTime(b.createdAt)}</span>
+          </p>
+        </div>
+      </section>
+      <div className="dock office-dock">
+        <div className="office-act">
+          <div role="status">
+            {todo.length ? (
+              <ul className="space-y-1">
+                {todo.map((t, i) => (
+                  <li key={t} className={i === 0 ? 'text-[17.5px] font-bold leading-snug text-navy' : 'text-[15px] text-ink'}>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[17.5px] font-bold leading-snug text-navy">Không có việc cần xử lý.</p>
+            )}
+            {b.status === 'Pending' && <p className="mt-1 text-[14.5px] text-muted">Xác nhận sẽ phát hành voucher ngay nếu khách đã thanh toán (hoặc chọn trả sau).</p>}
+            {early && <p className="mt-1 text-[14.5px] text-muted">Nhận phòng, hoàn thành và ghi nhận không đến mở từ ngày {formatDate(b.startDate)}.</p>}
+          </div>
+          <div className="office-act-buttons print:hidden">
+            {actions.map((s) => {
+              const a = ACTION[s];
+              if (!a) return null;
+              const soon = (s === 'CheckedIn' || s === 'Completed' || s === 'NoShow') && b.startDate > today;
+              return (
+                <Button key={s} variant={a.tone === 'danger' ? 'outline' : s === 'Confirmed' ? 'cta' : 'secondary'} className={a.tone === 'danger' ? 'text-danger' : ''} disabled={soon} title={soon ? 'Chưa đến ngày sử dụng' : undefined} onClick={() => setAct(s)}>
+                  {s === 'Confirmed' ? <Check className="size-4" /> : s === 'Rejected' || s === 'Cancelled' ? <X className="size-4" /> : null}
+                  {a.label}
+                </Button>
+              );
+            })}
+            <Button variant="outline" onClick={() => window.print()}>
+              <FileText className="size-4" /> In phiếu
+            </Button>
+          </div>
+        </div>
       </div>
 
-      {(view.payment === 'verifying' || cr?.status === 'pending' || refunds.some((r) => r.status === 'pending') || b.status === 'Pending') && (
-        <div className="mb-5 flex gap-3 rounded-card border border-warning/30 bg-warning-50 p-4 text-[14px]">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <ul className="space-y-1">
-            {b.status === 'Pending' && <li>Đơn đang chờ nhà cung cấp xác nhận.</li>}
-            {view.payment === 'verifying' && <li>Khách báo đã chuyển khoản – cần đối chiếu sao kê và xác nhận.</li>}
-            {cr?.status === 'pending' && <li>Khách xin đổi lịch sang {formatDate(cr.newStartDate)}.</li>}
-            {refunds.some((r) => r.status === 'pending') && <li>Có yêu cầu hoàn tiền chờ xử lý.</li>}
-          </ul>
-        </div>
-      )}
+      <Panel className="mt-6">
+        <OrderProgress view={view} />
+      </Panel>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
-          {actions.length > 0 && (
-            <Panel title="Xử lý đơn">
-              <div className="flex flex-wrap gap-2">
-                {actions.map((s) => {
-                  const a = ACTION[s];
-                  if (!a) return null;
-                  const early = (s === 'CheckedIn' || s === 'Completed' || s === 'NoShow') && b.startDate > today;
-                  return (
-                    <Button key={s} variant={a.tone === 'danger' ? 'outline' : s === 'Confirmed' ? 'primary' : 'secondary'} className={a.tone === 'danger' ? 'text-danger' : ''} disabled={early} title={early ? 'Chưa đến ngày sử dụng' : undefined} onClick={() => setAct(s)}>
-                      {s === 'Confirmed' ? <Check className="size-4" /> : s === 'Rejected' || s === 'Cancelled' ? <X className="size-4" /> : null}
-                      {a.label}
-                    </Button>
-                  );
-                })}
-              </div>
-              {b.status === 'Pending' && <p className="mt-3 text-[13px] text-muted">Xác nhận sẽ phát hành voucher ngay nếu khách đã thanh toán (hoặc chọn trả sau).</p>}
-              {b.startDate > today && actions.some((s) => s === 'CheckedIn' || s === 'Completed' || s === 'NoShow') && (
-                <p className="mt-3 text-[13px] text-muted">Nhận phòng, hoàn thành và ghi nhận không đến mở từ ngày {formatDate(b.startDate)}.</p>
-              )}
-            </Panel>
-          )}
-
           {cr?.status === 'pending' && (
             <Panel title="Yêu cầu đổi lịch">
               <KeyValues
@@ -327,10 +385,10 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
           <Panel title="Dịch vụ đã đặt">
             <ul className="divide-y divide-line">
               {view.items.map((it) => (
-                <li key={it.id} className="flex justify-between gap-4 py-2.5 text-[14px] first:pt-0 last:pb-0">
+                <li key={it.id} className="flex justify-between gap-4 py-2.5 text-[15px] first:pt-0 last:pb-0">
                   <span>
                     <span className="font-medium text-navy">{it.name}</span>
-                    <span className="block text-[12.5px] text-muted">
+                    <span className="block text-[14px] text-muted">
                       SL {it.quantity}
                       {it.nights ? ` · ${it.nights} đêm` : ''}
                       {it.date ? ` · ${formatDate(it.date)}` : ''}
@@ -366,11 +424,11 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
             ) : (
               <ul className="divide-y divide-line">
                 {view.payments.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[14px]">
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[15px]">
                     <span>
                       <span className="font-medium">{PAYMENT_METHOD_LABEL[p.method]}</span>
                       {p.isSimulated && <Badge className="ml-2">mô phỏng</Badge>}
-                      <span className="block text-[12.5px] text-muted">
+                      <span className="block text-[14px] text-muted">
                         {formatDateTime(p.createdAt)} · Mã GD {p.reference}
                         {p.note ? ` · ${p.note}` : ''}
                       </span>
@@ -397,7 +455,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
             )}
             {refunds.length > 0 && (
               <div className="mt-4 border-t border-line pt-4">
-                <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">Hoàn tiền</p>
+                <p className="mb-2 text-[15px] font-bold text-navy">Hoàn tiền</p>
                 <ul className="space-y-2">
                   {refunds.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
@@ -427,15 +485,15 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
           <Panel title="Lịch sử xử lý">
             <ol className="space-y-3">
               {[...view.history].reverse().map((h) => (
-                <li key={h.id} className="flex gap-3 text-[14px]">
-                  <Clock className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+                <li key={h.id} className="flex gap-3 text-[15px]">
+                  <span className="mt-[7px] size-2 shrink-0 rounded-full bg-teal" aria-hidden />
                   <span>
                     <span className="font-medium text-navy">{BOOKING_STATUS_LABEL[h.toStatus]}</span>
                     <span className="text-muted">
                       {' '}
                       · {formatDateTime(h.createdAt)} · {h.actorName}
                     </span>
-                    {h.note && <span className="block text-[13px] text-muted">{h.note}</span>}
+                    {h.note && <span className="block text-[14px] text-muted">{h.note}</span>}
                   </span>
                 </li>
               ))}
@@ -502,7 +560,7 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
             </Panel>
           )}
           {scope.kind === 'admin' && (
-            <p className="flex items-center gap-2 text-[13px] text-muted">
+            <p className="flex items-center gap-2 text-[14px] text-muted">
               <CalendarClock className="size-4" aria-hidden />
               Khách tra cứu đơn tại{' '}
               <Link to={`/tra-cuu-don-hang?ma=${b.code}`} target="_blank" className="text-teal hover:underline">
@@ -558,18 +616,6 @@ export function BookingManagePage({ scope }: { scope: Scope }) {
       )}
       <RecordPaymentDialog open={payOpen} onOpenChange={setPayOpen} due={view.due} onSubmit={(amount, method) => attempt(() => recordPayment(b.id, amount, method, actor), 'Đã ghi nhận thanh toán')} />
     </>
-  );
-}
-
-function StateCard({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone: Parameters<typeof Badge>[0]['tone'] }) {
-  return (
-    <div className="rounded-card border border-line bg-white p-4">
-      <p className="text-[12.5px] text-muted">{label}</p>
-      <Badge tone={tone} className="mt-1.5 text-[13px]">
-        {value}
-      </Badge>
-      {sub && <p className="mt-1.5 text-[12.5px] text-muted">{sub}</p>}
-    </div>
   );
 }
 

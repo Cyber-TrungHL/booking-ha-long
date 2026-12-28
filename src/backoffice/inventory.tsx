@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eraser } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eraser, PencilLine } from 'lucide-react';
 import { db } from '@/database/db';
 import { useAsyncAction, useLive } from '@/hooks/useData';
 import { DEFAULT_SETTINGS } from '@/data/defaults';
@@ -14,7 +14,7 @@ import { nightlyPrice } from '@/services/pricing';
 import type { InventoryOverride, ISODate } from '@/types/models';
 import { addDays, addMonths, dayOfWeek, eachDay, formatDate, todayISO } from '@/utils/date';
 import { cn, formatCompactVND, formatVND } from '@/utils/format';
-import { PageHeader, Panel, Toggle } from './ui';
+import { PageHeader, Panel, Thumb, Toggle } from './ui';
 
 type Scope = { kind: 'admin' } | { kind: 'partner'; partnerId: string };
 
@@ -27,6 +27,7 @@ interface Target {
   group: string;
   name: string;
   slots: string[];
+  image?: string;
 }
 
 interface DayCell {
@@ -46,11 +47,12 @@ export function InventoryPage({ scope }: { scope: Scope }) {
     const own = <T extends { partnerId: string }>(rows: T[]) => (pid ? rows.filter((r) => r.partnerId === pid) : rows);
     const [units, pkgs, combos, vehicles, props, cruises, acts] = await Promise.all([db.units.toArray(), db.packages.toArray(), db.combos.toArray(), db.vehicles.toArray(), db.properties.toArray(), db.cruises.toArray(), db.activities.toArray()]);
     const parent = new Map<string, string>([...props, ...cruises, ...acts].map((x) => [x.id, x.name]));
+    const photo = new Map([...props, ...cruises, ...acts].map((x) => [x.id, x.images[0]?.src]));
     const list: Target[] = [
-      ...own(units).filter((u) => u.status === 'active').map((u) => ({ key: `u:${u.id}`, kind: 'unit' as const, id: u.id, parentId: u.parentId, partnerId: u.partnerId, group: parent.get(u.parentId) ?? '—', name: u.name, slots: [] })),
-      ...own(pkgs).filter((p) => p.status === 'active').map((p) => ({ key: `p:${p.id}`, kind: 'package' as const, id: p.id, parentId: p.parentId, partnerId: p.partnerId, group: parent.get(p.parentId) ?? '—', name: p.name, slots: p.timeslots })),
-      ...own(combos).filter((c) => c.status === 'active').map((c) => ({ key: `c:${c.id}`, kind: 'combo' as const, id: c.id, parentId: c.id, partnerId: c.partnerId, group: 'Combo', name: c.name, slots: [] })),
-      ...own(vehicles).filter((v) => v.status === 'active').map((v) => ({ key: `v:${v.id}`, kind: 'vehicle' as const, id: v.id, parentId: v.id, partnerId: v.partnerId, group: 'Xe đưa đón', name: v.name, slots: [] })),
+      ...own(units).filter((u) => u.status === 'active').map((u) => ({ key: `u:${u.id}`, kind: 'unit' as const, id: u.id, parentId: u.parentId, partnerId: u.partnerId, group: parent.get(u.parentId) ?? '—', name: u.name, slots: [], image: photo.get(u.parentId) })),
+      ...own(pkgs).filter((p) => p.status === 'active').map((p) => ({ key: `p:${p.id}`, kind: 'package' as const, id: p.id, parentId: p.parentId, partnerId: p.partnerId, group: parent.get(p.parentId) ?? '—', name: p.name, slots: p.timeslots, image: photo.get(p.parentId) })),
+      ...own(combos).filter((c) => c.status === 'active').map((c) => ({ key: `c:${c.id}`, kind: 'combo' as const, id: c.id, parentId: c.id, partnerId: c.partnerId, group: 'Combo', name: c.name, slots: [], image: c.images[0]?.src })),
+      ...own(vehicles).filter((v) => v.status === 'active').map((v) => ({ key: `v:${v.id}`, kind: 'vehicle' as const, id: v.id, parentId: v.id, partnerId: v.partnerId, group: 'Xe đưa đón', name: v.name, slots: [], image: v.images[0]?.src })),
     ];
     const order = { unit: 0, package: 1, combo: 2, vehicle: 3 };
     return list.sort((a, b) => order[a.kind] - order[b.kind] || a.group.localeCompare(b.group, 'vi') || a.name.localeCompare(b.name, 'vi'));
@@ -63,8 +65,9 @@ export function InventoryPage({ scope }: { scope: Scope }) {
   return (
     <>
       <PageHeader title="Lịch giá & tồn" description="Chọn một hoặc nhiều ngày để đóng bán, khoá bớt tồn hoặc đặt giá riêng. Tồn hiển thị đã trừ các đơn đang giữ chỗ." />
-      <div className="mb-4 max-w-[560px]">
-        <Field label="Phòng / gói / xe">
+      <div className="office-panel mb-5 flex items-center gap-4 p-3 pr-5 sm:max-w-[640px] sm:gap-5">
+        <Thumb src={target.image} className="h-[84px] w-[84px] sm:w-[126px]" />
+        <Field label="Phòng / gói / xe" className="min-w-0 flex-1">
           {(p) => (
             <Select {...p} value={target.key} onChange={(e) => setKey(e.target.value)}>
               {groups.map((g) => (
@@ -158,33 +161,41 @@ function Calendar({ target }: { target: Target }) {
   const unitWord = target.kind === 'unit' ? 'phòng' : target.kind === 'vehicle' ? 'xe' : 'chỗ';
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <Panel padded={false}>
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <Button variant="ghost" size="sm" disabled={month <= `${today.slice(0, 7)}-01`} onClick={() => setMonth(addMonths(month, -1))} aria-label="Tháng trước">
-            <ChevronLeft className="size-4" />
-          </Button>
-          <p className="font-semibold text-navy">Tháng {Number(month.slice(5, 7))}/{month.slice(0, 4)}</p>
-          <Button variant="ghost" size="sm" disabled={month >= addMonths(`${today.slice(0, 7)}-01`, 17)} onClick={() => setMonth(next)} aria-label="Tháng sau">
-            <ChevronRight className="size-4" />
-          </Button>
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <Panel>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="office-title !text-[27px]">
+              Tháng {Number(month.slice(5, 7))}/{month.slice(0, 4)}
+            </h2>
+            <p className="mt-0.5 truncate text-[14.5px] text-muted">{target.group === target.name ? target.name : `${target.group} · ${target.name}`}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" className="size-11" disabled={month <= `${today.slice(0, 7)}-01`} onClick={() => setMonth(addMonths(month, -1))} aria-label="Tháng trước">
+              <ChevronLeft />
+            </Button>
+            <Button variant="outline" size="icon" className="size-11" disabled={month >= addMonths(`${today.slice(0, 7)}-01`, 17)} onClick={() => setMonth(next)} aria-label="Tháng sau">
+              <ChevronRight />
+            </Button>
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <div className="grid min-w-[640px] grid-cols-7 gap-px bg-line">
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <div className="office-cal">
             {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => (
-              <div key={w} className="bg-admin py-2 text-center text-[12.5px] font-semibold text-muted">
+              <div key={w} className="office-cal-head">
                 {w}
               </div>
             ))}
             {Array.from({ length: lead }, (_, i) => (
-              <div key={`e${i}`} className="bg-white" />
+              <div key={`e${i}`} />
             ))}
             {!days
-              ? Array.from({ length: 30 }, (_, i) => <div key={i} className="skeleton h-[92px]" />)
+              ? Array.from({ length: 30 }, (_, i) => <div key={i} className="skeleton h-[100px] rounded-[14px]" />)
               : days.map((c) => {
                   const past = c.date < today;
                   const sel = selected.includes(c.date);
-                  const low = !c.stopSell && c.capacity > 0 && c.available === 0;
+                  const out = !c.stopSell && c.capacity > 0 && c.available === 0;
+                  const low = !out && !c.stopSell && c.available * 4 <= c.capacity;
                   return (
                     <button
                       key={c.date}
@@ -192,50 +203,67 @@ function Calendar({ target }: { target: Target }) {
                       disabled={past}
                       onClick={() => pick(c.date)}
                       aria-pressed={sel}
-                      aria-label={`${formatDate(c.date)}: ${c.stopSell ? 'đóng bán' : `còn ${c.available}/${c.capacity} ${unitWord}`}${c.price ? `, giá ${formatVND(c.price)}` : ''}`}
-                      className={cn(
-                        'relative flex min-h-[92px] flex-col items-start gap-0.5 bg-white p-2 text-left transition-colors',
-                        past ? 'cursor-not-allowed bg-admin/60 text-subtle' : 'hover:bg-mist',
-                        c.stopSell && !past && 'bg-danger-50',
-                        sel && 'bg-teal/10 ring-2 ring-inset ring-teal',
-                      )}
+                      aria-label={`${formatDate(c.date)}: ${c.stopSell ? 'đóng bán' : `còn ${c.available}/${c.capacity} ${unitWord}`}${c.price ? `, giá ${formatVND(c.price)}` : ''}${c.hasOverride ? ', có điều chỉnh' : ''}`}
+                      className="office-cell"
+                      data-state={past ? 'past' : c.stopSell ? 'closed' : out ? 'out' : low ? 'low' : 'open'}
                     >
-                      <span className="flex w-full items-center justify-between text-[13px] font-semibold text-navy">
+                      <span className="flex w-full items-center justify-between text-[17px] font-extrabold leading-tight tabular">
                         {Number(c.date.slice(8))}
-                        {c.hasOverride && <span className="size-1.5 rounded-full bg-gold" aria-hidden title="Có điều chỉnh" />}
+                        {c.hasOverride && <PencilLine className="size-4" aria-hidden />}
                       </span>
-                      {c.stopSell ? (
-                        <span className="text-[12px] font-semibold text-danger">Đóng bán</span>
-                      ) : (
-                        <span className={cn('text-[12px]', low ? 'font-semibold text-promo' : 'text-muted')}>
-                          {low ? 'Hết chỗ' : `Còn ${c.available}/${c.capacity}`}
+                      <span className="mt-1 text-[13.5px] leading-snug">
+                        {c.stopSell || out ? (
+                          <>
+                            {c.stopSell ? 'Đóng' : 'Hết'}
+                            <span className="max-sm:hidden">{c.stopSell ? ' bán' : ' chỗ'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="max-sm:hidden">Còn </span>
+                            {c.available}
+                            <span className="max-sm:hidden">/{c.capacity}</span>
+                          </>
+                        )}
+                      </span>
+                      {c.price !== null && !past && <span className={cn('mt-auto text-[13px] tabular sm:text-[14.5px]', c.priceLabel === 'Giá điều chỉnh' ? 'font-extrabold' : 'font-semibold')}>{formatCompactVND(c.price)}</span>}
+                      {!past && !c.stopSell && c.capacity > 0 && (
+                        <span className="office-cell-bar" aria-hidden>
+                          <span style={{ width: `${Math.min(100, (c.booked / c.capacity) * 100)}%` }} />
                         </span>
                       )}
-                      {c.price !== null && <span className={cn('mt-auto text-[12.5px] tabular', c.priceLabel === 'Giá điều chỉnh' ? 'font-semibold text-gold-700' : 'text-ink')}>{formatCompactVND(c.price)}</span>}
                     </button>
                   );
                 })}
-            {days &&
-              Array.from({ length: (7 - ((lead + days.length) % 7)) % 7 }, (_, i) => (
-                <div key={`t${i}`} className="bg-white" />
-              ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-[12.5px] text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-gold" /> Có điều chỉnh
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-sm bg-danger-50 ring-1 ring-danger/30" /> Đóng bán
-          </span>
-          <span>Giá màu vàng = giá riêng theo ngày</span>
-          {target.kind === 'unit' && <span>Giá hiển thị theo ngày thường / cuối tuần / cao điểm / lễ</span>}
-        </div>
+        <p className="mt-3 text-[14px] text-muted sm:hidden">Số ở giữa mỗi ô là số {unitWord} còn lại.</p>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-muted">
+          <li className="inline-flex items-center gap-2">
+            <span className="h-1 w-6 overflow-hidden rounded-full bg-navy/10">
+              <span className="block h-full w-3 bg-teal" />
+            </span>
+            Phần đã đặt
+          </li>
+          {[
+            ['low', 'Sắp hết'],
+            ['out', 'Hết chỗ'],
+            ['closed', 'Đóng bán'],
+          ].map(([state, label]) => (
+            <li key={state} className="inline-flex items-center gap-2">
+              <span className="office-cell !min-h-0 !rounded-[6px] !p-0 size-5" data-state={state} />
+              {label}
+            </li>
+          ))}
+          <li className="inline-flex items-center gap-2">
+            <PencilLine className="size-4 text-navy" aria-hidden /> Có điều chỉnh
+          </li>
+        </ul>
+        {target.kind === 'unit' && <p className="mt-2 text-[14px] text-muted">Giá hiển thị theo ngày thường, cuối tuần, cao điểm hoặc lễ. Giá in đậm hơn là giá riêng của ngày đó.</p>}
       </Panel>
 
-      <Panel title={selected.length ? (selected.length === 1 ? formatDate(selected[0]) : `${formatDate(selected[0])} → ${formatDate(selected[selected.length - 1])}`) : 'Chọn ngày'}>
+      <Panel className="xl:sticky xl:top-[84px]" title={selected.length ? (selected.length === 1 ? formatDate(selected[0]) : `${formatDate(selected[0])} → ${formatDate(selected[selected.length - 1])}`) : 'Chọn ngày'}>
         {!selected.length ? (
-          <p className="text-[14px] text-muted">Bấm một ngày để chọn; bấm ngày thứ hai để chọn cả khoảng.</p>
+          <p className="text-[15px] text-muted">Bấm một ngày để chọn; bấm ngày thứ hai để chọn cả khoảng.</p>
         ) : (
           <EditForm
             key={selected.join()}
@@ -293,7 +321,7 @@ function EditForm({ target, dates, slot, onSlot, sample, pending, onApply, onCle
   return (
     <div className="space-y-4">
       {sample && (
-        <p className="rounded-[10px] bg-admin px-3 py-2 text-[13.5px]">
+        <p className="rounded-[12px] bg-mist px-4 py-3 text-[14.5px]">
           Ngày đầu: còn {sample.available}/{sample.capacity}, đã giữ {sample.booked}
           {sample.price !== null ? ` · ${formatVND(sample.price)}${sample.priceLabel ? ` (${sample.priceLabel.toLowerCase()})` : ''}` : ''}
         </p>
@@ -333,7 +361,7 @@ function EditForm({ target, dates, slot, onSlot, sample, pending, onApply, onCle
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button loading={pending} onClick={submit}>
+        <Button variant="cta" loading={pending} onClick={submit}>
           Áp dụng {dates.length} ngày
         </Button>
         <Button variant="outline" loading={pending} onClick={onClear}>
