@@ -21,6 +21,7 @@ import {
 } from 'three';
 import type { CruiseRoute } from '@/types/models';
 import bay from './bay.json';
+import xl from './xl.json';
 
 /**
  * 3D của cả website: một renderer duy nhất cho mọi cảnh (cửa hang, bản đồ vịnh, hoàng hôn, ảnh có chiều sâu).
@@ -29,6 +30,8 @@ import bay from './bay.json';
  */
 
 const ASSET = `${import.meta.env.BASE_URL}images/`;
+/** Ảnh có bản rộng tới 2560px trong images/xl (tạo từ bản gốc, cùng khung với bản 1600 để khớp bản đồ độ sâu) */
+const HAS_XL = new Set<string>(xl);
 /** tan(nửa góc nhìn dọc) của ảnh gốc */
 const T = 0.325;
 
@@ -82,7 +85,12 @@ export class Stage {
   private raf = 0;
   private dirty = true;
   private motion: boolean;
+  /** Mật độ điểm ảnh tối đa, lúc đang cuộn và lúc trang đứng yên */
+  private readonly full: number;
   private dpr: number;
+  private rest: number;
+  private scrolled = -1e4;
+  private raises = 0;
   private buf = { w: 0, h: 0 };
   private prev = 0;
   private frames = 0;
@@ -90,13 +98,17 @@ export class Stage {
   /** Vị trí chuột đã làm mượt (px, py) và đích (tx, ty), trong khoảng -1..1 */
   private mouse = { px: 0, py: 0, tx: 0, ty: 0 };
   private readonly small = Math.min(innerWidth, innerHeight) < 600;
+  /** Khung hình rộng hơn 1600 điểm ảnh thật: nạp bộ ảnh nét cao, các máy khác giữ bộ nhẹ */
+  private readonly fine: boolean;
   private off = new AbortController();
 
   constructor(motion: boolean, onLost: () => void) {
     this.motion = motion;
-    this.dpr = Math.min(devicePixelRatio || 1, this.small ? 1.6 : 1.75);
+    this.full = Math.min(devicePixelRatio || 1, this.small ? 1.6 : 1.75);
+    this.dpr = this.rest = this.full;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0, 0);
+    this.fine = !this.small && innerWidth * this.dpr > 1600 && this.renderer.capabilities.maxTextureSize >= 4096;
     this.io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -118,7 +130,14 @@ export class Stage {
       opt,
     );
     const mark = () => (this.dirty = true);
-    addEventListener('scroll', mark, opt);
+    addEventListener(
+      'scroll',
+      () => {
+        this.scrolled = performance.now();
+        this.dirty = true;
+      },
+      opt,
+    );
     addEventListener('resize', mark, opt);
     this.renderer.domElement.addEventListener(
       'webglcontextlost',
@@ -158,11 +177,12 @@ export class Stage {
     m.py = lerp(m.py, this.motion ? m.ty : 0, 0.055);
     this.adapt(ms);
 
+    const dpr = this.motion && ms - this.scrolled < 350 ? this.dpr : this.rest;
     let mw = 0;
     let mh = 0;
     for (const v of live) {
-      v.w = Math.round(v.el.clientWidth * this.dpr);
-      v.h = Math.round(v.el.clientHeight * this.dpr);
+      v.w = Math.round(v.el.clientWidth * dpr);
+      v.h = Math.round(v.el.clientHeight * dpr);
       mw = Math.max(mw, v.w);
       mh = Math.max(mh, v.h);
     }
@@ -194,7 +214,7 @@ export class Stage {
     }
   };
 
-  /** Máy yếu: hạ dần độ phân giải vẽ khi quá nửa số khung hình bị chậm. */
+  /** Máy yếu: hạ dần độ phân giải khi quá nửa số khung hình bị chậm, đứng yên thì không thấp hơn màn hình thường; hết chậm thì nâng lại. */
   private adapt(ms: number) {
     const dt = ms - this.prev;
     this.prev = ms;
@@ -202,7 +222,14 @@ export class Stage {
     this.frames++;
     if (dt > 30) this.slow++;
     if (this.frames < 90) return;
-    if (this.slow > 45 && this.dpr > 0.8) this.dpr = Math.max(0.8, this.dpr * 0.78);
+    if (this.slow > 45) {
+      this.dpr = Math.max(Math.min(0.8, this.full), this.dpr * 0.78);
+      this.rest = Math.max(Math.min(1, this.full), this.rest * 0.78);
+    } else if (this.slow < 6 && this.dpr < this.full && this.raises < 4) {
+      this.raises++;
+      this.dpr = Math.min(this.full, this.dpr / 0.78);
+      this.rest = Math.min(this.full, this.rest / 0.78);
+    }
     this.frames = this.slow = 0;
   }
 
@@ -255,12 +282,14 @@ export class Stage {
           gl_Position=projectionMatrix*modelViewMatrix*vec4(vec3(p.x*${(aspect * T).toFixed(5)},p.y*${T},-1.)*dist,1.); }`,
       fragmentShader: `uniform sampler2D map,dm; uniform float t,mist; varying vec2 u; varying float vd; ${NOISE}
         void main(){ vec2 c=clamp(u,.001,.999); float w=texture2D(dm,c).g, z=1./(vd+.12);
-          vec2 q=vec2(c.x*26.*z*.35,z*9.); float a=vn(q*1.7+vec2(t*.35,t*.9))-.5, b=vn(q*3.1-vec2(t*.5,t*.6))-.5;
-          vec3 col=texture2D(map,clamp(c+w*vec2(a*.0055+b*.003,b*.004)*(.35+vd),.001,.999)).rgb;
-          float gl=smoothstep(.72,.98,vn(q*vec2(5.,2.6)+vec2(t*.8,-t*1.1)))*smoothstep(.45,.75,vn(q*.6+t*.12));
+          vec2 o=vec2(0.); float gl=0.;
+          if(w>.004){ vec2 q=vec2(c.x*26.*z*.35,z*9.); float a=vn(q*1.7+vec2(t*.35,t*.9))-.5, b=vn(q*3.1-vec2(t*.5,t*.6))-.5;
+            o=w*vec2(a*.0055+b*.003,b*.004)*(.35+vd);
+            gl=smoothstep(.72,.98,vn(q*vec2(5.,2.6)+vec2(t*.8,-t*1.1)))*smoothstep(.45,.75,vn(q*.6+t*.12)); }
+          vec3 col=texture2D(map,clamp(c+o,.001,.999),-.6).rgb;
           col+=w*gl*vec3(.085,.09,.08);
           float band=smoothstep(.30,.42,c.y)*(1.-smoothstep(.46,.74,c.y))*(1.-smoothstep(.16,.5,vd));
-          float f=smoothstep(.42,.85,fbm(vec2(c.x*3.2-t*.022,c.y*7.+t*.008)))*band*mist;
+          float f=band*mist; if(f>.004) f*=smoothstep(.42,.85,fbm(vec2(c.x*3.2-t*.022,c.y*7.+t*.008)));
           gl_FragColor=vec4(mix(col,vec3(.93,.965,.955),f),1.); }`,
     });
     const mesh = new Mesh(geo, mat);
@@ -273,7 +302,8 @@ export class Stage {
     const A = 1600 / 1067;
     const NEAR = 2.5;
     const FAR = 9.5;
-    const [bg, dm, boat, cave] = await Promise.all(['hero-bg', 'hero-depth', 'hero-boat', 'hero-cave'].map((n) => this.tex(`home3d/${n}`)));
+    const xl = this.fine ? '-xl' : '';
+    const [bg, dm, boat, cave] = await Promise.all([`hero-bg${xl}`, 'hero-depth', `hero-boat${xl}`, `hero-cave${xl}`].map((n) => this.tex(`home3d/${n}`, n === 'hero-depth' ? 1 : 4)));
     const scene = new Scene();
     const cam = new PerspectiveCamera(36, 1, 0.02, 40);
     const back = this.photoMesh(bg, dm, A, NEAR, FAR, 0.75);
@@ -322,6 +352,7 @@ export class Stage {
       cam.rotation.set(m.py * 0.012, -m.px * 0.02, 0);
       lens(cam, tv, asp, tall ? 0 : lerp(Math.min(0.34, 0.2 * asp), 0, out), lerp(rise, end, out));
       back.material.uniforms.t.value = ship.material.uniforms.t.value = t;
+      back.material.uniforms.mist.value = lerp(0.75, 0.15, go); // ra gần vách đá thì sương tan, vách và buồm hiện rõ
       dom.wrap.style.setProperty('--p', p.toFixed(4));
     };
     return this.add(el, { scene, cam, frame }, onLive);
@@ -538,7 +569,7 @@ export class Stage {
   async sunset(el: HTMLCanvasElement, onLive: () => void): Promise<Mounted> {
     const A = 4 / 3;
     const FAR = 9;
-    const [map, dm] = await Promise.all([this.tex('cruise-sunset-1600'), this.tex('home3d/sunset-depth')]);
+    const [map, dm] = await Promise.all([this.tex(this.fine ? 'home3d/sunset-xl' : 'cruise-sunset-1600', 4), this.tex('home3d/sunset-depth')]);
     const scene = new Scene();
     const cam = new PerspectiveCamera(36, 1, 0.02, 40);
     const mesh = this.photoMesh(map, dm, A, 2.3, FAR, 0);
@@ -561,7 +592,10 @@ export class Stage {
   async relief(el: HTMLCanvasElement, photo: { id: string; aspect: number; focus: [number, number] }, onLive: () => void): Promise<Mounted> {
     const A = photo.aspect;
     const FAR = 9;
-    const [map, dm] = await Promise.all([this.tex(`${photo.id}-${this.small ? 960 : 1600}`), this.tex(`depth/${photo.id}`)]);
+    // Chiều rộng ảnh cần có để phủ kín khung mà không phải phóng to
+    const need = Math.max(el.clientWidth, el.clientHeight * A) * this.full;
+    const file = this.small ? `${photo.id}-960` : need > 1600 && HAS_XL.has(photo.id) ? `xl/${photo.id}` : `${photo.id}-1600`;
+    const [map, dm] = await Promise.all([this.tex(file, 4), this.tex(`depth/${photo.id}`)]);
     const scene = new Scene();
     const cam = new PerspectiveCamera(36, 1, 0.02, 40);
     const mesh = this.photoMesh(map, dm, A, 2.4, FAR, 0);
@@ -595,8 +629,10 @@ function lens(cam: PerspectiveCamera, tanV: number, aspect: number, sx = 0, sy =
 
 /** Mảng ảnh có alpha, đặt đúng tia nhìn của ảnh gốc. */
 function plate(map: Texture, [x0, y0, x1, y1]: number[], distL: number, distR: number, aspect: number, sway: boolean) {
+  map.premultiplyAlpha = true; // mép buồm và mép hang không bị viền tối khi thu nhỏ ảnh
   const mat = new ShaderMaterial({
     transparent: true,
+    premultipliedAlpha: true,
     depthWrite: false,
     uniforms: { map: { value: map }, t: { value: 0 } },
     vertexShader: `uniform float t; varying vec2 u; void main(){ u=uv;
