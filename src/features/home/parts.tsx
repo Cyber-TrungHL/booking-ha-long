@@ -55,7 +55,8 @@ export function Segment<T extends string>({ items, value, onChange, label, dark 
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(it.value)}
             className={cn(
-              'min-h-11 whitespace-nowrap rounded-[10px] px-3 text-[15px] font-bold transition-colors sm:px-5',
+              'min-h-11 whitespace-nowrap rounded-[10px] text-[15px] font-bold transition-colors',
+              items.length > 2 ? 'px-2' : 'px-3 sm:px-5',
               dark ? (active ? 'bg-white text-navy' : 'text-white/90 hover:bg-white/10') : active ? 'bg-teal text-white' : 'text-teal hover:bg-teal/10',
             )}
           >

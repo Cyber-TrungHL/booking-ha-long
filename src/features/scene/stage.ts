@@ -451,6 +451,8 @@ export class Stage {
       v3.copy(p).project(cam);
       return { x: (v3.x * 0.5 + 0.5) * cw, y: (-v3.y * 0.5 + 0.5) * ch, ahead: v3.z < 1 };
     };
+    /** Mép phải của bảng chọn: rộng 392px, canh theo khung nội dung 1376px như .home-map-panel và .list-map-panel */
+    const panelEdge = (cw: number) => Math.max(24, (cw - 1376) / 2) + 392;
     /** Lùi máy đến khi cả tuyến lọt vào vùng trống bên cạnh bảng chọn. */
     /** Màn hẹp không đủ chỗ cho Bái Tử Long: lùi xa tới đó sẽ lộ mép bản đồ */
     const WHOLE = innerWidth < 700 ? (['tc', 'tt', 'lh'] as const) : (['tc', 'tt', 'lh', 'btl'] as const);
@@ -458,7 +460,7 @@ export class Stage {
     const fit = (asp: number, cw: number, ch: number, wide: boolean) => {
       if (!route && opts.at) return;
       const pts = route ? lines[route].pts : whole;
-      const box = wide ? [500, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.38), ch - 100];
+      const box = wide ? [panelEdge(cw) + 84, cw - 150, 175, ch - 90] : cw > 900 ? [120, cw - 160, 130, ch - 90] : [78, cw - 78, Math.min(150, ch * 0.38), ch - 100];
       for (let i = 0; i < 40; i++) {
         place(goal, asp, wide);
         const at = pts.map((p) => screen(p, cw, ch));
@@ -546,7 +548,7 @@ export class Stage {
       for (const { node, at, own, pos } of pins) {
         const { x, y, ahead } = screen(pos, cw, ch);
         const mine = own || (!route ? !!opts.at || (WHOLE as readonly string[]).includes(at) : roomy ? route === 'ha-long' || at !== 'ss' : STOPS[route].includes(at));
-        const on = ahead && mine && x > (wide ? 430 : 30) && x < cw - 30 && y > 90 && y < ch - 30;
+        const on = ahead && mine && x > (wide ? panelEdge(cw) + 58 : 30) && x < cw - 30 && y > 90 && y < ch - 30;
         node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - var(--stem)))`;
         node.dataset.off = String(!on);
         node.tabIndex = on ? 0 : -1;
