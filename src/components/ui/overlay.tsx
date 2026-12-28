@@ -31,12 +31,12 @@ export function Modal({
         <D.Overlay className="fixed inset-0 z-[80] bg-navy/45 backdrop-blur-[2px] animate-fade-in" />
         <D.Content
           className={cn(
-            'fixed inset-x-0 bottom-0 z-[81] flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[20px] bg-white shadow-float animate-sheet-up focus:outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-32px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-modal sm:animate-pop',
+            'modal fixed inset-x-0 bottom-0 z-[81] flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[20px] bg-white shadow-float animate-sheet-up focus:outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-32px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-modal sm:animate-pop',
             w,
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+          <div className={cn('flex items-start justify-between gap-4 px-5 py-4 sm:px-6', children && 'border-b border-line')}>
             <div className="min-w-0">
               <D.Title className="text-[18px] font-semibold text-navy">{title}</D.Title>
               {description ? <D.Description className="mt-0.5 text-[14px] text-muted">{description}</D.Description> : <D.Description className="sr-only">{typeof title === 'string' ? title : ''}</D.Description>}
@@ -45,7 +45,7 @@ export function Modal({
               <X className="size-5" />
             </D.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+          {children && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>}
           {footer && <div className="safe-bottom border-t border-line bg-white px-5 py-3.5 [--safe-pad:14px] sm:px-6">{footer}</div>}
         </D.Content>
       </D.Portal>

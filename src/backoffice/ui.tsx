@@ -465,8 +465,8 @@ export function NoAccess() {
   return (
     <div className="grid min-h-[50vh] place-items-center text-center">
       <div>
-        <p className="office-h2">Bạn không có quyền truy cập mục này</p>
-        <p className="mt-1 text-[14.5px] text-muted">Liên hệ quản trị viên nếu bạn cần được cấp quyền.</p>
+        <h1 className="office-title">Bạn không có quyền truy cập mục này</h1>
+        <p className="mt-2 text-[15px] text-muted">Liên hệ quản trị viên nếu bạn cần được cấp quyền.</p>
       </div>
     </div>
   );

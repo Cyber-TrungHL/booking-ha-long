@@ -106,7 +106,7 @@ export function BookingsListPage({ scope }: { scope: Scope }) {
         cell: ({ row: { original: r } }) => (
           <div className="flex items-center gap-4">
             <Thumb src={r.b.serviceSnapshot.image} />
-            <div className="min-w-0 max-w-[250px]">
+            <div className="office-name min-w-0">
               <p className="line-clamp-2 text-[15px] font-bold leading-snug text-navy">{r.b.serviceSnapshot.name}</p>
               <p className="mt-0.5 truncate text-[14px] text-muted">
                 {SERVICE_KIND_LABEL[r.b.kind]}

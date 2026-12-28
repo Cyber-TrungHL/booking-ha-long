@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ImagePlus, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Images, Search, Star, Trash2 } from 'lucide-react';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/overlay';
@@ -8,6 +8,7 @@ import { PHOTOS, type Photo } from '@/data/photos';
 import type { ImageRef } from '@/types/models';
 import { cn, matchText } from '@/utils/format';
 import { Toggle } from './ui';
+import '@/styles/office-product.css';
 
 /* ============================== BẢN NHÁP ============================== */
 type Obj = Record<string, unknown>;
@@ -52,15 +53,18 @@ interface Base {
 export function TextF({ f, path, label, hint, required, error, className, placeholder, type = 'text' }: Base & { placeholder?: string; type?: string }) {
   return (
     <Field label={label} hint={hint} required={required} error={error} className={className}>
-      {(p) => <Input {...p} type={type} placeholder={placeholder} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)} />}
+      {(p) => <Input {...p} data-path={path} type={type} placeholder={placeholder} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)} />}
     </Field>
   );
 }
 
+/** Ô nhiều dòng cao theo nội dung, tối thiểu `rows` dòng */
+export const growFrom = (rows: number) => ({ minHeight: rows * 25 + 26 });
+
 export function AreaF({ f, path, label, hint, required, error, className, rows = 4, placeholder }: Base & { rows?: number; placeholder?: string }) {
   return (
     <Field label={label} hint={hint} required={required} error={error} className={className}>
-      {(p) => <Textarea {...p} rows={rows} placeholder={placeholder} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)} />}
+      {(p) => <Textarea {...p} data-path={path} className="office-grow" style={growFrom(rows)} rows={rows} placeholder={placeholder} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)} />}
     </Field>
   );
 }
@@ -73,6 +77,7 @@ export function NumF({ f, path, label, hint, required, error, className, min = 0
         <div className="relative">
           <Input
             {...p}
+            data-path={path}
             type="number"
             inputMode="decimal"
             min={min}
@@ -118,7 +123,7 @@ export function SelectF<V extends string>({ f, path, label, hint, required, erro
   return (
     <Field label={label} hint={hint} required={required} error={error} className={className}>
       {(p) => (
-        <Select {...p} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)}>
+        <Select {...p} data-path={path} value={String(f.get(path) ?? '')} onChange={(e) => f.set(path, e.target.value)}>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -139,6 +144,9 @@ export function LinesF({ f, path, label, hint, required, error, className, rows 
       {(p) => (
         <Textarea
           {...p}
+          data-path={path}
+          className="office-grow"
+          style={growFrom(rows)}
           rows={rows}
           placeholder={placeholder}
           value={text}
@@ -167,7 +175,7 @@ export function ChipsF<V extends string | number>({ f, path, label, options, hin
   const sel = (f.get(path) as V[] | undefined) ?? [];
   return (
     <fieldset>
-      <legend className="mb-2 text-[14.5px] font-medium text-ink">{label}</legend>
+      <legend className="mb-2.5 text-[13.5px] font-medium text-navy">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = sel.includes(o.value);
@@ -177,8 +185,9 @@ export function ChipsF<V extends string | number>({ f, path, label, options, hin
               type="button"
               aria-pressed={on}
               onClick={() => f.set(path, on ? sel.filter((x) => x !== o.value) : [...sel, o.value])}
-              className={cn('min-h-[36px] rounded-full border px-3.5 text-[14px] transition-colors', on ? 'border-teal bg-teal text-white' : 'border-line bg-white text-ink hover:border-teal')}
+              className="office-chip"
             >
+              {on && <Check className="size-4 shrink-0" aria-hidden />}
               {o.label}
             </button>
           );
@@ -192,8 +201,11 @@ export function ChipsF<V extends string | number>({ f, path, label, options, hin
 /* ============================== ẢNH ============================== */
 const PHOTO_LIST: Photo[] = Object.values(PHOTOS);
 
+const ICON_BTN = 'grid size-11 shrink-0 place-items-center rounded-full text-navy hover:bg-mist disabled:pointer-events-none disabled:opacity-30';
+const altShort = (im: ImageRef) => im.alt.trim().length < 3;
+
 /** Chọn ảnh từ thư viện ảnh đã kiểm tra bản quyền (Wikimedia Commons). Ảnh đầu tiên là ảnh bìa. */
-export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: { value: ImageRef[]; onChange: (v: ImageRef[]) => void; label?: ReactNode; max?: number; single?: boolean }) {
+export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single, error }: { value: ImageRef[]; onChange: (v: ImageRef[]) => void; label?: ReactNode; max?: number; single?: boolean; error?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const list = useMemo(() => PHOTO_LIST.filter((p) => !q || matchText(`${p.alt} ${p.place} ${p.id}`, q)), [q]);
@@ -202,55 +214,125 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
     [next[i], next[i + d]] = [next[i + d], next[i]];
     onChange(next);
   };
+  const toCover = (i: number) => onChange([value[i], ...value.filter((_, j) => j !== i)]);
+  const remove = (i: number) => onChange(value.filter((_, j) => j !== i));
+  const setAlt = (i: number, alt: string) => onChange(value.map((x, j) => (j === i ? { ...x, alt } : x)));
+  const [cover, ...rest] = value;
+  const full = value.length >= max;
   return (
-    <div>
-      <p className="mb-2 text-[14.5px] font-medium text-ink">{label}</p>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {value.map((im, i) => (
-          <li key={im.src + i} className="overflow-hidden rounded-[12px] border border-line bg-white">
-            <div className="relative aspect-[4/3] bg-mist">
-              <Img src={im.src} alt={im.alt} sizes="200px" className="absolute inset-0 size-full" />
-              {i === 0 && !single && <span className="absolute left-2 top-2 rounded-full bg-navy/85 px-2 py-0.5 text-[13.5px] font-semibold text-white">Ảnh bìa</span>}
+    <div className="office-img">
+      {(label || error) && (
+        <p className="mb-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13.5px] font-medium text-navy">
+          {label}
+          {error && (
+            <span className="text-[14px] text-danger" role="alert">
+              {error}
+            </span>
+          )}
+        </p>
+      )}
+      {cover ? (
+        <div className="office-img-cover">
+          <div className="office-img-photo">
+            <Img src={cover.src} alt={cover.alt} sizes="(min-width: 1024px) 460px, 100vw" />
+          </div>
+          <div className="min-w-0">
+            {!single && (
+              <>
+                <p className="text-[15.5px] font-bold text-navy">Ảnh bìa</p>
+                <p className="mb-3 mt-0.5 text-[14px] text-muted">Khách thấy ảnh này đầu tiên.</p>
+              </>
+            )}
+            <label className="block">
+              <span className="mb-1.5 block text-[13.5px] font-medium text-navy">Mô tả ảnh</span>
+              <Textarea aria-label="Mô tả ảnh 1" aria-invalid={altShort(cover) || undefined} rows={2} className="office-grow" style={growFrom(2)} value={cover.alt} onChange={(e) => setAlt(0, e.target.value)} />
+            </label>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {single && (
+                <Button variant="outline" className="px-4" onClick={() => setOpen(true)}>
+                  <Images /> Đổi ảnh
+                </Button>
+              )}
+              {!single && rest.length > 0 && (
+                <Button variant="outline" className="px-4" onClick={() => move(0, 1)}>
+                  <ArrowRight /> Chuyển ra sau
+                </Button>
+              )}
+              <Button variant="ghost" className="px-4 text-danger hover:bg-danger-50" onClick={() => remove(0)}>
+                <Trash2 /> Bỏ ảnh
+              </Button>
             </div>
-            <div className="p-2">
-              <Input aria-label={`Mô tả ảnh ${i + 1}`} className="h-9 text-[14px]" value={im.alt} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} />
-              <div className="mt-1.5 flex items-center justify-between">
-                <div className="flex">
-                  {!single && (
-                    <>
-                      <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-admin disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Chuyển lên trước">
-                        <ArrowLeft className="size-4" />
-                      </button>
-                      <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-admin disabled:opacity-30" disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label="Chuyển ra sau">
-                        <ArrowRight className="size-4" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                <button type="button" className="grid size-9 place-items-center rounded-full text-danger hover:bg-danger-50" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Bỏ ảnh">
-                  <X className="size-4" />
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-        {(single ? value.length === 0 : value.length < max) && (
-          <li>
-            <button type="button" onClick={() => setOpen(true)} className="grid aspect-[4/3] w-full place-items-center rounded-[12px] border border-dashed border-line-strong bg-white text-[14px] text-muted hover:border-teal hover:text-teal">
-              <span className="flex flex-col items-center gap-1.5">
-                <ImagePlus className="size-6" aria-hidden />
-                {single ? 'Chọn ảnh' : 'Thêm ảnh'}
-              </span>
-            </button>
-          </li>
-        )}
-      </ul>
-      <Modal open={open} onOpenChange={setOpen} size="xl" title="Thư viện ảnh" description="Ảnh thật về Hạ Long – Quảng Ninh, đã kiểm tra giấy phép sử dụng. Mỗi ảnh ghi rõ địa điểm chụp.">
-        <div className="relative mb-4">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input aria-label="Tìm ảnh" className="pl-10" placeholder="Tìm theo địa điểm hoặc nội dung: Bãi Cháy, cabin, kayak…" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
         </div>
-        <ul className="grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="office-img-add" data-empty="true" data-single={single}>
+          <ImagePlus className="size-7" aria-hidden />
+          <span className="text-[15.5px] font-bold">Chọn ảnh{single ? '' : ' bìa'}</span>
+        </button>
+      )}
+      {!single && cover && (
+        <ul className="office-img-grid">
+          {rest.map((im, k) => {
+            const i = k + 1;
+            return (
+              <li key={im.src} className="office-img-item">
+                <div className="office-img-photo">
+                  <Img src={im.src} alt={im.alt} sizes="260px" />
+                </div>
+                <div className="min-w-0">
+                  <Input aria-label={`Mô tả ảnh ${i + 1}`} placeholder="Mô tả ảnh" aria-invalid={altShort(im) || undefined} title={im.alt} className="h-11 text-[14.5px]" value={im.alt} onChange={(e) => setAlt(i, e.target.value)} />
+                  <div className="mt-1 flex items-center">
+                    <button type="button" className={ICON_BTN} onClick={() => move(i, -1)} aria-label={`Chuyển ảnh ${i + 1} lên trước`} title="Chuyển lên trước">
+                      <ArrowLeft className="size-[18px]" />
+                    </button>
+                    <button type="button" className={ICON_BTN} disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label={`Chuyển ảnh ${i + 1} ra sau`} title="Chuyển ra sau">
+                      <ArrowRight className="size-[18px]" />
+                    </button>
+                    <button type="button" className="office-img-lead" onClick={() => toCover(i)} aria-label={`Đặt ảnh ${i + 1} làm ảnh bìa`} title="Đặt làm ảnh bìa">
+                      <Star className="size-[18px]" />
+                      <span>Làm bìa</span>
+                    </button>
+                    <button type="button" className={cn(ICON_BTN, 'ml-auto text-danger hover:bg-danger-50')} onClick={() => remove(i)} aria-label={`Bỏ ảnh ${i + 1}`} title="Bỏ ảnh">
+                      <Trash2 className="size-[18px]" />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+          {!full && (
+            <li>
+              <button type="button" onClick={() => setOpen(true)} className="office-img-add">
+                <ImagePlus className="size-6" aria-hidden />
+                <span className="text-[14.5px] font-bold">Thêm ảnh</span>
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        size="xl"
+        title="Thư viện ảnh"
+        description="Ảnh thật về Hạ Long – Quảng Ninh, đã kiểm tra giấy phép sử dụng. Mỗi ảnh ghi rõ địa điểm chụp."
+        footer={
+          !single && (
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[14.5px] text-muted" role="status">
+                Đã chọn {value.length}/{max} ảnh
+              </p>
+              <Button onClick={() => setOpen(false)}>Xong</Button>
+            </div>
+          )
+        }
+      >
+        <div className="sticky -top-5 z-10 -mx-1 -mt-5 mb-1 bg-white px-1 pb-3 pt-5">
+          <Search className="pointer-events-none absolute left-5 top-[35px] size-[18px] text-muted" aria-hidden />
+          <Input aria-label="Tìm ảnh" className="pl-11" placeholder="Bãi Cháy, cabin, kayak…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        {list.length === 0 && <p className="py-12 text-center text-[15px] text-muted">Không có ảnh nào khớp “{q}”.</p>}
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
           {list.map((p) => {
             const used = value.some((v) => v.src === p.id);
             return (
@@ -263,13 +345,18 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
                     onChange(single ? [ref] : [...value, ref]);
                     if (single || value.length + 1 >= max) setOpen(false);
                   }}
-                  className="group block w-full overflow-hidden rounded-[12px] border border-line text-left disabled:opacity-40"
+                  className="office-img-pick"
                 >
-                  <div className="relative aspect-[4/3] bg-mist">
-                    <Img src={p.id} alt="" sizes="220px" className="absolute inset-0 size-full transition-transform group-hover:scale-[1.03]" />
-                  </div>
-                  <p className="truncate px-2.5 pt-2 text-[13.5px] font-semibold text-navy">{p.place}</p>
-                  <p className="line-clamp-2 px-2.5 pb-2 text-[13.5px] text-muted">{used ? 'Đã chọn' : p.alt}</p>
+                  <span className="office-img-photo">
+                    <Img src={p.id} alt="" sizes="240px" />
+                    {used && (
+                      <span className="office-img-used">
+                        <Check className="size-4" aria-hidden /> Đã chọn
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-2 block truncate text-[14.5px] font-bold text-navy">{p.place}</span>
+                  <span className="line-clamp-2 text-[13.5px] leading-snug text-muted">{p.alt}</span>
                 </button>
               </li>
             );
@@ -282,8 +369,8 @@ export function ImagesF({ value, onChange, label = 'Ảnh', max = 12, single }: 
 
 export function SectionTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="text-[16px] font-semibold text-navy">{children}</h2>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="office-h2">{children}</h2>
       {actions}
     </div>
   );

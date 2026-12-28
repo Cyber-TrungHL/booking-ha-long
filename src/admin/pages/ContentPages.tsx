@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { db } from '@/database/db';
 import { useAsyncAction, useLive } from '@/hooks/useData';
 import { useActor } from '@/stores/authStore';
 import { Tabs } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/form';
+import { Field, Select } from '@/components/ui/form';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { Icon, ICON_NAMES } from '@/components/ui/Icon';
 import { Markdown } from '@/components/content/Markdown';
@@ -15,10 +15,10 @@ import { DEFAULT_CMS, type CmsKey, type CmsValue, type HomeSectionKey } from '@/
 import { PHOTOS } from '@/data/photos';
 import { VERTICAL_LABEL } from '@/constants/labels';
 import type { ImageRef, Vertical } from '@/types/models';
-import { todayISO } from '@/utils/date';
-import { cn } from '@/utils/format';
-import { AreaF, BoolF, ImagesF, NumF, SectionTitle, SelectF, TextF, useDraft } from '@/backoffice/fields';
-import { PageHeader, Panel } from '@/backoffice/ui';
+import { formatDate, todayISO } from '@/utils/date';
+import { AreaF, BoolF, ImagesF, NumF, SelectF, TextF, useDraft } from '@/backoffice/fields';
+import { PageHeader, Thumb } from '@/backoffice/ui';
+import '@/styles/office-content.css';
 
 type F = ReturnType<typeof useDraft<Record<string, unknown>>>;
 
@@ -67,9 +67,7 @@ export function HomeCmsPage() {
           </Button>
         }
       />
-      <div className="mb-5 overflow-x-auto">
-        <Tabs ariaLabel="Mục nội dung" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={TABS.map((t) => ({ ...t }))} />
-      </div>
+      <Tabs className="oc-tabs" ariaLabel="Mục nội dung" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={TABS.map((t) => ({ ...t }))} />
       {tab === 'hero' && <CmsBlock k="hero">{(f) => <HeroForm f={f} />}</CmsBlock>}
       {tab === 'khoi' && <CmsBlock k="homeSections">{(f) => <SectionsForm f={f} />}</CmsBlock>}
       {tab === 'cam-ket' && (
@@ -128,144 +126,233 @@ function CmsForm<K extends CmsKey>({ k, title, initial, render }: { k: K; title?
     if (await attempt(() => setCms(actor, k, v), 'Đã lưu nội dung')) f.setDirty(false);
   };
   return (
-    <Panel>
-      <SectionTitle
-        actions={
-          <div className="flex items-center gap-2">
-            {f.dirty && <span className="text-[14px] text-warning">Chưa lưu</span>}
-            <Button size="sm" variant="ghost" onClick={() => {
-                f.reset({ value: structuredClone(DEFAULT_CMS[k]) });
-                f.setDirty(true);
-              }}>
-              Khôi phục mặc định
-            </Button>
-            <Button size="sm" loading={pending} disabled={!f.dirty} onClick={save}>
-              Lưu
-            </Button>
-          </div>
-        }
-      >
-        {title ?? TABS.find((t) => t.value === tabOf(k))?.label}
-      </SectionTitle>
-      {render(f)}
-    </Panel>
+    <section className="office-panel oc-block">
+      <div className="oc-block-head">
+        <h2 className="office-h2">{title ?? TABS.find((t) => t.value === tabOf(k))?.label}</h2>
+        <Button
+          variant="ghost"
+          className="px-3 text-muted"
+          onClick={() => {
+            f.reset({ value: structuredClone(DEFAULT_CMS[k]) });
+            f.setDirty(true);
+          }}
+        >
+          Khôi phục mặc định
+        </Button>
+      </div>
+      <div className="oc-block-body">{render(f)}</div>
+      <div className="oc-save" data-dirty={f.dirty}>
+        <p className="oc-save-note" role="status">
+          {f.dirty ? <strong>Có thay đổi chưa lưu</strong> : 'Chưa có thay đổi'}
+        </p>
+        <Button variant={f.dirty ? 'cta' : 'outline'} loading={pending} disabled={!f.dirty} onClick={save}>
+          Lưu
+        </Button>
+      </div>
+    </section>
   );
 }
 const tabOf = (k: CmsKey): Tab => ({ hero: 'hero', homeSections: 'khoi', signature: 'signature', pinned: 'ghim', about: 'gioi-thieu', faq: 'faq', policies: 'chinh-sach' })[k as string] as Tab;
 
 /* ---------- ảnh theo id ---------- */
-function ImageIdF({ f, path, label }: { f: F; path: string; label: string }) {
+function ImageIdF({ f, path, label, hint }: { f: F; path: string; label: string; hint?: string }) {
   const id = String(f.get(path) ?? '');
-  return <ImagesF single label={label} value={id ? [{ src: id, alt: PHOTOS[id]?.alt ?? '' }] : []} onChange={(v: ImageRef[]) => f.set(path, v[0]?.src ?? '')} />;
+  // Chỉ lưu mã ảnh, mô tả lấy theo thư viện nên không cho sửa ở đây
+  return (
+    <div className="oc-cover" data-fixed>
+      <ImagesF single label={label} value={id ? [{ src: id, alt: PHOTOS[id]?.alt ?? '' }] : []} onChange={(v: ImageRef[]) => f.set(path, v[0]?.src ?? '')} />
+      {hint && <p className="oc-note mt-2">{hint}</p>}
+    </div>
+  );
 }
 
 /* ---------- danh sách có thêm / xoá / sắp xếp ---------- */
-function ListF<T>({ f, path, blank, max = 20, render, addLabel = 'Thêm mục' }: { f: F; path: string; blank: T; max?: number; addLabel?: string; render: (base: string, i: number) => ReactNode }) {
+interface Summary {
+  title: string;
+  sub?: string;
+  image?: string;
+}
+
+/** Nút lên / xuống của một dòng; `last` = dòng cuối */
+function MoveButtons({ i, last, name, onMove }: { i: number; last: boolean; name: string; onMove: (d: -1 | 1) => void }) {
+  return (
+    <>
+      <button type="button" data-move="-1" disabled={i === 0} onClick={() => onMove(-1)} aria-label={`Đưa ${name} lên`} title="Đưa lên">
+        <ArrowUp className="size-[18px]" />
+      </button>
+      <button type="button" data-move="1" disabled={last} onClick={() => onMove(1)} aria-label={`Đưa ${name} xuống`} title="Đưa xuống">
+        <ArrowDown className="size-[18px]" />
+      </button>
+    </>
+  );
+}
+
+/** Đổi chỗ hai dòng liền nhau, giữ dòng đang mở và đưa con trỏ bàn phím theo dòng vừa chuyển. */
+function useRows<T>(f: F, path: string) {
   const items = (f.get(path) as T[]) ?? [];
+  const list = useRef<HTMLOListElement>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [moved, setMoved] = useState<number | null>(null);
   const move = (i: number, d: -1 | 1) => {
     const next = [...items];
     [next[i], next[i + d]] = [next[i + d], next[i]];
     f.set(path, next);
+    setOpen((o) => (o === i ? i + d : o === i + d ? i : o));
+    setMoved(i + d);
+    requestAnimationFrame(() => {
+      const row = list.current?.children[i + d];
+      (row?.querySelector<HTMLElement>(`[data-move="${d}"]:not(:disabled)`) ?? row?.querySelector<HTMLElement>('[data-move]:not(:disabled)'))?.focus();
+    });
   };
+  const add = (item: T) => {
+    f.set(path, [...items, structuredClone(item)]);
+    setOpen(items.length);
+  };
+  const remove = (i: number) => {
+    f.set(path, items.filter((_, j) => j !== i));
+    setOpen((o) => (o === null || o === i ? null : o > i ? o - 1 : o));
+    setMoved(null);
+  };
+  return { items, list, open, setOpen, moved, move, add, remove };
+}
+
+/** Có `summary`: mỗi mục là một dòng gọn, bấm để mở phần sửa. Không có: ô nhập hiện ngay trên dòng. */
+function ListF<T>({ f, path, blank, max = 20, render, summary, addLabel = 'Thêm mục' }: { f: F; path: string; blank: T; max?: number; addLabel?: string; render: (base: string, i: number) => ReactNode; summary?: (item: T) => Summary }) {
+  const { items, list, open, setOpen, moved, move, add, remove } = useRows<T>(f, path);
   return (
-    <div className="space-y-3">
-      {items.map((_, i) => (
-        <div key={i} className="flex gap-2 rounded-[12px] border border-line bg-admin/40 p-3">
-          <div className="min-w-0 flex-1">{render(`${path}.${i}`, i)}</div>
-          <div className="flex flex-col">
-            <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-white disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Lên">
-              <ArrowUp className="size-4" />
-            </button>
-            <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-white disabled:opacity-30" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Xuống">
-              <ArrowDown className="size-4" />
-            </button>
-            <button type="button" className="grid size-9 place-items-center rounded-full text-danger hover:bg-danger-50" onClick={() => f.set(path, items.filter((_, j) => j !== i))} aria-label="Xoá">
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-        </div>
-      ))}
+    <>
+      {items.length === 0 && <p className="oc-note">Chưa có mục nào.</p>}
+      <ol ref={list} className="oc-list" data-flat={!summary}>
+        {items.map((item, i) => {
+          const s = summary?.(item);
+          const name = s?.title || `mục ${i + 1}`;
+          const on = !!s && open === i;
+          return (
+            <li key={i} className="oc-item" data-open={on} data-moved={moved === i ? '' : undefined}>
+              <div className="oc-item-head">
+                {s ? (
+                  <button type="button" className="oc-item-main" aria-expanded={on} onClick={() => setOpen(on ? null : i)}>
+                    {s.image !== undefined && <Thumb src={s.image} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="oc-item-name">{s.title || 'Chưa có tiêu đề'}</span>
+                      {s.sub && <span className="oc-item-sub line-clamp-1">{s.sub}</span>}
+                    </span>
+                    <ChevronDown className="size-[18px]" aria-hidden />
+                  </button>
+                ) : (
+                  <div className="oc-item-main">{render(`${path}.${i}`, i)}</div>
+                )}
+                <div className="oc-item-tools">
+                  <MoveButtons i={i} last={i === items.length - 1} name={name} onMove={(d) => move(i, d)} />
+                  <button type="button" className="oc-item-del" onClick={() => remove(i)} aria-label={`Xoá ${name}`} title="Xoá">
+                    <Trash2 className="size-[18px]" />
+                  </button>
+                </div>
+              </div>
+              {on && <div className="oc-item-body">{render(`${path}.${i}`, i)}</div>}
+            </li>
+          );
+        })}
+      </ol>
       {items.length < max && (
-        <Button size="sm" variant="outline" onClick={() => f.set(path, [...items, structuredClone(blank)])}>
+        <Button variant="outline" className="mt-3" onClick={() => add(blank)}>
           <Plus className="size-4" /> {addLabel}
         </Button>
       )}
-    </div>
+    </>
   );
 }
 
 /* ---------- các biểu mẫu ---------- */
 function HeroForm({ f }: { f: F }) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
+      <div className="space-y-5">
         <TextF f={f} path="value.eyebrow" label="Dòng nhỏ phía trên" />
         <AreaF f={f} path="value.title" label="Tiêu đề lớn" rows={2} hint="Xuống dòng để ngắt tiêu đề" />
         <AreaF f={f} path="value.subtitle" label="Mô tả" rows={2} />
       </div>
-      <ImageIdF f={f} path="value.image" label="Ảnh nền (chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này)" />
+      <ImageIdF f={f} path="value.image" label="Ảnh nền" hint="Chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này." />
     </div>
   );
 }
 
 function SectionsForm({ f }: { f: F }) {
-  const items = (f.get('value') as { key: HomeSectionKey; enabled: boolean }[]) ?? [];
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...items];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    f.set('value', next);
-  };
+  const { items, list, open, setOpen, moved, move } = useRows<{ key: HomeSectionKey; enabled: boolean; title: string }>(f, 'value');
   return (
     <>
-      <p className="mb-4 text-[14.5px] text-muted">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn. Khi bật cả hai, villa hiển thị chung trong khối khách sạn và cam kết dịch vụ nằm cạnh form tư vấn.</p>
-      <ul className="space-y-3">
-        {items.map((s, i) => (
-          <li key={s.key} className={cn('rounded-[12px] border border-line p-4', !s.enabled && 'bg-admin/60')}>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-mist text-[14px] font-semibold text-teal">{i + 1}</span>
-              <p className="flex-1 font-semibold text-navy">{SECTION_LABEL[s.key]}</p>
-              <div className="w-[140px]">
-                <BoolF f={f} path={`value.${i}.enabled`} label="Hiển thị" />
+      <p className="oc-note mb-4 max-w-[90ch]">Bật / tắt và sắp xếp thứ tự các khối dưới ảnh bìa. Khối không có dữ liệu (ví dụ chưa có đánh giá) sẽ tự ẩn. Khi bật cả hai, villa hiển thị chung trong khối khách sạn và cam kết dịch vụ nằm cạnh form tư vấn.</p>
+      <ol ref={list} className="oc-list">
+        {items.map((s, i) => {
+          const name = SECTION_LABEL[s.key];
+          const canEdit = s.enabled && s.key !== 'trust';
+          const on = canEdit && open === i;
+          const head = (
+            <>
+              <span className="oc-item-no">{i + 1}</span>
+              <span className={`min-w-0 flex-1 ${s.enabled ? '' : 'opacity-60'}`}>
+                <span className="oc-item-name">{name}</span>
+                <span className="oc-item-sub line-clamp-1">{!s.enabled ? 'Đang ẩn khỏi trang chủ' : s.key === 'trust' ? 'Sửa nội dung ở mục Cam kết & khám phá' : s.title}</span>
+              </span>
+            </>
+          );
+          return (
+            <li key={s.key} className="oc-item" data-open={on} data-moved={moved === i ? '' : undefined}>
+              <div className="oc-item-head">
+                {canEdit ? (
+                  <button type="button" className="oc-item-main" aria-expanded={on} onClick={() => setOpen(on ? null : i)}>
+                    {head}
+                    <ChevronDown className="size-[18px]" aria-hidden />
+                  </button>
+                ) : (
+                  <div className="oc-item-main">{head}</div>
+                )}
+                <div className="oc-item-tools">
+                  <div className="px-3">
+                    <BoolF f={f} path={`value.${i}.enabled`} label={<span className="sr-only">Hiển thị {name}</span>} />
+                  </div>
+                  <MoveButtons i={i} last={i === items.length - 1} name={name} onMove={(d) => move(i, d)} />
+                </div>
               </div>
-              <button type="button" className="grid size-10 place-items-center rounded-full text-muted hover:bg-admin disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Đưa ${SECTION_LABEL[s.key]} lên`}>
-                <ArrowUp className="size-4" />
-              </button>
-              <button type="button" className="grid size-10 place-items-center rounded-full text-muted hover:bg-admin disabled:opacity-30" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Đưa ${SECTION_LABEL[s.key]} xuống`}>
-                <ArrowDown className="size-4" />
-              </button>
-            </div>
-            {s.enabled && s.key !== 'trust' && (
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
-                <TextF f={f} path={`value.${i}.eyebrow`} label="Nhãn nhỏ" />
-                <TextF f={f} path={`value.${i}.title`} label="Tiêu đề" />
-                <AreaF f={f} path={`value.${i}.subtitle`} label="Mô tả" rows={2} className="sm:col-span-2" />
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+              {on && (
+                <div className="oc-item-body grid grid-cols-1 gap-4 sm:grid-cols-[200px_1fr]">
+                  <TextF f={f} path={`value.${i}.eyebrow`} label="Nhãn nhỏ" />
+                  <TextF f={f} path={`value.${i}.title`} label="Tiêu đề" />
+                  <AreaF f={f} path={`value.${i}.subtitle`} label="Mô tả" rows={2} className="sm:col-span-2" />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }
 
+/** Tên tiếng Việt của biểu tượng; giá trị lưu vẫn là mã gốc */
+const ICON_LABEL: Record<string, string> = {
+  ArrowUpDown: 'Thang máy', Bath: 'Bồn tắm', BedDouble: 'Giường đôi', BedSingle: 'Giường đơn', Blocks: 'Khu trẻ em', Bus: 'Xe đưa đón', Car: 'Ô tô', Clock: 'Đồng hồ', Coffee: 'Tách cà phê', ConciergeBell: 'Chuông lễ tân', CookingPot: 'Nồi bếp', CreditCard: 'Thẻ thanh toán', DoorOpen: 'Cửa mở',
+  Dumbbell: 'Tạ tập', Flame: 'Ngọn lửa', Flower2: 'Bông hoa', Gift: 'Hộp quà', Headset: 'Tai nghe hỗ trợ', Luggage: 'Vali', MapPinned: 'Ghim bản đồ', Martini: 'Ly cocktail', Mic2: 'Micro', ReceiptText: 'Hoá đơn', Sailboat: 'Thuyền buồm', ShieldCheck: 'Khiên bảo vệ', Shirt: 'Áo',
+  SquareParking: 'Chỗ đỗ xe', Sun: 'Mặt trời', ThermometerSun: 'Nhiệt kế', Trees: 'Hàng cây', Tv: 'Tivi', Umbrella: 'Ô che nắng', UtensilsCrossed: 'Dao nĩa', Waves: 'Sóng biển', WavesLadder: 'Hồ bơi', Wifi: 'Wi-Fi', Wine: 'Ly rượu', AirVent: 'Điều hoà',
+};
+
 function IconPick({ f, path }: { f: F; path: string }) {
   const v = String(f.get(path) ?? '');
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-[14px] font-medium text-navy">Biểu tượng</span>
-      <span className="flex items-center gap-2">
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-mist text-teal">
-          <Icon name={v} className="size-5" />
-        </span>
-        <Select value={v} onChange={(e) => f.set(path, e.target.value)}>
-          {ICON_NAMES.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Select>
-      </span>
-    </label>
+    <div className="flex items-end gap-3">
+      <Icon name={v} className="mb-3 size-6 shrink-0 text-navy" />
+      <Field label="Biểu tượng" className="min-w-0 flex-1">
+        {(p) => (
+          <Select {...p} value={v} onChange={(e) => f.set(path, e.target.value)}>
+            {ICON_NAMES.map((n) => (
+              <option key={n} value={n}>
+                {ICON_LABEL[n] ?? n}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </div>
   );
 }
 
@@ -277,10 +364,10 @@ function TrustForm({ f }: { f: F }) {
       max={6}
       blank={{ icon: 'ShieldCheck', title: '', text: '' }}
       render={(b) => (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[220px_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[230px_1fr_1.3fr]">
           <IconPick f={f} path={`${b}.icon`} />
           <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
-          <TextF f={f} path={`${b}.text`} label="Mô tả" />
+          <TextF f={f} path={`${b}.text`} label="Mô tả" className="sm:col-span-2 xl:col-span-1" />
         </div>
       )}
     />
@@ -294,9 +381,10 @@ function DiscoverForm({ f }: { f: F }) {
       path="value"
       max={6}
       blank={{ title: '', text: '', image: 'hero-bay', link: '/' }}
+      summary={(t) => ({ title: t.title, sub: t.text, image: t.image })}
       render={(b) => (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_260px]">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
             <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
             <TextF f={f} path={`${b}.link`} label="Liên kết" placeholder="/du-thuyen" />
             <TextF f={f} path={`${b}.text`} label="Mô tả" className="sm:col-span-2" />
@@ -310,8 +398,8 @@ function DiscoverForm({ f }: { f: F }) {
 
 function SignatureForm({ f }: { f: F }) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
+      <div className="space-y-5">
         <TextF f={f} path="value.eyebrow" label="Nhãn nhỏ" />
         <TextF f={f} path="value.title" label="Tiêu đề" />
         <AreaF f={f} path="value.text" label="Nội dung" rows={4} />
@@ -320,7 +408,7 @@ function SignatureForm({ f }: { f: F }) {
           <TextF f={f} path="value.ctaLink" label="Liên kết nút" />
         </div>
       </div>
-      <ImageIdF f={f} path="value.image" label="Ảnh (chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này)" />
+      <ImageIdF f={f} path="value.image" label="Ảnh" hint="Chọn ảnh khác ảnh mặc định sẽ thay cảnh 3D bằng ảnh này." />
     </div>
   );
 }
@@ -336,35 +424,33 @@ function PinnedForm({ f }: { f: F }) {
       villa: ok(props).filter((p) => p.vertical === 'villa'),
       tour: ok(acts),
       combo: ok(combos),
-    } as Record<string, { id: string; name: string }[]>;
+    } as Record<string, { id: string; name: string; images: ImageRef[] }[]>;
   }, []);
   if (!products) return <PageSkeleton />;
   return (
     <>
-      <p className="mb-4 text-[14.5px] text-muted">Chọn sản phẩm theo thứ tự muốn hiển thị. Bỏ trống = tự động chọn sản phẩm được đánh dấu nổi bật và có đánh giá tốt.</p>
-      <div className="space-y-5">
+      <p className="oc-note mb-5">Chọn sản phẩm theo thứ tự muốn hiển thị. Bỏ trống = tự động chọn sản phẩm được đánh dấu nổi bật và có đánh giá tốt.</p>
+      <div className="space-y-7">
         {PIN_VERTICALS.map((v) => {
           const sel = (f.get(`value.${v}`) as string[] | undefined) ?? [];
           return (
             <fieldset key={v}>
-              <legend className="mb-2 text-[14.5px] font-semibold text-navy">{VERTICAL_LABEL[v]}</legend>
-              <div className="flex flex-wrap gap-2">
+              <legend className="oc-group-title mb-2.5">
+                {VERTICAL_LABEL[v]} <span className="text-[14px] font-normal text-muted">{sel.length ? `đã ghim ${sel.length}` : 'tự động chọn'}</span>
+              </legend>
+              <div className="oc-picks">
                 {products[v].map((p) => {
                   const idx = sel.indexOf(p.id);
                   return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={idx >= 0}
-                      onClick={() => f.set(`value.${v}`, idx >= 0 ? sel.filter((x) => x !== p.id) : [...sel, p.id])}
-                      className={cn('inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-[14px]', idx >= 0 ? 'border-teal bg-teal text-white' : 'border-line bg-white hover:border-teal')}
-                    >
-                      {idx >= 0 && <span className="grid size-5 place-items-center rounded-full bg-white/25 text-[13.5px] font-semibold">{idx + 1}</span>}
-                      {p.name}
+                    <button key={p.id} type="button" className="oc-pick" aria-pressed={idx >= 0} onClick={() => f.set(`value.${v}`, idx >= 0 ? sel.filter((x) => x !== p.id) : [...sel, p.id])}>
+                      <Thumb src={p.images[0]?.src} />
+                      <span className="min-w-0">{p.name}</span>
+                      {idx >= 0 && <span className="oc-pick-mark">{idx + 1}</span>}
                     </button>
                   );
                 })}
               </div>
+              {products[v].length === 0 && <p className="oc-note">Chưa có sản phẩm đang bán.</p>}
             </fieldset>
           );
         })}
@@ -375,7 +461,7 @@ function PinnedForm({ f }: { f: F }) {
 
 function ContactForm({ f }: { f: F }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
       <TextF f={f} path="value.hotline" label="Hotline (số gọi)" hint="Chỉ chữ số, dùng cho nút gọi" />
       <TextF f={f} path="value.hotlineDisplay" label="Hotline hiển thị" />
       <TextF f={f} path="value.email" label="Email" type="email" />
@@ -391,15 +477,15 @@ function ContactForm({ f }: { f: F }) {
 
 function CompanyForm({ f }: { f: F }) {
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
         <TextF f={f} path="value.legalName" label="Tên doanh nghiệp" className="sm:col-span-2" />
         <TextF f={f} path="value.taxCode" label="Mã số thuế" />
         <TextF f={f} path="value.license" label="Giấy phép kinh doanh lữ hành" />
         <TextF f={f} path="value.address" label="Địa chỉ đăng ký" className="sm:col-span-2" />
       </div>
       <div>
-        <p className="mb-2 text-[14.5px] font-medium">Mạng xã hội</p>
+        <h3 className="oc-group-title">Mạng xã hội</h3>
         <ListF
           f={f}
           path="value.socials"
@@ -424,33 +510,34 @@ function CompanyForm({ f }: { f: F }) {
           )}
         />
       </div>
-      <p className="rounded-[12px] bg-admin px-3 py-2 text-[14px] text-muted">Chỉ thêm logo chứng nhận khi đã được cấp thật. Để trống, website sẽ không hiển thị khối chứng nhận.</p>
+      <p className="oc-note">Chỉ thêm logo chứng nhận khi đã được cấp thật. Để trống, website sẽ không hiển thị khối chứng nhận.</p>
     </div>
   );
 }
 
 function AboutForm({ f }: { f: F }) {
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
+        <div className="space-y-5">
           <TextF f={f} path="value.title" label="Tiêu đề" />
-          <AreaF f={f} path="value.intro" label="Giới thiệu" rows={5} />
+          <AreaF f={f} path="value.intro" label="Giới thiệu" rows={8} />
         </div>
         <ImageIdF f={f} path="value.heroImage" label="Ảnh bìa" />
       </div>
       <div>
-        <p className="mb-2 text-[14.5px] font-semibold text-navy">Câu chuyện</p>
+        <h3 className="oc-group-title">Câu chuyện</h3>
         <ListF
           f={f}
           path="value.story"
           max={5}
           blank={{ title: '', text: '', image: 'hero-bay' }}
+          summary={(t) => ({ title: t.title, sub: t.text, image: t.image })}
           render={(b) => (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_240px]">
-              <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[1fr_340px]">
+              <div className="space-y-4">
                 <TextF f={f} path={`${b}.title`} label="Tiêu đề" />
-                <AreaF f={f} path={`${b}.text`} label="Nội dung" rows={3} />
+                <AreaF f={f} path={`${b}.text`} label="Nội dung" rows={5} />
               </div>
               <ImageIdF f={f} path={`${b}.image`} label="Ảnh" />
             </div>
@@ -458,7 +545,7 @@ function AboutForm({ f }: { f: F }) {
         />
       </div>
       <div>
-        <p className="mb-2 text-[14.5px] font-semibold text-navy">Giá trị</p>
+        <h3 className="oc-group-title">Giá trị</h3>
         <ListF
           f={f}
           path="value.values"
@@ -484,11 +571,12 @@ function FaqForm({ f }: { f: F }) {
       max={60}
       blank={{ group: 'Đặt dịch vụ', q: '', a: '' }}
       addLabel="Thêm câu hỏi"
+      summary={(q) => ({ title: q.q, sub: q.group })}
       render={(b) => (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[200px_1fr]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_1fr]">
           <TextF f={f} path={`${b}.group`} label="Nhóm" />
           <TextF f={f} path={`${b}.q`} label="Câu hỏi" />
-          <AreaF f={f} path={`${b}.a`} label="Trả lời" rows={2} className="sm:col-span-2" />
+          <AreaF f={f} path={`${b}.a`} label="Trả lời" rows={4} className="sm:col-span-2" />
         </div>
       )}
     />
@@ -502,19 +590,20 @@ function PoliciesForm({ f }: { f: F }) {
   return (
     <>
       <Tabs
-        className="mb-4"
+        className="mb-5"
+        variant="pill"
         ariaLabel="Chính sách"
         value={k}
         onChange={setK}
         items={POLICY_KEYS.map((x) => ({ value: x, label: String(f.get(`value.${x}.title`) ?? x) }))}
       />
       <TextF f={f} path={`value.${k}.title`} label="Tiêu đề" />
-      <p className="mt-2 text-[14px] text-muted">Cập nhật lần cuối: {String(f.get(`value.${k}.updated`) ?? '')} – tự cập nhật khi lưu thay đổi.</p>
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <p className="oc-note mt-2">Cập nhật lần cuối {formatDate(String(f.get(`value.${k}.updated`) ?? ''))}, tự đổi khi lưu thay đổi.</p>
+      <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
         <AreaF key={k} f={f} path={`value.${k}.body`} label="Nội dung" rows={20} hint="## Tiêu đề mục, - gạch đầu dòng, **in đậm**, [liên kết](/duong-dan)" />
         <div>
           <p className="mb-1.5 text-[14px] font-medium text-navy">Xem trước</p>
-          <div className="max-h-[520px] overflow-y-auto rounded-[12px] border border-line bg-white p-5">
+          <div className="oc-preview max-h-[560px]" tabIndex={0} role="region" aria-label="Xem trước nội dung">
             <Markdown source={body} className="prose-hl" />
           </div>
         </div>

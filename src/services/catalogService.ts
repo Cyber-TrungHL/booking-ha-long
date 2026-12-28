@@ -276,7 +276,7 @@ export async function submitLead(input: LeadInput, actor: Actor): Promise<string
   const now = nowISO();
   const id = uid('ld');
   await db.leads.add({ ...input, id, fullName: input.fullName.trim(), message: input.message.trim(), status: 'new', createdAt: now, updatedAt: now });
-  await notify({ userId: null, audience: 'admin', title: input.source === 'consult' ? 'Yêu cầu tư vấn mới' : 'Liên hệ mới', message: `${input.fullName} · ${input.topic}`, link: '/quan-tri/lien-he', type: 'lead' });
+  await notify({ userId: null, audience: 'admin', title: input.source === 'consult' ? 'Yêu cầu tư vấn mới' : 'Liên hệ mới', message: `${input.fullName} · ${input.topic}`, link: '/quan-tri/tu-van', type: 'lead' });
   await audit(actor, 'lead.create', 'Lead', id, undefined, { topic: input.topic });
   return id;
 }

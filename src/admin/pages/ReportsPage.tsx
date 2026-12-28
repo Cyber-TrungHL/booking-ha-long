@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Ban, CheckCircle2, Coins, Download, Percent } from 'lucide-react';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Download } from 'lucide-react';
 import { db } from '@/database/db';
 import { useLive } from '@/hooks/useData';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
@@ -10,20 +10,26 @@ import { commissionFor } from '@/services/pricing';
 import { SERVICE_KIND_LABEL } from '@/constants/labels';
 import type { Booking, ServiceKind } from '@/types/models';
 import { addMonths, formatMonthKey, monthKey, todayISO } from '@/utils/date';
-import { exportCSV, formatPercent, formatVND } from '@/utils/format';
-import { FilterSelect, PageHeader, Panel, StatCard } from '@/backoffice/ui';
+import { exportCSV, formatNumber, formatPercent, formatVND } from '@/utils/format';
+import { Figures, FilterSelect, PageHeader, Panel, Thumb } from '@/backoffice/ui';
+import '@/styles/office-content.css';
 
 const TEAL = '#075E60';
-const compact = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(1).replace('.', ',')} tỷ` : v >= 1e6 ? `${Math.round(v / 1e6)} tr` : v >= 1e3 ? `${Math.round(v / 1e3)} N` : String(v));
+const short = (v: number) => v.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+const compact = (v: number) => (v >= 1e9 ? `${short(v / 1e9)} tỷ` : v >= 1e6 ? `${short(v / 1e6)} tr` : v >= 1e3 ? `${Math.round(v / 1e3)} N` : String(v));
 type Measure = 'gross' | 'revenue' | 'commission';
 const MEASURE_LABEL: Record<Measure, string> = { gross: 'Giá trị đặt', revenue: 'Doanh thu hoàn thành', commission: 'Hoa hồng nền tảng' };
 
-function Tip({ active, payload, label }: { active?: boolean; payload?: { value: number }[]; label?: string }) {
+function Tip({ active, payload, measure }: { active?: boolean; payload?: { value: number; payload: { key: string; bookings: number } }[]; measure: Measure }) {
   if (!active || !payload?.length) return null;
+  const { key, bookings } = payload[0].payload;
   return (
-    <div className="rounded-[12px] border border-line bg-white px-3 py-2 text-[14px] shadow-soft">
-      <p className="text-muted">{label}</p>
-      <p className="font-semibold tabular text-navy">{formatVND(payload[0].value)}</p>
+    <div className="rounded-[12px] bg-white px-3.5 py-2.5 text-[14px] shadow-float">
+      <p className="text-[15px] font-bold tabular text-navy">{formatVND(payload[0].value)}</p>
+      <p className="text-muted">
+        {MEASURE_LABEL[measure]}, tháng {Number(key.slice(5))}/{key.slice(0, 4)}
+      </p>
+      <p className="text-muted">{bookings} đơn</p>
     </div>
   );
 }
@@ -31,6 +37,7 @@ function Tip({ active, payload, label }: { active?: boolean; payload?: { value: 
 interface Agg {
   key: string;
   label: string;
+  image?: string;
   bookings: number;
   gross: number;
   revenue: number;
@@ -76,7 +83,9 @@ export default function ReportsPage() {
     };
     const byKind = group((b) => b.kind, (k) => SERVICE_KIND_LABEL[k as ServiceKind]);
     const byPartner = group((b) => b.partnerId, (k) => data.partners.find((p) => p.id === k)?.businessName ?? k);
-    const byProduct = group((b) => b.serviceId, (k) => inRange.find((b) => b.serviceId === k)?.serviceSnapshot.name ?? k).slice(0, 10);
+    const byProduct = group((b) => b.serviceId, (k) => inRange.find((b) => b.serviceId === k)?.serviceSnapshot.name ?? k)
+      .slice(0, 10)
+      .map((a) => ({ ...a, image: inRange.find((b) => b.serviceId === a.key)?.serviceSnapshot.image }));
     const total = byKind.reduce((s, a) => ({ bookings: s.bookings + a.bookings, gross: s.gross + a.gross, revenue: s.revenue + a.revenue, commission: s.commission + a.commission, cancelled: s.cancelled + a.cancelled }), { bookings: 0, gross: 0, revenue: 0, commission: 0, cancelled: 0 });
     return { series, byKind, byPartner, byProduct, total, from };
   }, [data, months, today]);
@@ -90,13 +99,15 @@ export default function ReportsPage() {
       stats.byPartner.map((a) => ({ 'Đối tác': a.label, 'Số đơn': a.bookings, 'Giá trị đặt': a.gross, 'Doanh thu hoàn thành': a.revenue, 'Hoa hồng': a.commission, 'Đơn huỷ/từ chối': a.cancelled })),
     );
 
+  const peak = stats.series.reduce((best, m, i) => (m[measure] > stats.series[best][measure] ? i : best), 0);
+
   return (
     <>
       <PageHeader
         title="Báo cáo doanh thu"
         description="Giá trị đặt gồm mọi đơn chưa huỷ; doanh thu và hoa hồng chỉ tính đơn đã hoàn thành. Tính theo ngày sử dụng dịch vụ."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             <FilterSelect
               label="Khoảng thời gian"
               value={months}
@@ -110,62 +121,79 @@ export default function ReportsPage() {
             <Button variant="outline" onClick={csv}>
               <Download className="size-4" /> Xuất CSV theo đối tác
             </Button>
-          </div>
+          </>
         }
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Coins} label="Giá trị đặt" value={formatVND(total.gross)} hint={`${total.bookings} đơn`} />
-        <StatCard icon={CheckCircle2} tone="info" label="Doanh thu hoàn thành" value={formatVND(total.revenue)} />
-        <StatCard icon={Percent} tone="gold" label="Hoa hồng nền tảng" value={formatVND(total.commission)} hint={total.revenue ? `${formatPercent(total.commission / total.revenue, 1)} doanh thu` : undefined} />
-        <StatCard icon={Ban} tone="warning" label="Tỷ lệ huỷ / từ chối" value={formatPercent(cancelRate, 1)} hint={`${total.cancelled} đơn`} />
-      </div>
+      <Figures
+        className="oc-figures"
+        items={[
+          { label: 'Giá trị đặt', value: formatVND(total.gross), hint: `${total.bookings} đơn` },
+          { label: 'Doanh thu hoàn thành', value: formatVND(total.revenue), hint: total.gross ? `${formatPercent(total.revenue / total.gross)} giá trị đặt` : undefined },
+          { label: 'Hoa hồng nền tảng', value: formatVND(total.commission), hint: total.revenue ? `${formatPercent(total.commission / total.revenue, 1)} doanh thu` : undefined },
+          { label: 'Tỷ lệ huỷ / từ chối', value: formatPercent(cancelRate, 1), hint: `${total.cancelled} đơn` },
+        ]}
+      />
 
       <Panel
         className="mt-5"
         title={`${MEASURE_LABEL[measure]} theo tháng`}
         actions={
-          <div className="flex items-center gap-3">
-            <FilterSelect label="Chỉ số" value={measure} onChange={setMeasure} options={(Object.keys(MEASURE_LABEL) as Measure[]).map((m) => ({ value: m, label: MEASURE_LABEL[m] }))} />
-            <button type="button" onClick={() => setTable((v) => !v)} className="text-[14px] font-medium text-teal hover:underline" aria-expanded={table}>
-              {table ? 'Xem biểu đồ' : 'Xem bảng số liệu'}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <button type="button" onClick={() => setTable((v) => !v)} className="min-h-11 text-[14.5px] font-bold text-teal hover:underline" aria-expanded={table}>
+              {table ? (
+                'Xem biểu đồ'
+              ) : (
+                <>
+                  Xem bảng<span className="max-sm:hidden"> số liệu</span>
+                </>
+              )}
             </button>
+            <FilterSelect label="Chỉ số" value={measure} onChange={setMeasure} options={(Object.keys(MEASURE_LABEL) as Measure[]).map((m) => ({ value: m, label: MEASURE_LABEL[m] }))} />
           </div>
         }
       >
         {table ? (
-          <div className="max-h-[320px] overflow-auto">
-            <table className="w-full text-[14.5px]">
-              <thead className="text-left text-[13.5px] text-muted">
+          <>
+            <table className="oc-figures-table">
+              <caption className="mb-1 text-left text-[14px] text-muted">Đơn vị: đồng</caption>
+              <thead>
                 <tr>
-                  <th className="py-1.5 font-medium">Tháng</th>
-                  <th className="py-1.5 text-right font-medium">Số đơn</th>
-                  <th className="py-1.5 text-right font-medium">Giá trị đặt</th>
-                  <th className="py-1.5 text-right font-medium">Doanh thu</th>
-                  <th className="py-1.5 text-right font-medium">Hoa hồng</th>
+                  <th scope="col">Tháng</th>
+                  <th scope="col" className="max-sm:hidden">
+                    Số đơn
+                  </th>
+                  <th scope="col">Giá trị đặt</th>
+                  <th scope="col">Doanh thu</th>
+                  <th scope="col">Hoa hồng</th>
                 </tr>
               </thead>
-              <tbody className="tabular">
+              <tbody>
                 {stats.series.map((m) => (
-                  <tr key={m.key} className="border-t border-line">
-                    <td className="py-1.5">{m.label}</td>
-                    <td className="py-1.5 text-right">{m.bookings}</td>
-                    <td className="py-1.5 text-right">{formatVND(m.gross)}</td>
-                    <td className="py-1.5 text-right">{formatVND(m.revenue)}</td>
-                    <td className="py-1.5 text-right">{formatVND(m.commission)}</td>
+                  <tr key={m.key}>
+                    <th scope="row">
+                      {m.label}
+                      <span className="block font-normal text-muted sm:hidden">{m.bookings} đơn</span>
+                    </th>
+                    <td className="max-sm:hidden">{m.bookings}</td>
+                    <td>{formatNumber(m.gross)}</td>
+                    <td>{formatNumber(m.revenue)}</td>
+                    <td>{formatNumber(m.commission)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </>
         ) : (
-          <div className="h-[300px]" role="img" aria-label={`Biểu đồ cột ${MEASURE_LABEL[measure].toLowerCase()} theo tháng`}>
+          <div className="h-[320px]" role="img" aria-label={`Biểu đồ cột ${MEASURE_LABEL[measure].toLowerCase()} theo tháng, cao nhất ${formatVND(stats.series[peak][measure])} ở ${stats.series[peak].label}`}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stats.series} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+              <BarChart data={stats.series} margin={{ top: 26, right: 24, left: 0, bottom: 0 }} barCategoryGap="24%">
                 <CartesianGrid vertical={false} stroke="#E3E9E9" />
-                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#CFD9D9' }} tick={{ fontSize: 12, fill: '#66777D' }} />
-                <YAxis tickFormatter={compact} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#66777D' }} width={52} />
-                <Tooltip cursor={{ fill: '#EAF5F3' }} content={<Tip />} />
-                <Bar dataKey={measure} fill={TEAL} radius={[4, 4, 0, 0]} maxBarSize={40} />
+                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#CFD9D9' }} tick={{ fontSize: 13, fill: '#66777D' }} tickMargin={6} />
+                <YAxis tickFormatter={compact} tickLine={false} axisLine={false} tick={{ fontSize: 13, fill: '#66777D' }} width={52} />
+                <Tooltip cursor={{ fill: '#EAF5F3', stroke: 'none' }} content={<Tip measure={measure} />} />
+                <Bar dataKey={measure} fill={TEAL} radius={[4, 4, 0, 0]} maxBarSize={28}>
+                  <LabelList position="top" fontSize={14} fontWeight={700} fill="#112D38" stroke="#fff" strokeWidth={5} paintOrder="stroke" valueAccessor={(_, i) => (i === peak && stats.series[i][measure] ? compact(stats.series[i][measure]).replace(' ', '\u00a0') : '')} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -173,56 +201,42 @@ export default function ReportsPage() {
       </Panel>
 
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <AggTable title="Theo loại dịch vụ" rows={stats.byKind} total={total.gross} />
-        <AggTable title="Theo đối tác" rows={stats.byPartner} total={total.gross} />
+        <Ranking title="Theo loại dịch vụ" rows={stats.byKind} total={total.gross} />
+        <Ranking title="Theo đối tác" rows={stats.byPartner} total={total.gross} />
       </div>
-      <div className="mt-5">
-        <AggTable title="10 sản phẩm có giá trị đặt cao nhất" rows={stats.byProduct} total={total.gross} />
-      </div>
+      <Ranking className="mt-5" photo title="10 sản phẩm có giá trị đặt cao nhất" rows={stats.byProduct} total={total.gross} />
     </>
   );
 }
 
-function AggTable({ title, rows, total }: { title: string; rows: Agg[]; total: number }) {
+/** Xếp hạng theo giá trị đặt: thanh so với dòng cao nhất, số và tỷ trọng ghi ngay cạnh */
+function Ranking({ title, rows, total, photo, className }: { title: string; rows: Agg[]; total: number; photo?: boolean; className?: string }) {
+  const top = Math.max(1, ...rows.map((r) => r.gross));
+  const half = Math.ceil(rows.length / 2);
   return (
-    <Panel title={title} padded={false}>
+    <Panel title={title} padded={false} className={className}>
       {rows.length === 0 ? (
-        <p className="p-5 text-[14.5px] text-muted">Chưa có đơn trong khoảng thời gian này.</p>
+        <p className="px-4 pb-6 text-[15px] text-muted sm:px-6">Chưa có đơn trong khoảng thời gian này.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-[14.5px]">
-            <thead className="bg-admin/60 text-left text-[13.5px] text-muted">
-              <tr>
-                <th className="px-5 py-2.5 font-medium">Tên</th>
-                <th className="px-3 py-2.5 text-right font-medium">Đơn</th>
-                <th className="px-3 py-2.5 text-right font-medium">Giá trị đặt</th>
-                <th className="px-3 py-2.5 font-medium">Tỷ trọng</th>
-                <th className="px-5 py-2.5 text-right font-medium">Hoa hồng</th>
-              </tr>
-            </thead>
-            <tbody className="tabular">
-              {rows.map((r) => {
-                const share = total ? r.gross / total : 0;
-                return (
-                  <tr key={r.key} className="border-t border-line">
-                    <td className="max-w-[240px] truncate px-5 py-2.5 font-sans">{r.label}</td>
-                    <td className="px-3 py-2.5 text-right">{r.bookings}</td>
-                    <td className="px-3 py-2.5 text-right">{formatVND(r.gross)}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="flex items-center gap-2">
-                        <span className="h-1.5 w-20 overflow-hidden rounded-full bg-mist">
-                          <span className="block h-full rounded-full bg-teal" style={{ width: `${Math.round(share * 100)}%` }} />
-                        </span>
-                        <span className="text-[13.5px] text-muted">{formatPercent(share)}</span>
-                      </span>
-                    </td>
-                    <td className="px-5 py-2.5 text-right">{formatVND(r.commission)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ol className="oc-rank" data-split={photo && rows.length > 5 ? '' : undefined} style={photo ? ({ '--half': half } as CSSProperties) : undefined}>
+          {rows.map((r, i) => (
+            <li key={r.key} className="oc-rank-row" data-second={i === half ? '' : undefined} data-photo={photo ? '' : undefined}>
+              {photo && <Thumb src={r.image} />}
+              <span className="oc-rank-name">
+                {photo && <span className="font-normal text-muted">{i + 1}. </span>}
+                {r.label}
+              </span>
+              <span className="oc-rank-sum">{formatVND(r.gross)}</span>
+              <span className="oc-rank-bar" style={{ width: `${(r.gross / top) * 100}%` }} aria-hidden />
+              <span className="oc-rank-sub">
+                <span>
+                  {r.bookings} đơn, hoa hồng {formatVND(r.commission)}
+                </span>
+                <span>{formatPercent(total ? r.gross / total : 0)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
     </Panel>
   );

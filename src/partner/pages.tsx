@@ -22,9 +22,10 @@ import { arrivalDay, ArrivalRow } from '@/backoffice/arrivals';
 import { MotionButton } from '@/features/scene/PageHero';
 import { ReliefPhoto } from '@/features/scene/ReliefPhoto';
 import { PARTNER_STATUS_LABEL, VERTICAL_LABEL } from '@/constants/labels';
-import { addDays, eachDay, formatDate, todayISO, weekdayShort } from '@/utils/date';
+import { addDays, eachDay, formatDate, formatDateTime, todayISO, weekdayShort } from '@/utils/date';
 import { formatPercent, formatVND } from '@/utils/format';
 import { usePartner } from './PartnerLayout';
+import '@/styles/office-product.css';
 
 const usePid = () => useAuthStore((s) => s.user?.partnerId ?? '');
 
@@ -192,52 +193,57 @@ function ProfileForm({ partner }: { partner: NonNullable<ReturnType<typeof usePa
   return (
     <>
       <PageHeader title="Hồ sơ cơ sở" description="Thông tin dùng để liên hệ, xuất đối soát và hiển thị cho khách khi cần." />
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Panel>
-          <form onSubmit={handleSubmit((v) => run(() => updatePartnerProfile(partner.id, v, actor), 'Đã lưu hồ sơ'))} noValidate className="space-y-4">
-            <Field label="Tên cơ sở / doanh nghiệp" required error={e.businessName?.message}>
-              {(p) => <Input {...p} {...register('businessName')} />}
-            </Field>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Người liên hệ" required error={e.contactName?.message}>
-                {(p) => <Input {...p} {...register('contactName')} />}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <form onSubmit={handleSubmit((v) => run(() => updatePartnerProfile(partner.id, v, actor), 'Đã lưu hồ sơ'))} noValidate className="min-w-0">
+          <Panel title="Cơ sở và liên hệ">
+            <div className="prod-grid">
+              <Field label="Tên cơ sở / doanh nghiệp" required error={e.businessName?.message} className="prod-wide">
+                {(p) => <Input {...p} {...register('businessName')} />}
               </Field>
-              <Field label="Số điện thoại" required error={e.phone?.message}>
-                {(p) => <Input {...p} {...register('phone')} type="tel" />}
+              <Field label="Người liên hệ" required error={e.contactName?.message} className="max-sm:col-span-2">
+                {(p) => <Input {...p} {...register('contactName')} autoComplete="name" />}
               </Field>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.6fr_1fr]">
-              <Field label="Địa chỉ" required error={e.address?.message}>
+              <Field label="Số điện thoại" required error={e.phone?.message} className="max-sm:col-span-2">
+                {(p) => <Input {...p} {...register('phone')} type="tel" autoComplete="tel" />}
+              </Field>
+              <Field label="Địa chỉ" required error={e.address?.message} className="prod-wide">
                 {(p) => <Input {...p} {...register('address')} />}
               </Field>
-              <Field label="Mã số thuế" error={e.taxCode?.message}>
+              <Field label="Giới thiệu" error={e.description?.message} className="prod-wide">
+                {(p) => <Textarea {...p} {...register('description')} rows={3} className="office-grow" />}
+              </Field>
+            </div>
+            <h3 className="prod-sub">Đối soát</h3>
+            <div className="prod-grid">
+              <Field label="Tài khoản nhận đối soát" hint="VD: Vietcombank · 0123 *** 789 · CONG TY ABC. Chỉ quản trị viên tài chính nhìn thấy." error={e.bankInfoMasked?.message} className="max-sm:col-span-2">
+                {(p) => <Input {...p} {...register('bankInfoMasked')} />}
+              </Field>
+              <Field label="Mã số thuế" hint="10 hoặc 13 số" error={e.taxCode?.message} className="max-sm:col-span-2">
                 {(p) => <Input {...p} {...register('taxCode')} inputMode="numeric" />}
               </Field>
             </div>
-            <Field label="Tài khoản nhận đối soát" hint="VD: Vietcombank · 0123 *** 789 · CONG TY ABC. Chỉ quản trị viên tài chính nhìn thấy." error={e.bankInfoMasked?.message}>
-              {(p) => <Input {...p} {...register('bankInfoMasked')} />}
-            </Field>
-            <Field label="Giới thiệu" error={e.description?.message}>
-              {(p) => <Textarea {...p} {...register('description')} rows={4} />}
-            </Field>
-            <div className="flex justify-end">
-              <Button type="submit" loading={pending}>
+          </Panel>
+          <div className="prod-bar prod-bar-plain">
+            <div className="prod-bar-box">
+              <p className="prod-bar-note" role="status">
+                {formState.isDirty ? <span className="font-bold text-navy">Có thay đổi chưa lưu</span> : <span className="text-muted">Cập nhật {formatDateTime(partner.updatedAt)}</span>}
+              </p>
+              <Button type="submit" variant="cta" loading={pending}>
                 Lưu hồ sơ
               </Button>
             </div>
-          </form>
-        </Panel>
-        <Panel title="Tài khoản">
+          </div>
+        </form>
+        <Panel title="Tài khoản" actions={<Badge tone={partner.status === 'approved' ? 'success' : partner.status === 'pending' ? 'warning' : 'danger'}>{PARTNER_STATUS_LABEL[partner.status]}</Badge>}>
           <KeyValues
-            className="sm:grid-cols-1"
+            className="xl:grid-cols-1"
             rows={[
               { label: 'Email đăng nhập', value: partner.email },
-              { label: 'Trạng thái', value: PARTNER_STATUS_LABEL[partner.status] },
-              { label: 'Hoa hồng', value: `${formatPercent(partner.commissionRate)} giá trị đơn hoàn thành` },
               { label: 'Nhóm dịch vụ', value: partner.verticals.map((v) => VERTICAL_LABEL[v]).join(', ') },
+              { label: 'Hoa hồng', value: `${formatPercent(partner.commissionRate)} giá trị đơn hoàn thành` },
             ]}
           />
-          <p className="mt-4 text-[14px] text-muted">Đổi mật khẩu tại trang tài khoản cá nhân. Đổi hoa hồng hoặc nhóm dịch vụ cần liên hệ Booking Hạ Long.</p>
+          <p className="mt-5 border-t border-line pt-4 text-[14.5px] text-muted">Đổi mật khẩu tại trang tài khoản cá nhân. Đổi hoa hồng hoặc nhóm dịch vụ cần liên hệ Booking Hạ Long.</p>
         </Panel>
       </div>
     </>

@@ -3,19 +3,24 @@
   /* ============================== Danh sách ============================== */
   /* Khối hẹp hơn 940px (máy tính 1024) thì gộp cột phụ vào ô bên cạnh, không để bảng phải kéo ngang */
   .ops-list { container-type: inline-size; }
+  .ops-list .office-thumb { width: 80px; height: 58px; }
   .ops-narrow { display: none; }
+  .ops-nowrap > * { white-space: nowrap; }
   @container (max-width: 940px) {
     .ops-list .office-table { min-width: 0; }
     .ops-list .office-table :is(th, td) { padding-inline: 9px; }
     .ops-list .office-table :is(th, td):first-child { padding-left: 20px; }
     .ops-list .office-table :is(th, td):last-child { padding-right: 20px; }
     .ops-list[data-list='leads'] .office-table :is(th, td):nth-child(5),
-    .ops-list[data-list='partners'] .office-table :is(th, td):is(:nth-child(3), :nth-child(6)),
+    .ops-list[data-list='partners'] .office-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6)),
     .ops-list[data-list='users'] .office-table :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
     .ops-narrow { display: block; }
+    .ops-list[data-list='leads'] .ops-nowrap > p { max-width: 96px; white-space: normal; }
+    .ops-part { display: block; }
+    .ops-dot { display: none; }
+    .ops-list .office-thumb { width: 68px; height: 54px; }
   }
-  .ops-list .office-thumb { width: 80px; height: 58px; }
-  .ops-nophoto { display: grid; place-items: center; padding: 0 6px; font-size: 13px; line-height: 1.25; text-align: center; color: var(--color-muted); box-shadow: none; }
+  .office-thumb.ops-nophoto { display: grid; place-items: center; padding: 0 6px; font-size: 13px; line-height: 1.25; text-align: center; color: var(--color-muted); box-shadow: none; }
   .ops-open { text-align: left; font-weight: 700; line-height: 1.35; color: var(--color-navy); }
   .ops-open:hover { color: var(--color-teal); }
 
@@ -27,8 +32,8 @@
   /* ============================== Hộp thoại ============================== */
   .ops-dialog { --color-admin: #eef4f4; --color-muted: #566970; }
   .ops-dialog .badge { font-size: 13px !important; }
-  .ops-dialog h2 { font-family: var(--font-serif); font-size: 22px; font-weight: 500; line-height: 1.25; }
   .ops-quote { padding: 16px 18px; border-radius: 16px; background: var(--color-admin); }
+  @media (max-width: 639px) { .ops-facts > :nth-child(3) { grid-column: 1 / -1; } }
   .ops-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .ops-photos img { width: 100%; aspect-ratio: 4/3; border-radius: 14px; }
   .ops-photos figcaption { display: -webkit-box; overflow: hidden; margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--color-ink); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
@@ -51,7 +56,7 @@
   .ops-role[aria-pressed='true'] { background: var(--color-navy); color: #fff; box-shadow: none; }
 
   /* ============================== Nhật ký ============================== */
-  .ops-logs { scroll-margin-top: 76px; }
+  .ops-logs { scroll-margin-top: -20px; }
   .ops-day { padding: 20px 16px 10px; border-top: 1px solid var(--color-line); }
   .ops-log { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 26px; width: 100%; padding: 11px 10px; border-radius: 14px; text-align: left; transition: background-color 0.18s; }
   .ops-log:hover { background: var(--color-mist); }
@@ -70,6 +75,7 @@
   }
   .ops-diff { display: grid; gap: 4px 20px; padding-block: 12px; border-top: 1px solid var(--color-line); font-size: 15px; overflow-wrap: anywhere; }
   @media (min-width: 640px) { .ops-diff { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); } }
+  @media (max-width: 639px) { .ops-diff:nth-child(2) { border-top: 0; } }
   .ops-raw { max-height: 320px; overflow: auto; padding: 14px; border-radius: 14px; background: var(--color-admin); font-size: 13.5px; line-height: 1.6; }
 
   /* ============================== Sao lưu ============================== */

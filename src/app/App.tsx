@@ -1,5 +1,5 @@
 import { lazy, useEffect, useRef, useState, type ComponentType } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -192,6 +192,8 @@ export function App() {
             <Route path="bao-cao" element={<Guard perm="finance:manage"><AdminReports /></Guard>} />
             <Route path="cau-hinh" element={<Guard perm="settings:manage"><AdminSettings /></Guard>} />
             <Route path="tu-van" element={<Guard perm="lead:manage"><AdminLeads /></Guard>} />
+            {/* Thông báo đã lưu từ trước còn trỏ tới đường dẫn cũ */}
+            <Route path="lien-he" element={<Navigate to="/quan-tri/tu-van" replace />} />
             <Route path="danh-gia" element={<Guard perm="review:moderate"><AdminReviews /></Guard>} />
             <Route path="doi-tac" element={<Guard perm="partner:approve"><AdminPartners /></Guard>} />
             <Route path="doi-soat" element={<Guard perm="finance:manage"><AdminSettlements /></Guard>} />

@@ -46,7 +46,7 @@ export default function PaymentsPage() {
             {b.code}
           </Link>
           <p className="truncate font-semibold text-navy">{b.guest.fullName}</p>
-          <p className="max-w-[230px] truncate text-[14px] text-muted">{b.serviceSnapshot.name}</p>
+          <p className="office-name truncate text-[14px] text-muted">{b.serviceSnapshot.name}</p>
         </div>
       </div>
     ) : (
@@ -54,7 +54,7 @@ export default function PaymentsPage() {
     );
   const payActions = (p: Payment) =>
     (p.status === 'awaiting_verification' || p.status === 'pending') && (
-      <div className="flex justify-end gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
+      <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
         <Button size="sm" loading={pending} onClick={() => run(() => verifyPayment(p.id, true, actor), 'Đã xác nhận nhận tiền')}>
           Đã nhận tiền
         </Button>
@@ -64,7 +64,7 @@ export default function PaymentsPage() {
       </div>
     );
   const refundActions = (r: Refund) => (
-    <div className="flex gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
+    <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:h-11 max-md:[&>*]:flex-1">
       <Button size="sm" onClick={() => setRefundAct({ r, approve: true })}>
         Đã hoàn tiền
       </Button>
@@ -90,13 +90,13 @@ export default function PaymentsPage() {
   const payCols = useMemo<ColumnDef<Payment, unknown>[]>(
     () => [
       { id: 'booking', header: 'Đơn', enableSorting: false, cell: ({ row }) => bookingCell(data?.bookings.get(row.original.bookingId)) },
-      { id: 'time', header: 'Thời gian', accessorFn: (p) => p.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
+      { id: 'time', header: 'Thời gian', accessorFn: (p) => p.createdAt, cell: ({ row }) => <span className="office-when">{formatDateTime(row.original.createdAt)}</span> },
       {
         id: 'method',
         header: 'Hình thức',
         enableSorting: false,
         cell: ({ row: { original: p } }) => (
-          <div className="min-w-[190px]">
+          <div className="min-w-[170px]">
             {PAYMENT_METHOD_LABEL[p.method]}
             {p.isSimulated && <Badge className="ml-1.5">mô phỏng</Badge>}
             <p className="whitespace-nowrap text-[14px] text-muted">Mã {p.reference}</p>
@@ -119,7 +119,7 @@ export default function PaymentsPage() {
   const refundCols = useMemo<ColumnDef<Refund, unknown>[]>(
     () => [
       { id: 'booking', header: 'Đơn', enableSorting: false, cell: ({ row }) => bookingCell(data?.bookings.get(row.original.bookingId)) },
-      { id: 'time', header: 'Thời gian', accessorFn: (r) => r.createdAt, cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span> },
+      { id: 'time', header: 'Thời gian', accessorFn: (r) => r.createdAt, cell: ({ row }) => <span className="office-when">{formatDateTime(row.original.createdAt)}</span> },
       { id: 'reason', header: 'Lý do', enableSorting: false, cell: ({ row }) => <span className="block max-w-[280px] text-[14px]">{row.original.reason}</span> },
       { id: 'amount', header: 'Số tiền hoàn', accessorFn: (r) => r.amount, cell: ({ row }) => <span className="whitespace-nowrap text-[16px] font-bold text-navy tabular">{formatVND(row.original.amount)}</span> },
       {
